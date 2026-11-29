@@ -1824,6 +1824,22 @@ export function App() {
             if (mode === 'plan') jumpTo(id);
             else setSelected(id);
           }}
+          onPrice={(key, price) =>
+            act((d) => {
+              const prices = { ...(d.prices ?? {}) };
+              if (price === undefined) delete prices[key];
+              else prices[key] = price;
+              return { display: { ...d, prices } };
+            })
+          }
+          onBought={(key, yes) =>
+            act((d) => {
+              const bought = { ...(d.bought ?? {}) };
+              if (yes) bought[key] = true;
+              else delete bought[key];
+              return { display: { ...d, bought } };
+            })
+          }
           onClose={() => setShopping(null)}
         />
       )}

@@ -220,6 +220,10 @@ export interface Display {
    * plan (something was deleted), so a printed label never ends up on a different item.
    */
   idHigh?: Record<string, number>;
+  /** Unit prices on the shopping list, by line key (model-only; kept by Copy for next year). */
+  prices?: Record<string, number>;
+  /** Shopping lines ticked as bought this season (model-only; cleared by Copy for next year). */
+  bought?: Record<string, boolean>;
 }
 
 /** Zip-tie marks on labelled items. */

@@ -18,6 +18,10 @@ export interface TakeoffLine {
   /** Extra detail, e.g. "≈ 136 bulbs · buy ~145 ft with 10% for corners". */
   detail?: string;
   ids: string[];
+  /** What you buy, for pricing: how many of what ("12 strings", "88 ft"). */
+  buy?: { n: number; unit: string };
+  /** Stable key for its price and "bought" tick: section and item. */
+  key?: string;
 }
 
 export interface TakeoffSection {
@@ -145,6 +149,7 @@ export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSec
       bushes.push({
         item: `${n.label} · ${colorsName(bulbColors(n))}`,
         qty: `${MEGA_TREE_STRANDS} strands`,
+        buy: { n: MEGA_TREE_STRANDS, unit: 'strand' },
         detail: slant ? `~${Math.round(slant)} ft each ≈ ${Math.round(slant * MEGA_TREE_STRANDS)} ft of lights` : 'measure the photo for the strand length',
         ids: [n.id],
       });
@@ -158,7 +163,14 @@ export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSec
           ? `≈ ${plural(Math.max(1, Math.ceil((size.w * size.h) / 24)), '4×6 ft net')}`
           : `about ${Math.round(size.w)} ft across`
         : 'measure the photo for its size';
-      bushes.push({ item: `${n.label} · ${colorsName(bulbColors(n))}`, qty: size ? `~${Math.round(size.w)}×${Math.round(size.h)} ft` : '1 bush', detail, ids: [n.id] });
+      const nets = size && net ? Math.max(1, Math.ceil((size.w * size.h) / 24)) : undefined;
+      bushes.push({
+        item: `${n.label} · ${colorsName(bulbColors(n))}`,
+        qty: size ? `~${Math.round(size.w)}×${Math.round(size.h)} ft` : '1 bush',
+        detail,
+        ids: [n.id],
+        buy: nets ? { n: nets, unit: 'net' } : { n: 1, unit: 'bush' },
+      });
       continue;
     }
     if (n.kind === 'load' && drawnAsLights(n)) {
@@ -224,7 +236,7 @@ export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSec
     .filter((n) => n && n.fix && !n.retired && (!only || only.has(n.id)))
     .map((n) => {
       const len = n.lengthFt !== undefined ? ` ${n.lengthApprox ? '~' : ''}${Math.round(n.lengthFt)} ft` : '';
-      return { item: `${n.id} ${n.label}${len}`, qty: 'fix or replace', detail: n.fix, ids: [n.id] };
+      return { item: `${n.id} ${n.label}${len}`, qty: 'fix or replace', detail: n.fix, ids: [n.id], buy: { n: 1, unit: 'each' } };
     });
   if (fixes.length) sections.push({ title: 'Fix or replace', lines: fixes });
   // Cords that no longer reach (something was moved after they were sized): fix these first.
@@ -268,7 +280,16 @@ export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSec
           }
         }
         if (g.missing.length) parts.push(`${plural(g.missing.length, 'run')} without a length (${g.missing.join(', ')})`);
-        return { item: g.item, qty: g.ft > 0 ? fmtFt(g.ft, g.approx) : 'length not set', detail: parts.join(' · ') || undefined, ids: g.ids };
+        const per = PER_STRING[g.style];
+        const buy =
+          g.ft <= 0
+            ? undefined
+            : !g.stringer && per
+              ? { n: Math.ceil(g.bulbs / per), unit: 'string' }
+              : !g.stringer && g.style === 'pathway'
+                ? { n: g.bulbs, unit: 'stake' }
+                : { n: Math.ceil(g.ft * 1.1), unit: 'ft' };
+        return { item: g.item, qty: g.ft > 0 ? fmtFt(g.ft, g.approx) : 'length not set', detail: parts.join(' · ') || undefined, ids: g.ids, buy };
       }),
     });
   if (bushes.length) sections.push({ title: 'Bushes and trees', lines: bushes });
@@ -279,30 +300,51 @@ export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSec
         const parts: string[] = [];
         if (g.inline || g.ends) parts.push(`${plural(g.inline, 'inline female')} + ${plural(g.ends, 'end female')}`);
         if (g.missing.length) parts.push(`${plural(g.missing.length, 'run')} without a length (${g.missing.join(', ')})`);
-        return { item, qty: g.ft > 0 ? fmtFt(g.ft, g.approx) : 'length not set', detail: parts.join(' · ') || undefined, ids: g.ids };
+        return { item, qty: g.ft > 0 ? fmtFt(g.ft, g.approx) : 'length not set', detail: parts.join(' · ') || undefined, ids: g.ids, buy: g.ft > 0 ? { n: Math.ceil(g.ft), unit: 'ft' } : undefined };
       }),
     });
   if (cords.size)
     sections.push({
       title: 'Extension cords',
-      lines: [...cords.values()].sort((a, b) => a.len - b.len).map((g) => ({ item: g.item, qty: `× ${g.n}`, ids: g.ids })),
+      lines: [...cords.values()].sort((a, b) => a.len - b.len).map((g) => ({ item: g.item, qty: `× ${g.n}`, ids: g.ids, buy: { n: g.n, unit: 'cord' } })),
     });
-  if (gear.size) sections.push({ title: 'Splitters, timers and controllers', lines: [...gear.values()].map((g) => ({ item: g.item, qty: `× ${g.n}`, ids: g.ids })) });
-  if (props.size) sections.push({ title: 'Props and other lights', lines: [...props.values()].map((g) => ({ item: g.item, qty: `× ${g.n}`, ids: g.ids })) });
+  const each = (g: { item: string; n: number; ids: string[] }): TakeoffLine => ({ item: g.item, qty: `× ${g.n}`, ids: g.ids, buy: { n: g.n, unit: 'each' } });
+  if (gear.size) sections.push({ title: 'Splitters, timers and controllers', lines: [...gear.values()].map(each) });
+  if (props.size) sections.push({ title: 'Props and other lights', lines: [...props.values()].map(each) });
+  for (const sec of sections) for (const l of sec.lines) l.key = `${sec.title}|${l.item}`.toLowerCase();
   return sections;
 }
 
-/** The list as plain text, for copying into a note or a message. */
-export function takeoffText(title: string, sections: TakeoffSection[]): string {
+const cents = (v: number) => (Math.round(v * 100) / 100).toFixed(2);
+
+/** The list as plain text, for copying into a note or a message (with costs when priced). */
+export function takeoffText(title: string, sections: TakeoffSection[], prices: Record<string, number> = {}): string {
   const out = [`Shopping list · ${title}`];
   for (const s of sections) {
     out.push('', s.title);
-    for (const l of s.lines) out.push(`- ${l.item}: ${l.qty}${l.detail ? ` (${l.detail})` : ''} [${l.ids.join(', ')}]`);
+    for (const l of s.lines) {
+      const price = l.key ? prices[l.key] : undefined;
+      const cost = l.buy && price !== undefined ? ` · $${cents(l.buy.n * price)}` : '';
+      out.push(`- ${l.item}: ${l.qty}${l.detail ? ` (${l.detail})` : ''}${cost} [${l.ids.join(', ')}]`);
+    }
   }
   return out.join('\n') + '\n';
 }
 
-/** Rows for a CSV: section, item, quantity, detail, IDs. */
-export function takeoffRows(sections: TakeoffSection[]): string[][] {
-  return [['section', 'item', 'quantity', 'detail', 'ids'], ...sections.flatMap((s) => s.lines.map((l) => [s.title, l.item, l.qty, l.detail ?? '', l.ids.join(' ')]))];
+/** Rows for a CSV: section, item, quantity, detail, IDs; plus buy, unit, price, cost and bought when priced. */
+export function takeoffRows(sections: TakeoffSection[], prices: Record<string, number> = {}, bought: Record<string, boolean> = {}): string[][] {
+  const priced = Object.keys(prices).length > 0 || Object.keys(bought).length > 0;
+  const head = ['section', 'item', 'quantity', 'detail', 'ids'];
+  return [
+    priced ? [...head, 'buy', 'unit', 'unit price', 'cost', 'bought'] : head,
+    ...sections.flatMap((s) =>
+      s.lines.map((l) => {
+        const base = [s.title, l.item, l.qty, l.detail ?? '', l.ids.join(' ')];
+        if (!priced) return base;
+        const price = l.key ? prices[l.key] : undefined;
+        const cost = l.buy && price !== undefined ? cents(l.buy.n * price) : '';
+        return [...base, l.buy ? String(l.buy.n) : '', l.buy?.unit ?? '', price !== undefined ? cents(price) : '', cost, l.key && bought[l.key] ? 'yes' : ''];
+      }),
+    ),
+  ];
 }

@@ -788,3 +788,13 @@ kbd { font: 600 0.8rem ui-monospace, Menlo, monospace; padding: 1px 6px; border:
   .bin-labels { padding: 0; max-width: none; }
   .bin-label { break-inside: avoid; }
 }
+
+/* Prices and budget */
+.sl-budget { margin: 4px 0 8px; padding: 8px 10px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
+.sl-check { display: flex; gap: 8px; align-items: flex-start; }
+.sl-check input { width: 20px; height: 20px; margin-top: 1px; flex: none; }
+.shopping-section li.bought .sl-check span { text-decoration: line-through; color: var(--muted); }
+.sl-price { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; margin-top: 6px; font-size: 0.88rem; color: var(--muted); }
+.sl-dollar { margin-left: 4px; }
+.sl-price-input { width: 84px; min-height: 34px; font: inherit; font-size: 16px; padding: 0 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
+.sl-cost { color: var(--text); }

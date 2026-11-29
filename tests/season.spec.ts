@@ -65,3 +65,20 @@ test('take down: flag what needs fixing; it shows on the shopping list and carri
   await expect(list.getByRole('region', { name: 'Fix or replace' })).toContainText('L01 C9 roofline run');
   await expect(list.getByRole('region', { name: 'Fix or replace' })).toContainText('3 bulbs out');
 });
+
+test('shopping list: prices give a total; ticking what you bought shows what is left', async ({ page }) => {
+  await load(page, '# Budget\nO01 Porch outlet\n  C01 green cord 25ft\n  C02 green cord 25ft\n  S01 3-way splitter\n');
+  await page.getByLabel('More display actions').click();
+  await page.getByRole('menuitem', { name: 'Shopping list…' }).click();
+  const list = page.getByRole('dialog', { name: 'Shopping list' });
+  const status = list.getByRole('status', { name: 'Budget' });
+  await expect(status).toContainText('Add prices');
+  await list.getByLabel('Price per cord for 25 ft green extension cord').fill('12.50');
+  await list.getByLabel('Price per cord for 25 ft green extension cord').press('Enter');
+  await expect(list.getByRole('region', { name: 'Extension cords' })).toContainText('= $25.00');
+  await list.getByLabel('Price per each for 3-way splitter').fill('6.99');
+  await list.getByLabel('Price per each for 3-way splitter').press('Enter');
+  await expect(status).toContainText('Total $31.99');
+  await list.getByRole('checkbox', { name: 'Bought: 25 ft green extension cord' }).check();
+  await expect(status).toContainText('bought $25.00 · left to buy $6.99');
+});
