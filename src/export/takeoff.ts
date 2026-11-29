@@ -217,6 +217,16 @@ export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSec
   }
 
   const sections: TakeoffSection[] = [];
+  // Flagged at take-down: fix or replace before it goes up again (whatever "only new" says).
+  const fixes: TakeoffLine[] = clusterMembers(display)
+    .flatMap((g) => g.members)
+    .map((id) => display.nodes[id])
+    .filter((n) => n && n.fix && !n.retired && (!only || only.has(n.id)))
+    .map((n) => {
+      const len = n.lengthFt !== undefined ? ` ${n.lengthApprox ? '~' : ''}${Math.round(n.lengthFt)} ft` : '';
+      return { item: `${n.id} ${n.label}${len}`, qty: 'fix or replace', detail: n.fix, ids: [n.id] };
+    });
+  if (fixes.length) sections.push({ title: 'Fix or replace', lines: fixes });
   // Cords that no longer reach (something was moved after they were sized): fix these first.
   const short = new Map<string, TakeoffLine & { need: number }>();
   for (const v of views) {

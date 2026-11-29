@@ -230,7 +230,18 @@ export function NodePanel({ node, below, plugged, onPatch, onKind, onUnplug, onD
           <input type="checkbox" checked={!!node.isNew} onChange={(e) => onPatch({ isNew: e.target.checked || undefined })} />
           New this year
         </label>
+        {node.kind !== 'outlet' && (
+          <label className="check">
+            <input type="checkbox" checked={!!node.fix} onChange={(e) => onPatch({ fix: e.target.checked ? 'Needs fixing' : undefined })} />
+            🔧 Needs fixing
+          </label>
+        )}
       </div>
+      {node.fix && (
+        <div className="fields">
+          <Field label="What is wrong" wide value={node.fix === 'Needs fixing' ? '' : node.fix} placeholder="3 bulbs out, cut cord, cracked plug…" onCommit={(v) => onPatch({ fix: v.trim() || 'Needs fixing' })} />
+        </div>
+      )}
 
       <details className="more">
         <summary>More details</summary>

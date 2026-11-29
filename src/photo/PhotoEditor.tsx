@@ -1146,6 +1146,7 @@ export function Marker({ node, at, r, u, selected, target, dim, onDown, onMove, 
         {node.id}
       </text>
       {node.status !== 'planned' && <DoneBadge at={[r * 0.8, -r * 0.8]} u={u} />}
+      {node.fix && <FixBadge at={[-r * 0.8, -r * 0.8]} u={u} />}
     </g>
   );
 }
@@ -1353,6 +1354,7 @@ export function Lights(props: LightsProps) {
             {label}
           </text>
           {!draft && (node as DisplayNode).status !== undefined && (node as DisplayNode).status !== 'planned' && <DoneBadge at={[labelW / 2 + 2 * u, -3 * u]} u={u} />}
+          {!draft && (node as DisplayNode).fix && <FixBadge at={[-labelW / 2 - 2 * u, -3 * u]} u={u} />}
         </g>
       </g>
       {editable &&
@@ -1382,6 +1384,18 @@ function DoneBadge({ at, u }: { at: Pt; u: number }) {
     <g transform={`translate(${at[0]} ${at[1]})`} pointerEvents="none" role="img" aria-label="installed">
       <circle r={8 * u} fill="#16a34a" stroke="#ffffff" strokeWidth={1.8 * u} />
       <path d={`M${-3.6 * u},${0.2 * u} L${-1 * u},${2.8 * u} L${3.8 * u},${-2.6 * u}`} fill="none" stroke="#ffffff" strokeWidth={2 * u} strokeLinecap="round" strokeLinejoin="round" />
+    </g>
+  );
+}
+
+/** Needs fixing or replacing (flagged at take-down). */
+function FixBadge({ at, u }: { at: Pt; u: number }) {
+  return (
+    <g transform={`translate(${at[0]} ${at[1]})`} pointerEvents="none" role="img" aria-label="needs fixing">
+      <circle r={8 * u} fill="#f59e0b" stroke="#ffffff" strokeWidth={1.8 * u} />
+      <text y={4 * u} textAnchor="middle" fontSize={10 * u} fontWeight={800} fill="#3b2400">
+        !
+      </text>
     </g>
   );
 }

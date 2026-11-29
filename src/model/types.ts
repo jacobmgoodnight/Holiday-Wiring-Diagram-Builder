@@ -126,6 +126,11 @@ export interface DisplayNode {
   labelSkip?: boolean;
   /** Its label has been printed ("Not printed yet" leaves it out). */
   labelPrinted?: boolean;
+  /**
+   * Needs fixing or replacing (noticed at take-down, say): what is wrong, e.g. "3 bulbs out".
+   * Kept by "Copy for next year", so it is on next year's shopping list.
+   */
+  fix?: string;
   scheduleGroup?: string;
   /** Teardown: packed away this season (model-only). */
   packed?: boolean;

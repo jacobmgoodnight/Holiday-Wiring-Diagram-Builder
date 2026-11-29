@@ -1577,6 +1577,7 @@ export function App() {
             onInstallSheet={(vid) => setInstallSheet({ viewId: vid })}
             onPrintDiagram={() => setDiagramPrint(true)}
             onLabels={(vid) => setLabels({ scope: vid ? `view:${vid}` : '' })}
+            onFix={(id, fix) => act((d) => updateNode(d, id, { fix }))}
           />
         </main>
       ) : (

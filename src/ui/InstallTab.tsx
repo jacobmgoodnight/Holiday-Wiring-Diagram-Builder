@@ -24,6 +24,8 @@ interface Props {
   onPrintDiagram: () => void;
   /** Labels (and zip ties) for everything or this photo. */
   onLabels: (viewId?: string) => void;
+  /** Flag an item as needing fixing (with what is wrong), or clear it. */
+  onFix: (id: string, fix: string | undefined) => void;
 }
 
 /**
@@ -124,19 +126,51 @@ export function InstallTab(p: Props) {
         <p className="muted">Nothing to {up ? 'put up' : 'take down'} yet. Add items on the Photo or Plan tab.</p>
       ) : (
         <ol className="it-steps" aria-label={up ? 'Steps to put it up' : 'Steps to take it down'}>
-          {shown.map((s) => (
-            <li key={s.id} className={`${s.done ? 'done' : ''}${s === next ? ' next' : ''}`}>
-              <label className="it-step">
-                <input type="checkbox" checked={s.done} onChange={() => p.onToggle(s)} />
-                <span>
-                  <b className="it-n">{s.n}.</b> <TieDots ties={tiesFor(p.display, s.id)} trailing />{s.text}
-                </span>
-              </label>
-              <button type="button" className="it-show" onClick={() => p.onShow(s.id)} aria-label={`Show ${s.id}`}>
-                ⌖
-              </button>
-            </li>
-          ))}
+          {shown.map((s) => {
+            const fix = p.display.nodes[s.id]?.fix;
+            return (
+              <li key={s.id} className={`${s.done ? 'done' : ''}${s === next ? ' next' : ''}${fix ? ' fix' : ''}`}>
+                <div className="it-main">
+                  <label className="it-step">
+                    <input type="checkbox" checked={s.done} onChange={() => p.onToggle(s)} />
+                    <span>
+                      <b className="it-n">{s.n}.</b> <TieDots ties={tiesFor(p.display, s.id)} trailing />
+                      {s.text}
+                    </span>
+                  </label>
+                  {fix && up && <span className="it-fix-note">🔧 {fix}</span>}
+                  {fix && !up && (
+                    <input
+                      key={fix}
+                      className="it-fix-input"
+                      aria-label={`What is wrong with ${s.id}`}
+                      placeholder="What is wrong? 3 bulbs out, cut cord…"
+                      defaultValue={fix === 'Needs fixing' ? '' : fix}
+                      onBlur={(e) => p.onFix(s.id, e.target.value.trim() || 'Needs fixing')}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                      }}
+                    />
+                  )}
+                </div>
+                {!up && (
+                  <button
+                    type="button"
+                    className={`it-show it-fix${fix ? ' on' : ''}`}
+                    aria-pressed={!!fix}
+                    onClick={() => p.onFix(s.id, fix ? undefined : 'Needs fixing')}
+                    aria-label={`Needs fixing: ${s.id}`}
+                    title="Needs fixing or replacing: it goes on next year's shopping list"
+                  >
+                    🔧
+                  </button>
+                )}
+                <button type="button" className="it-show" onClick={() => p.onShow(s.id)} aria-label={`Show ${s.id}`}>
+                  ⌖
+                </button>
+              </li>
+            );
+          })}
         </ol>
       )}
       <p className="muted small">

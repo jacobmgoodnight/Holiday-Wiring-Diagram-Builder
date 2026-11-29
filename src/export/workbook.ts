@@ -72,6 +72,7 @@ export const WORKBOOK_COLUMNS = [
   'label_text',
   'no_label',
   'label_printed',
+  'needs_fixing',
 ] as const;
 
 type Column = (typeof WORKBOOK_COLUMNS)[number];
@@ -124,6 +125,7 @@ function itemRow(display: Display, n: DisplayNode): Cell[] {
     label_text: n.labelText,
     no_label: yes(n.labelSkip),
     label_printed: yes(n.labelPrinted),
+    needs_fixing: n.fix,
   };
   return WORKBOOK_COLUMNS.map((c) => values[c]);
 }
@@ -352,6 +354,10 @@ export function workbookToDisplay(data: Uint8Array, id: string, fallbackTitle = 
       labelText: str(get(row, 'label_text')) || undefined,
       labelSkip: truthy(get(row, 'no_label')) || undefined,
       labelPrinted: truthy(get(row, 'label_printed')) || undefined,
+      fix: (() => {
+        const v = str(get(row, 'needs_fixing'));
+        return !v || falsy(v) ? undefined : truthy(v) ? 'Needs fixing' : v;
+      })(),
     };
     for (const k of Object.keys(node) as (keyof DisplayNode)[]) if (node[k] === undefined) delete node[k];
     display.nodes[nid] = node;
