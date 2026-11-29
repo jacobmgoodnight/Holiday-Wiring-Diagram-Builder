@@ -57,6 +57,7 @@ import {
 } from './store/db';
 import { type InstallDirection, InstallTab } from './ui/InstallTab';
 import { DiagramPrint } from './ui/PlanDiagrams';
+import { BinLabels } from './ui/BinLabels';
 import { ChangesDialog, CopyDialog, RestoreDialog } from './ui/Dialogs';
 import { LabelSheet } from './ui/LabelSheet';
 import { assignTieColors } from './export/labels';
@@ -304,6 +305,7 @@ export function App() {
   const [installDir, setInstallDir] = useState<InstallDirection>('up');
   const [installScope, setInstallScope] = useState('');
   const [diagramPrint, setDiagramPrint] = useState(false);
+  const [binLabels, setBinLabels] = useState(false);
   const [viewId, setViewId] = useState<string | undefined>();
   const [intent, setIntent] = useState<PhotoIntent | undefined>();
   const [autoCords, setAutoCords] = useState(() => {
@@ -609,7 +611,7 @@ export function App() {
           doRedo();
         }
       }
-      const sheetOpen = !!(picker || photoPicker || ask || dialog || textOpen || helpOpen || labelsOpen || shoppingOpen || installSheet || diagramPrint || syncOpen || (phone && detailsOpen));
+      const sheetOpen = !!(picker || photoPicker || ask || dialog || textOpen || helpOpen || labelsOpen || shoppingOpen || installSheet || diagramPrint || binLabels || syncOpen || (phone && detailsOpen));
       if (e.key === 'Escape' && !picker && !photoPicker && !sheetOpen) {
         if (findOpen) setFindOpen(false);
         else if (intent) setIntent(undefined);
@@ -831,6 +833,17 @@ export function App() {
     jumpTo(id);
     setFitNonce((n) => n + 1);
   };
+
+  /** The same change to several items, as one undo step (with a message you can undo from). */
+  const patchMany = (ids: string[], patch: NodePatch, message?: string) =>
+    act(
+      (d) => {
+        let out = d;
+        for (const id of ids) if (out.nodes[id]) out = updateNode(out, id, patch).display;
+        return { display: out };
+      },
+      () => message && showToast(message, true),
+    );
 
   /** Show an item from the Install tab: on a photo it is on (the chosen one first), else on the plan. */
   const showFromInstall = (id: string) => {
@@ -1578,6 +1591,9 @@ export function App() {
             onPrintDiagram={() => setDiagramPrint(true)}
             onLabels={(vid) => setLabels({ scope: vid ? `view:${vid}` : '' })}
             onFix={(id, fix) => act((d) => updateNode(d, id, { fix }))}
+            onPatch={(id, patch) => act((d) => updateNode(d, id, patch))}
+            onPatchMany={(ids, patch) => patchMany(ids, patch, patch.storage ? `Put ${ids.length} item${ids.length === 1 ? '' : 's'} in ${patch.storage}` : undefined)}
+            onPrintBins={() => setBinLabels(true)}
           />
         </main>
       ) : (
@@ -1831,21 +1847,13 @@ export function App() {
         />
       )}
       {diagramPrint && <DiagramPrint display={display} onClose={() => setDiagramPrint(false)} />}
+      {binLabels && <BinLabels display={display} onClose={() => setBinLabels(false)} />}
       {installSheet && <InstallSheet display={display} photoUrls={photoUrls} initialViewId={installSheet.viewId} onClose={() => setInstallSheet(null)} />}
       {labels && (
         <LabelSheet
           display={display}
           initialScope={labels.scope}
-          onPatchMany={(ids, patch) =>
-            act(
-              (d) => {
-                let out = d;
-                for (const id of ids) if (out.nodes[id]) out = updateNode(out, id, patch).display;
-                return { display: out };
-              },
-              () => showToast(`Marked ${ids.length} label${ids.length === 1 ? '' : 's'} as printed`, true),
-            )
-          }
+          onPatchMany={(ids, patch) => patchMany(ids, patch, `Marked ${ids.length} label${ids.length === 1 ? '' : 's'} as printed`)}
           onPatch={(id, patch) => act((d) => updateNode(d, id, patch))}
           onMarks={(m) =>
             act((d) => {

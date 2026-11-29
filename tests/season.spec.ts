@@ -1,0 +1,67 @@
+import { type Page, expect, test } from '@playwright/test';
+import { expectText, newDisplay, setText } from './helpers';
+
+async function load(page: Page, text: string) {
+  await page.goto('./');
+  await newDisplay(page);
+  await setText(page, text);
+  await page.waitForTimeout(1100);
+}
+
+const PLAN = '# Season\nO01 Porch outlet\n  C01 green cord 25ft\n    L01 C9 roofline run\n  L02 Wreath\n  S01 3-way splitter\n';
+
+test('pack: give everything a bin, rename one, find where something is, tick it packed, print bin labels', async ({ page }) => {
+  await load(page, PLAN);
+  await page.getByRole('button', { name: 'Install', exact: true }).click();
+  await page.getByRole('button', { name: 'Pack', exact: true }).click();
+  const loose = page.getByRole('region', { name: 'No bin yet' });
+  await expect(loose.locator('li')).toHaveCount(4); // C01, L01, L02, S01 (outlets are not packed)
+
+  // A new bin for the roofline, then everything else in one go.
+  await loose.getByLabel('Bin for L01').selectOption({ label: 'New bin…' });
+  await loose.getByLabel('New bin for Bin for L01').fill('Roofline tote');
+  await loose.getByRole('button', { name: 'OK' }).click();
+  await loose.getByLabel('Bin for everything with no bin').selectOption({ label: 'New bin…' });
+  await loose.getByRole('button', { name: 'OK' }).click(); // "Bin 1"
+  await expect(page.getByRole('region', { name: 'No bin yet' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Bin 1' }).locator('li')).toHaveCount(3);
+
+  await page.getByRole('button', { name: 'Rename Bin 1' }).click();
+  await page.getByLabel('New name for Bin 1').fill('Cords and wreath');
+  await page.getByLabel('New name for Bin 1').press('Enter');
+  await page.getByLabel('Where is').fill('wreath');
+  await expect(page.getByRole('list', { name: 'Where it is' })).toContainText('L02 Wreath → 📦 Cords and wreath');
+  await page.getByRole('region', { name: 'Roofline tote' }).getByRole('checkbox', { name: 'L01 C9 roofline run: packed' }).check();
+  await expect(page.locator('.pack .it-total')).toHaveText('2 bins · 1 of 4 packed');
+  // The take-down steps say where each thing goes.
+  await page.getByRole('button', { name: 'Take down', exact: true }).click();
+  await expect(page.getByRole('list', { name: 'Steps to take it down' })).toContainText('Store in Roofline tote.');
+
+  await page.getByRole('button', { name: 'Pack', exact: true }).click();
+  await page.getByRole('button', { name: '🖨 Bin labels' }).click();
+  const labels = page.getByRole('dialog', { name: 'Bin labels' });
+  await expect(labels.getByRole('article')).toHaveCount(2);
+  await expect(labels.getByRole('article', { name: 'Bin label Roofline tote' })).toContainText('L01 C9 roofline run');
+  await labels.getByRole('button', { name: 'Close bin labels' }).click();
+  await expectText(page, { contains: 'C01 green cord 25ft' });
+});
+
+test('take down: flag what needs fixing; it shows on the shopping list and carries into next year', async ({ page }) => {
+  await load(page, PLAN);
+  await page.getByRole('button', { name: 'Install', exact: true }).click();
+  await page.getByRole('button', { name: 'Take down', exact: true }).click();
+  await page.getByRole('button', { name: 'Needs fixing: L01' }).click();
+  await page.getByLabel('What is wrong with L01').fill('3 bulbs out');
+  await page.getByLabel('What is wrong with L01').press('Enter');
+  await page.getByRole('button', { name: 'Put up', exact: true }).click();
+  await expect(page.getByRole('list', { name: 'Steps to put it up' })).toContainText('🔧 3 bulbs out');
+
+  await page.getByLabel('More display actions').click();
+  await page.getByRole('menuitem', { name: 'Copy for next year…' }).click();
+  await page.getByRole('dialog', { name: 'Copy for next year' }).getByRole('button', { name: 'Make the copy' }).click();
+  await page.getByLabel('More display actions').click();
+  await page.getByRole('menuitem', { name: 'Shopping list…' }).click();
+  const list = page.getByRole('dialog', { name: 'Shopping list' });
+  await expect(list.getByRole('region', { name: 'Fix or replace' })).toContainText('L01 C9 roofline run');
+  await expect(list.getByRole('region', { name: 'Fix or replace' })).toContainText('3 bulbs out');
+});
