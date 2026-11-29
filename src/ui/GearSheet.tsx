@@ -73,7 +73,7 @@ export function GearSheet({ plans, onRenumber, onMatch, onClose }: Props) {
   return (
     <Sheet title="Your gear across plans" onClose={onClose} className="gear-sheet">
       <p className="muted small">
-        Cords, splitters, smart plugs and timers keep their number in every plan, so one label works for Christmas and Halloween, year after year. New
+        Cords, splitters, smart plugs and timers, controllers and totes keep their number in every plan, so one label works for Christmas and Halloween, year after year. New
         ones get a number no plan has used. Example plans are left out.
       </p>
       {list.length > 0 && (

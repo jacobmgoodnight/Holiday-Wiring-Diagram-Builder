@@ -154,8 +154,8 @@ data model, phases and the decisions that need your review.
     line's cost and **Total · bought · left to buy**. Tick what you have bought. Prices carry
     into next year; the ticks start fresh. The CSV includes the quantities to buy, prices
     and costs.
-* **Gear numbers across plans**: extension cords (C), splitters (S), smart plugs (K),
-  controllers (P) and enclosures (T) are numbered across all your plans, so C05 is one
+* **Gear numbers across plans**: extension cords (C), splitters (S), smart plugs and timers
+  (K), controllers (P) and totes (T) are numbered across all your plans, so C05 is one
   physical cord with one label even when the front and the back are separate plans. "+ Add"
   offers **Your gear from other plans** to reuse a cord you already own under its number.
   ⋯ → **Your gear across plans** lists every piece and where it is used, and flags a number

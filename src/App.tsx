@@ -529,10 +529,11 @@ export function App() {
   };
 
   const showToast = (message: string, canUndo = false) => setToast({ message, canUndo, key: Date.now() });
-  // A message never covers a dialog the user just opened.
+  // A message never covers a dialog or sheet the user just opened.
+  const sheetOpen = !!(dialog || picker || shopping || gearOpen || binLabels || installSheet || labels || diagramPrint);
   useEffect(() => {
-    if (dialog || picker) setToast(null);
-  }, [dialog, picker]);
+    if (sheetOpen) setToast(null);
+  }, [sheetOpen]);
   useEffect(() => {
     if (!toast) return;
     const t = window.setTimeout(() => setToast(null), 6000);
@@ -818,6 +819,7 @@ export function App() {
 
   const switchTo = (id: string) =>
     whileBusy(async () => {
+      setToast(null); // its Undo belongs to the plan being left
       await flush();
       const rec = await getDisplay(id);
       if (rec) open(docFromStored(rec));
