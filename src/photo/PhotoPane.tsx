@@ -5,7 +5,7 @@ import { iconFor } from '../presets/custom';
 import { PRESETS } from '../presets/presets';
 import { Sheet } from '../ui/Sheet';
 import type { Target } from '../model/actions';
-import { type Pt, drawnAsLights, drawnAsRun, drawsAsArea, unplaced } from './geometry';
+import { type Pt, drawnAsLights, drawnAsRun, drawsAsArea, unplaced, hasScale } from './geometry';
 import type { LightOpts } from './LightOptions';
 import { type LightNode, PhotoEditor, type PhotoIntent } from './PhotoEditor';
 import { PictureSheet } from './Picture';
@@ -142,8 +142,8 @@ export function PhotoPane(props: Props) {
             <button type="button" aria-pressed={wiring} className={wiring ? 'on' : ''} onClick={() => setWiring((w) => !w)} title="Show what plugs into what">
               🔌 Wiring
             </button>
-            <button type="button" aria-pressed={props.intent?.type === 'scale'} className={view.feetPerPx ? 'on' : ''} onClick={() => props.setIntent({ type: 'scale' })} title="Measure: set the photo's scale">
-              📏 {view.feetPerPx ? 'Scale set' : 'Measure'}
+            <button type="button" aria-pressed={props.intent?.type === 'scale'} className={hasScale(view) ? 'on' : ''} onClick={() => props.setIntent({ type: 'scale' })} title="Measure: set the photo's scale">
+              📏 {hasScale(view) ? 'Scale set' : 'Measure'}
             </button>
             <button
               type="button"
@@ -401,7 +401,7 @@ const STEPS = ['Measure', 'Outlets', 'Lights', 'Plug in'];
 /** What to do next on this photo, or undefined once it is all set up. */
 export function nextPhotoStep(display: Display, view: PhotoView, skipMeasure = false): { step: number; text: string; action: string; nodeId?: string } | undefined {
   const onPhoto = Object.values(display.nodes).filter((n) => n.placements?.[view.id]);
-  if (!view.feetPerPx && !skipMeasure)
+  if (!hasScale(view) && !skipMeasure)
     return { step: 0, text: 'Measure something you know (a garage door, the front door) so lengths, bulbs and cords come out right.', action: '📏 Start measuring' };
   if (!onPhoto.some((n) => n.kind === 'outlet')) {
     const waiting = Object.values(display.nodes).find((n) => n.kind === 'outlet' && !n.placements?.[view.id]);

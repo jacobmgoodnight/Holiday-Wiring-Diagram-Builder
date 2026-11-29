@@ -7,6 +7,9 @@ import { spliceable } from '../model/graph';
 import { iconFor } from '../presets/custom';
 import { TONE_COLORS } from '../diagram/svg';
 import {
+  scaleOnFor,
+  lengthFtAlong,
+  hasScale,
   drawnAsLights,
   type Pt,
   areaBulbs,
@@ -23,7 +26,6 @@ import {
   nearestOpenSocket,
   runSocketSpots,
   pointsAlong,
-  polylineLength,
   runStyle,
   shapePx,
   spacingInOf,
@@ -70,6 +72,18 @@ export const MEASURE_REFS: { name: string; ft: number; size: string }[] = [
   { name: 'Front door, wide', ft: 3, size: '3 ft' },
   { name: 'Front door, tall', ft: 6.67, size: '6 ft 8 in' },
   { name: 'Window (often)', ft: 3, size: '3 ft' },
+];
+
+/**
+ * Things lying in the yard, for the yard's scale (rough sizes: a tape measure is better).
+ * Two at different distances let the scale follow the depth.
+ */
+export const YARD_REFS: { name: string; ft: number; size: string }[] = [
+  { name: 'Sidewalk square (often)', ft: 5, size: '5 ft' },
+  { name: 'Front walk (often)', ft: 4, size: '4 ft wide' },
+  { name: 'One-car driveway', ft: 10, size: '~10 ft wide' },
+  { name: 'Two-car driveway', ft: 18, size: '~18 ft wide' },
+  { name: 'A car, long side', ft: 15, size: '~15 ft' },
 ];
 
 /** What a light item looks like: a plan item, or a preset about to become one. */
@@ -145,6 +159,8 @@ export function PhotoEditor(props: Props) {
   const [feet, setFeet] = useState('');
   /** What the measured line is, when picked from the size chips. */
   const [refName, setRefName] = useState<string | undefined>();
+  /** The measured thing is on the house, or lying in the yard. */
+  const [measureOn, setMeasureOn] = useState<'house' | 'yard'>('house');
   const [preview, setPreview] = useState<{ nodeId: string; placement: Placement } | null>(null);
   const [opts, setOpts] = useState<LightOpts | undefined>();
   /** Follow edges while drawing: snap taps to edges and trace the photo between them. */
@@ -925,7 +941,7 @@ export function PhotoEditor(props: Props) {
                   {view.measures.map((m, i) => (
                     <span key={i} className="chip measure-chip">
                       {m.name ? `${m.name} ` : ''}
-                      {+m.ft.toFixed(2)} ft
+                      {+m.ft.toFixed(2)} ft{m.on === 'yard' ? ' · yard' : ''}
                       <button type="button" aria-label={`Remove measurement ${i + 1}`} onClick={() => props.onRemoveMeasure(i)}>
                         ✕
                       </button>
@@ -940,6 +956,12 @@ export function PhotoEditor(props: Props) {
                         ⚠ They differ by {Math.round(spread * 100)}%: things nearer or farther than your lights scale differently.
                       </b>
                     ))}
+                  {view.yard &&
+                    (view.yard.k !== undefined ? (
+                      <b className="snap-note"> ✓ The yard scale follows the depth.</b>
+                    ) : (
+                      <span className="muted"> Yard: measure one more thing on the ground, nearer or farther, so the yard scale follows the depth.</span>
+                    ))}
                 </span>
               )}
               {scalePx ? (
@@ -947,7 +969,7 @@ export function PhotoEditor(props: Props) {
                   className="scale-form"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (scaleFeet > 0) props.onAddMeasure({ a: draft[0], b: draft[1], ft: scaleFeet, name: refName });
+                    if (scaleFeet > 0) props.onAddMeasure({ a: draft[0], b: draft[1], ft: scaleFeet, name: refName, ...(measureOn === 'yard' ? { on: 'yard' as const } : {}) });
                   }}
                 >
                   <label>
@@ -968,8 +990,29 @@ export function PhotoEditor(props: Props) {
                   <button type="submit" className="primary" disabled={!(scaleFeet > 0)}>
                     Save
                   </button>
+                  <span className="seg measure-on" role="group" aria-label="Where it is">
+                    {(
+                      [
+                        ['house', 'On the house'],
+                        ['yard', 'In the yard'],
+                      ] as const
+                    ).map(([k, name]) => (
+                      <button
+                        key={k}
+                        type="button"
+                        aria-pressed={measureOn === k}
+                        className={measureOn === k ? 'on' : ''}
+                        onClick={() => {
+                          setMeasureOn(k);
+                          setRefName(undefined);
+                        }}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </span>
                   <span className="measure-refs" role="group" aria-label="Common sizes">
-                    {MEASURE_REFS.map((r) => (
+                    {(measureOn === 'yard' ? YARD_REFS : MEASURE_REFS).map((r) => (
                       <button
                         key={r.name}
                         type="button"
@@ -993,6 +1036,9 @@ export function PhotoEditor(props: Props) {
                     <summary>Tips</summary>A front door is almost always 3 ft wide and 6 ft 8 in tall; a single garage door 8 or 9 ft.
                     Windows vary (often 3 ft, but 2 to 4 ft). Most accurate: something long, on the same wall as your lights, in a
                     photo taken straight on from across the street. Two measurements that agree mean you can trust the lengths.
+                    For stakes, bushes and cords across the lawn, also measure two things lying in the yard at different
+                    distances (a sidewalk square near you, the front walk by the door) and pick “In the yard”: things nearer
+                    the camera look bigger, and the yard scale follows that.
                   </details>
                 </span>
               )}
@@ -1195,8 +1241,11 @@ export function Lights(props: LightsProps) {
   );
   const colors = bulbColors(node);
   const wire = wireColorOf(node);
-  const spacing = bulbSpacingPx(node, view);
-  const inch = footPx(view) / 12;
+  // House or yard scale; in the yard, sized where it stands (a bush's base, a run's middle).
+  const on = scaleOnFor(view, node as Pick<DisplayNode, 'scaleOn'>, placement);
+  const yRef = shape.length ? (area ? Math.max(...shape.map((p) => p[1])) : shape.reduce((a, p) => a + p[1], 0) / shape.length) : view.height / 2;
+  const spacing = bulbSpacingPx(node, view, yRef, on);
+  const inch = footPx(view, yRef, on) / 12;
   const shapeKind = style === 'c9' || style === 'pathway' ? 'c9' : style === 'pixel' ? 'pixel' : 'mini';
   const w = shapeKind === 'c9' ? Math.max(1.4 * inch, 5.5 * ub) : shapeKind === 'pixel' ? Math.max(0.6 * inch, 3.4 * ub) : Math.max(0.4 * inch, 2.8 * ub);
   // Zoomed out, real spacing can be a pixel or two: draw every Nth bulb so each one still
@@ -1226,12 +1275,12 @@ export function Lights(props: LightsProps) {
 
   // Label: ID, and the length and bulb count (or bush size) once there is a scale.
   let info = '';
-  if (view.feetPerPx && shape.length > 1) {
+  if (hasScale(view) && shape.length > 1) {
     if (area) {
-      const s = areaSizeFt(placement, view);
+      const s = areaSizeFt(placement, view, on);
       if (s) info = ` · ~${Math.round(s.w)}×${Math.round(s.h)} ft`;
     } else {
-      const ft = polylineLength(shape) * view.feetPerPx;
+      const ft = lengthFtAlong(shape, view, on) ?? 0;
       info = ` · ~${Math.round(ft)} ft${style !== 'plain' ? ` · ${bulbCount(ft, spacingInOf(node))} bulbs` : ''}`;
     }
   }

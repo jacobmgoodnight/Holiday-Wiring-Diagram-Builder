@@ -8,7 +8,7 @@ import { homeLink } from '../model/actions';
 import { MEGA_TREE_STRANDS } from '../photo/shapes';
 import { inlineFemales, isRun, isStringer } from '../model/graph';
 import type { Display, DisplayNode } from '../model/types';
-import { PALETTES, areaSizeFt, areaStyle, bulbColors, bulbCount, drawnAsLights, paletteOf, runLengthFt, runStyle, spacingInOf, wiringLines } from '../photo/geometry';
+import { PALETTES, type Pt, areaSizeFt, areaStyle, bulbColors, bulbCount, drawnAsLights, hasScale, lengthFtAlong, paletteOf, runLengthFt, runStyle, scaleOnFor, spacingInOf, wiringLines } from '../photo/geometry';
 
 export interface TakeoffLine {
   /** What to buy, e.g. "C9 bulbs · Warm white · 12″ apart". */
@@ -84,7 +84,7 @@ export function lengthOf(display: Display, node: DisplayNode, viewId?: string): 
   const views = [...(display.views ?? [])].sort((a, b) => Number(b.id === viewId) - Number(a.id === viewId));
   for (const view of views) {
     const p = node.placements?.[view.id];
-    const ft = p ? runLengthFt(p, view, node.smooth) : undefined;
+    const ft = p ? runLengthFt(p, view, node.smooth, scaleOnFor(view, node, p)) : undefined;
     if (ft !== undefined) return { ft, approx: true };
   }
   return undefined;
@@ -139,12 +139,12 @@ export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSec
   for (const n of nodes) {
     if (n.kind === 'load' && drawnAsLights(n) && onBush(n) && areaStyle(n) === 'fan') {
       // A mega tree: strands from the top to the base, each as long as the tree's slant.
-      const v = views.find((x) => x.feetPerPx && n.placements?.[x.id]?.kind === 'area');
+      const v = views.find((x) => hasScale(x) && n.placements?.[x.id]?.kind === 'area');
       const pl = v ? n.placements![v.id] : undefined;
       let slant: number | undefined;
       if (v && pl?.kind === 'area' && pl.points.length >= 3) {
         const [a, l, r] = pl.points.map((q) => [q[0] * v.width, q[1] * v.height]);
-        slant = Math.hypot((l[0] + r[0]) / 2 - a[0], (l[1] + r[1]) / 2 - a[1]) * v.feetPerPx!;
+        slant = lengthFtAlong([a as Pt, [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2]], v, scaleOnFor(v, n, pl));
       }
       bushes.push({
         item: `${n.label} · ${colorsName(bulbColors(n))}`,
@@ -156,7 +156,7 @@ export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSec
       continue;
     }
     if (n.kind === 'load' && drawnAsLights(n) && onBush(n)) {
-      const size = views.map((v) => (n.placements?.[v.id] ? areaSizeFt(n.placements[v.id], v) : undefined)).find(Boolean);
+      const size = views.map((v) => (n.placements?.[v.id] ? areaSizeFt(n.placements[v.id], v, scaleOnFor(v, n, n.placements[v.id])) : undefined)).find(Boolean);
       const net = areaStyle(n) === 'net';
       const detail = size
         ? net

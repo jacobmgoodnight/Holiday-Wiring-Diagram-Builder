@@ -10,6 +10,43 @@ async function load(page: Page, text: string) {
 
 const PLAN = '# Season\nO01 Porch outlet\n  C01 green cord 25ft\n    L01 C9 roofline run\n  L02 Wreath\n  S01 3-way splitter\n';
 
+/** Tap a spot on the sample house (1600 × 1000 drawing). */
+async function tap(page: Page, x: number, y: number) {
+  await page.waitForTimeout(150);
+  const img = (await page.locator('.photo-stage img').boundingBox())!;
+  await page.mouse.click(img.x + (img.width * x) / 1600, img.y + (img.height * y) / 1000);
+}
+
+test('measure the yard: two things on the ground at different depths give a yard scale that follows the depth', async ({ page }) => {
+  await page.goto('./');
+  await newDisplay(page);
+  await page.getByRole('button', { name: 'Photo', exact: true }).click();
+  await page.getByRole('button', { name: 'Try it with a sample house' }).click();
+  await expect(page.locator('.photo-stage img')).toBeVisible();
+  await page.getByRole('button', { name: /Measure|Scale set/ }).first().click();
+  // The garage door, on the house.
+  await tap(page, 1040, 760);
+  await tap(page, 1340, 760);
+  await page.getByRole('button', { name: 'Double garage door 16 ft' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  // A sidewalk square by the house, and one nearer the camera, in the yard.
+  for (const [x0, x1, y] of [
+    [560, 640, 850],
+    [540, 680, 960],
+  ] as const) {
+    await page.getByRole('button', { name: /Scale set/ }).click();
+    await tap(page, x0, y);
+    await tap(page, x1, y);
+    await page.getByRole('group', { name: 'Where it is' }).getByRole('button', { name: 'In the yard' }).click();
+    await page.getByRole('button', { name: 'Sidewalk square (often) 5 ft' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+  }
+  await page.getByRole('button', { name: /Scale set/ }).click();
+  const list = page.getByLabel('Measurements');
+  await expect(list).toContainText('Sidewalk square (often) 5 ft · yard');
+  await expect(list).toContainText('The yard scale follows the depth');
+});
+
 test('pack: give everything a bin, rename one, find where something is, tick it packed, print bin labels', async ({ page }) => {
   await load(page, PLAN);
   await page.getByRole('button', { name: 'Install', exact: true }).click();

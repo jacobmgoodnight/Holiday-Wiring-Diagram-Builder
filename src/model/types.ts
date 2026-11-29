@@ -126,6 +126,8 @@ export interface DisplayNode {
   labelSkip?: boolean;
   /** Its label has been printed ("Not printed yet" leaves it out). */
   labelPrinted?: boolean;
+  /** Lengths on the photo use the house or the yard scale (default: by where it is). */
+  scaleOn?: 'house' | 'yard';
   /**
    * Needs fixing or replacing (noticed at take-down, say): what is wrong, e.g. "3 bulbs out".
    * Kept by "Copy for next year", so it is on next year's shopping list.
@@ -249,6 +251,21 @@ export interface Measure {
   ft: number;
   /** What was measured, e.g. "Double garage door". */
   name?: string;
+  /** Something lying in the yard (a sidewalk square, the front walk) rather than on the house. */
+  on?: 'yard';
+}
+
+/**
+ * Scale on the ground in front of the house, from yard measurements (photo pixels). Things
+ * nearer the camera look bigger, so with two measurements at different depths feet per pixel
+ * follows k / (y − h) (h: the horizon row); with one it is a constant c. `ground` is the row
+ * from which things count as being in the yard (just above the farthest yard measurement).
+ */
+export interface YardScale {
+  ground: number;
+  k?: number;
+  h?: number;
+  c?: number;
 }
 
 /**
@@ -266,6 +283,8 @@ export interface PhotoView {
   feetPerPx?: number;
   /** The measurements behind feetPerPx; several are combined for a steadier scale. */
   measures?: Measure[];
+  /** Scale in the yard, from measurements of things on the ground (see YardScale). */
+  yard?: YardScale;
 }
 
 export type Placement =

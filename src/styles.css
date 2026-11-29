@@ -808,3 +808,4 @@ kbd { font: 600 0.8rem ui-monospace, Menlo, monospace; padding: 1px 6px; border:
 .gear-clash li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; border: 0; padding: 0; }
 .gear-fix { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .gear-fix button { min-height: 36px; font-size: 0.82rem; }
+.measure-on button { min-height: 34px; font-size: 0.82rem; padding: 0 12px; }

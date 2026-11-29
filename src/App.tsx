@@ -24,7 +24,7 @@ import { displayStats, isRun, spliceable } from './model/graph';
 import { type Direction, navigate, parentOf } from './model/navigate';
 import { type Change, compareDisplays, copyForNextYear, nextTitle } from './model/season';
 import { type History, initHistory, push, redo, undo } from './model/history';
-import type { Display, DisplayNode, NodeKind, Placement } from './model/types';
+import type { Display, DisplayNode, NodeKind, PhotoView, Placement } from './model/types';
 import { type BuildResult, buildDisplay } from './outline';
 import { isIosBrowserTab, keepStorage, noteBackup, noteEdit, readSafety, shouldNudgeBackup, shouldShowIosTip, snoozeBackup, writeSafety } from './store/safety';
 import { newVersionAvailable } from './store/update';
@@ -87,7 +87,7 @@ import {
   swapEnds,
   updateView,
 } from './photo/actions';
-import { type Pt, drawnAsLights, drawnAsRun, drawsAsArea, runLengthFt, wiringLines } from './photo/geometry';
+import { type Pt, drawnAsLights, drawnAsRun, drawsAsArea, hasScale, runLengthFt, scaleOnFor, wiringLines } from './photo/geometry';
 import { type LightOpts, lightPatch } from './photo/LightOptions';
 import { applyLookToAll, rememberLook, sameKind, withLook } from './photo/lightOpts';
 import { base64ToBlob, blobToBase64, prepareImage } from './photo/image';
@@ -1367,7 +1367,7 @@ export function App() {
         mode === 'photo' && photoView ? (
           <PhotoNodeActions
             placement={selNode.placements?.[photoView.id]}
-            lengthFt={selNode.placements?.[photoView.id] ? runLengthFt(selNode.placements[photoView.id], photoView, selNode.smooth) : undefined}
+            lengthFt={selNode.placements?.[photoView.id] ? runLengthFt(selNode.placements[photoView.id], photoView, selNode.smooth, scaleOnFor(photoView, selNode, selNode.placements[photoView.id])) : undefined}
             drawn={drawnAsRun(selNode)}
             canBush={drawnAsLights(selNode)}
             canSplice={isRun(selNode) && selNode.placements?.[photoView.id]?.kind === 'path'}
@@ -2138,17 +2138,17 @@ function PhotoNodeActions(props: {
  * "Start here" at the top of "+ Add item" on a photo without an outlet or a scale yet:
  * everything plugs into an outlet, and measuring makes lengths and cords come out right.
  */
-function StartHere({ display, view, onPlace }: { display: Display; view: { id: string; feetPerPx?: number }; onPlace: (it: PhotoIntent) => void }) {
+function StartHere({ display, view, onPlace }: { display: Display; view: Pick<PhotoView, 'id' | 'feetPerPx' | 'yard'>; onPlace: (it: PhotoIntent) => void }) {
   const onPhoto = Object.values(display.nodes).filter((n) => n.placements?.[view.id]);
   const hasOutlet = onPhoto.some((n) => n.kind === 'outlet');
-  if (hasOutlet && view.feetPerPx) return null;
+  if (hasOutlet && hasScale(view)) return null;
   const waiting = Object.values(display.nodes).find((n) => n.kind === 'outlet' && !n.placements?.[view.id]);
   return (
     <section className="start-here" aria-label="Start here">
       <h3>Start here</h3>
       <p className="muted small">
         {!hasOutlet ? 'Put an outlet on the photo first: everything plugs into one.' : ''}
-        {!view.feetPerPx ? ' Measuring the photo makes lengths, bulbs and cords come out right.' : ''}
+        {!hasScale(view) ? ' Measuring the photo makes lengths, bulbs and cords come out right.' : ''}
       </p>
       <div className="start-row">
         {!hasOutlet && (
@@ -2160,7 +2160,7 @@ function StartHere({ display, view, onPlace }: { display: Display; view: { id: s
             🔌 {waiting ? `Place ${waiting.id} ${waiting.label}` : 'Add an outlet'}
           </button>
         )}
-        {!view.feetPerPx && (
+        {!hasScale(view) && (
           <button type="button" onClick={() => onPlace({ type: 'scale' })}>
             📏 Measure the photo
           </button>

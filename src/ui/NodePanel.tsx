@@ -251,6 +251,16 @@ export function NodePanel({ node, below, plugged, onPatch, onKind, onUnplug, onD
           )}
           {node.kind !== 'outlet' && (
             <label className="field">
+              <span>Photo lengths</span>
+              <select aria-label="Photo lengths use" value={node.scaleOn ?? ''} onChange={(e) => onPatch({ scaleOn: (e.target.value || undefined) as 'house' | 'yard' | undefined })}>
+                <option value="">Auto (by where it is)</option>
+                <option value="house">On the house</option>
+                <option value="yard">In the yard</option>
+              </select>
+            </label>
+          )}
+          {node.kind !== 'outlet' && (
+            <label className="field">
               <span>Story</span>
               <select aria-label="Story" value={String(node.story ?? 1)} onChange={(e) => onPatch({ story: Number(e.target.value) > 1 ? Number(e.target.value) : undefined })}>
                 <option value="1">Ground / 1st floor</option>
