@@ -798,3 +798,13 @@ kbd { font: 600 0.8rem ui-monospace, Menlo, monospace; padding: 1px 6px; border:
 .sl-dollar { margin-left: 4px; }
 .sl-price-input { width: 84px; min-height: 34px; font: inherit; font-size: 16px; padding: 0 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
 .sl-cost { color: var(--text); }
+
+/* Gear across plans */
+.gear-plans { font-size: 0.8rem; color: var(--muted); text-align: right; }
+.gear-row.clash { border-left: 3px solid #f59e0b; padding-left: 8px; }
+.gear-clash { margin-top: 6px; font-size: 0.88rem; }
+.gear-clash p { margin: 0 0 4px; }
+.gear-clash ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.gear-clash li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; border: 0; padding: 0; }
+.gear-fix { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.gear-fix button { min-height: 36px; font-size: 0.82rem; }

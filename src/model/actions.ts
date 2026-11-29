@@ -38,6 +38,8 @@ export interface NewItem {
   spacingIn?: number;
   smooth?: boolean;
   wireColor?: string;
+  /** Use this number (gear from another plan) when it is free here and the right kind. */
+  useId?: string;
 }
 
 const clone = (d: Display): Display => structuredClone(d);
@@ -184,7 +186,8 @@ function clean<T extends object>(o: T): T {
 
 export function addNode(display: Display, item: NewItem, target: Target): ActionResult {
   const d = clone(display);
-  const id = nextNodeId(d, item.kind);
+  const reuse = !!item.useId && !d.nodes[item.useId] && item.useId[0] === ID_PREFIX[item.kind];
+  const id = reuse ? item.useId! : nextNodeId(d, item.kind);
   d.nodes[id] = clean<DisplayNode>({
     id,
     kind: item.kind,
@@ -196,7 +199,7 @@ export function addNode(display: Display, item: NewItem, target: Target): Action
     outputs: item.outputs,
     watts: item.watts,
     wattsApprox: item.watts !== undefined && (item.wattsApprox ?? true) ? true : undefined,
-    isNew: item.isNew,
+    isNew: reuse ? undefined : item.isNew, // gear you already have is not new
     lengthFt: item.lengthFt,
     color: item.color,
     endFemale: item.endFemale,

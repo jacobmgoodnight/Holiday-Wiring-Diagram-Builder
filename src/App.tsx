@@ -29,7 +29,7 @@ import { type BuildResult, buildDisplay } from './outline';
 import { isIosBrowserTab, keepStorage, noteBackup, noteEdit, readSafety, shouldNudgeBackup, shouldShowIosTip, snoozeBackup, writeSafety } from './store/safety';
 import { newVersionAvailable } from './store/update';
 import { syncFromModel } from './outline/sync';
-import { presetFromNode, presetText, suggest } from './presets/custom';
+import { iconFor, presetFromNode, presetText, suggest } from './presets/custom';
 import { PRESETS, type Preset, presetById } from './presets/presets';
 import { noteUsed } from './presets/prefs';
 import { SAMPLE_OUTLINE } from './sample';
@@ -104,6 +104,8 @@ import { syncServer } from './sync/api';
 import { normalizeCode } from './sync/code';
 import type { SyncOutcome } from './sync/engine';
 import { useSync } from './sync/useSync';
+import { type PlanRef, gearElsewhere, gearHighs, gearSummary, nextGearId, renumberNode, withGearHighs } from './model/gear';
+import { GearSheet } from './ui/GearSheet';
 import { isUntouchedExample } from './sync/example';
 
 const PHASE0_KEY = 'wiring-sketchpad.phase0.outline';
@@ -306,6 +308,7 @@ export function App() {
   const [installScope, setInstallScope] = useState('');
   const [diagramPrint, setDiagramPrint] = useState(false);
   const [binLabels, setBinLabels] = useState(false);
+  const [gearOpen, setGearOpen] = useState(false);
   const [viewId, setViewId] = useState<string | undefined>();
   const [intent, setIntent] = useState<PhotoIntent | undefined>();
   const [autoCords, setAutoCords] = useState(() => {
@@ -350,10 +353,15 @@ export function App() {
   const persist = useRef(true);
   const canDrag = useMemo(finePointer, []);
 
+  /** Every saved plan (for gear numbers shared across plans). */
+  const [plans, setPlans] = useState<PlanRef[]>([]);
   const refreshList = useCallback(async () => {
     if (!persist.current) return;
     setList((await listDisplays()).map(({ id, title }) => ({ id, title })));
+    // Oldest first: where two plans disagree, the one that had a number longest keeps it.
+    setPlans((await allDisplays()).reverse().map((r) => ({ id: r.id, title: r.title, display: r.display })));
   }, []);
+  const highs = useMemo(() => gearHighs(plans), [plans]);
 
   const open = useCallback((next: Doc) => {
     setHist(initHistory(next));
@@ -514,7 +522,8 @@ export function App() {
   const editText = (text: string) => {
     if (!doc) return;
     const result = buildDisplay(text, {
-      previous: { display: doc.result.display, text: doc.text, lineNodeIds: doc.result.lineNodeIds },
+      // New gear typed here gets a number no other plan uses.
+      previous: { display: withGearHighs(doc.result.display, highs), text: doc.text, lineNodeIds: doc.result.lineNodeIds },
     });
     commit({ id: doc.id, text, result }, 'text');
   };
@@ -534,7 +543,8 @@ export function App() {
   const act = (fn: (d: Display) => ActionResult, after?: (r: ActionResult, next: Doc) => void): boolean => {
     if (!doc) return false;
     try {
-      const r = fn(doc.result.display);
+      // New gear (cords, splitters, plugs, timers) gets a number no other plan uses.
+      const r = fn(withGearHighs(doc.result.display, highs));
       const synced = syncFromModel(r.display);
       const next = { id: doc.id, text: synced.text, result: synced.result };
       commit(next);
@@ -562,7 +572,7 @@ export function App() {
   };
 
   const addPreset = (preset: Preset, target: Target) => {
-    if (!preset.id.startsWith('like:')) noteUsed(preset.id);
+    if (!preset.id.startsWith('like:') && !preset.useId) noteUsed(preset.id);
     act(
       // In a copy of last year's display, anything added is new this year.
       (d) => addNode(d, withLook(d, { ...preset, isNew: d.copiedFrom ? true : undefined }, !!preset.custom), target),
@@ -611,7 +621,7 @@ export function App() {
           doRedo();
         }
       }
-      const sheetOpen = !!(picker || photoPicker || ask || dialog || textOpen || helpOpen || labelsOpen || shoppingOpen || installSheet || diagramPrint || binLabels || syncOpen || (phone && detailsOpen));
+      const sheetOpen = !!(picker || photoPicker || ask || dialog || textOpen || helpOpen || labelsOpen || shoppingOpen || installSheet || diagramPrint || binLabels || gearOpen || syncOpen || (phone && detailsOpen));
       if (e.key === 'Escape' && !picker && !photoPicker && !sheetOpen) {
         if (findOpen) setFindOpen(false);
         else if (intent) setIntent(undefined);
@@ -660,6 +670,33 @@ export function App() {
   });
 
   const display = doc?.result.display;
+  /** Gear from your other plans, offered in the pickers with its own number. */
+  const gearPresets = useMemo<Preset[]>(
+    () =>
+      display
+        ? gearElsewhere(plans, display).map((g) => {
+            const n = g.uses[0].node;
+            return {
+              id: `gear:${g.id}`,
+              name: `${g.id} ${gearSummary(n)}`,
+              icon: iconFor(n),
+              group: 'power',
+              kind: n.kind,
+              subtype: n.subtype,
+              label: n.label,
+              outputs: n.outputs,
+              lengthFt: n.lengthFt,
+              color: n.color,
+              endFemale: n.endFemale,
+              useId: g.id,
+              hint: `In ${g.uses.map((u) => u.planTitle).join(', ')}`,
+              keywords: `${g.id} gear mine`,
+            };
+          })
+        : [],
+    [plans, display],
+  );
+  const lookupPresets = useMemo(() => [...custom, ...gearPresets], [custom, gearPresets]);
   // Object URLs for this display's photos (loaded once, kept for the session).
   useEffect(() => {
     for (const v of display?.views ?? []) {
@@ -832,6 +869,40 @@ export function App() {
     setDialog(null);
     jumpTo(id);
     setFitNonce((n) => n + 1);
+  };
+
+  /**
+   * Change one plan's model: the open one as an edit you can undo; another one in storage,
+   * after saving a restore point of it.
+   */
+  const editPlan = async (planId: string, fn: (d: Display) => Display, message: string) => {
+    if (doc && planId === doc.id) {
+      act((d) => ({ display: fn(d) }), () => showToast(message, true));
+    } else {
+      await flush();
+      const rec = await getDisplay(planId);
+      if (!rec) return;
+      await addSnapshot({ displayId: rec.id, at: Date.now(), reason: 'auto', title: rec.title, itemCount: Object.keys(rec.display.nodes).length, text: rec.text, display: rec.display, lineNodeIds: rec.lineNodeIds });
+      const synced = syncFromModel(fn(rec.display));
+      await saveDisplay(toStored(synced.text, synced.result.display, synced.result.lineNodeIds));
+      syncSoon.current();
+      showToast(`${message} (a restore point of “${rec.title}” was saved first)`);
+    }
+    await refreshList();
+  };
+  const renumberGear = (planId: string, id: string) => {
+    const plan = plans.find((p) => p.id === planId);
+    const node = plan?.display.nodes[id];
+    if (!plan || !node) return;
+    const next = nextGearId(node.kind, highs, plan.display);
+    void editPlan(planId, (d) => renumberNode(withGearHighs(d, highs), id, next).display, `${id} in “${plan.title}” is now ${next}: relabel it`);
+  };
+  const matchGear = (fromId: string, toId: string, id: string) => {
+    const src = plans.find((p) => p.id === fromId)?.display.nodes[id];
+    const dst = plans.find((p) => p.id === toId);
+    if (!src || !dst?.display.nodes[id]) return;
+    const { label, lengthFt, lengthApprox, color, subtype } = src;
+    void editPlan(toId, (d) => updateNode(d, id, { label, lengthFt, lengthApprox, color, subtype }).display, `${id} in “${dst.title}” now matches`);
   };
 
   /** The same change to several items, as one undo step (with a message you can undo from). */
@@ -1054,9 +1125,9 @@ export function App() {
       const id = it.nodeId;
       act((d) => setPlacement(d, id, photoView.id, placement), () => setSelected(id));
     } else if (it.presetId) {
-      const p = presetById(it.presetId, custom);
+      const p = presetById(it.presetId, lookupPresets);
       if (!p) return;
-      noteUsed(p.id);
+      if (!p.useId) noteUsed(p.id);
       const target = it.target;
       act(
         (d) => {
@@ -1089,9 +1160,9 @@ export function App() {
         },
       );
     } else if (it.presetId) {
-      const p = presetById(it.presetId, custom);
+      const p = presetById(it.presetId, lookupPresets);
       if (!p) return;
-      noteUsed(p.id);
+      if (!p.useId) noteUsed(p.id);
       const look = opts ? lightPatch(p, opts) : {};
       // Zip cord drawn on the photo: just the end female; the others go where things plug in.
       const females = spliceable(p) && p.kind === 'cord' ? { outputs: 1 } : {};
@@ -1134,7 +1205,7 @@ export function App() {
   /** "Add without placing": the new item goes into the plan only. */
   const skipPlacing = (it: PhotoIntent) => {
     if ((it.type !== 'place' && it.type !== 'draw') || !it.presetId) return;
-    const p = presetById(it.presetId, custom);
+    const p = presetById(it.presetId, lookupPresets);
     setIntent(undefined);
     if (p) addPreset(p, it.target ?? { parent: null });
   };
@@ -1245,7 +1316,7 @@ export function App() {
   const draftBase: LightNode | undefined = (() => {
     if (!intent || intent.type !== 'draw') return undefined;
     if (intent.nodeId) return display.nodes[intent.nodeId];
-    const p = intent.presetId ? presetById(intent.presetId, custom) : undefined;
+    const p = intent.presetId ? presetById(intent.presetId, lookupPresets) : undefined;
     return p ? { ...p, id: 'new' } : undefined;
   })();
   // Exports show everything, folded branches included.
@@ -1433,6 +1504,17 @@ export function App() {
               </button>
               <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setDiagramPrint(true); }}>
                 Print the plan diagram…
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                disabled={!persist.current}
+                onClick={(e) => {
+                  closeMenu(e);
+                  void flush().then(refreshList).then(() => setGearOpen(true));
+                }}
+              >
+                Your gear across plans…
               </button>
               <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); exportCsv(); }}>
                 Download items as CSV
@@ -1864,6 +1946,7 @@ export function App() {
       )}
       {diagramPrint && <DiagramPrint display={display} onClose={() => setDiagramPrint(false)} />}
       {binLabels && <BinLabels display={display} onClose={() => setBinLabels(false)} />}
+      {gearOpen && <GearSheet plans={plans} onRenumber={renumberGear} onMatch={matchGear} onClose={() => setGearOpen(false)} />}
       {installSheet && <InstallSheet display={display} photoUrls={photoUrls} initialViewId={installSheet.viewId} onClose={() => setInstallSheet(null)} />}
       {labels && (
         <LabelSheet
@@ -1886,6 +1969,7 @@ export function App() {
       {photoPicker && (
         <PresetPicker
           title="Add to the photo"
+          gear={gearPresets}
           custom={custom}
           onDeleteCustom={(p) => void deletePreset(p)}
           lead={photoView && <StartHere display={display} view={photoView} onPlace={(it) => { setPhotoPicker(false); setIntent(it); }} />}
@@ -1903,6 +1987,7 @@ export function App() {
           custom={custom}
           onDeleteCustom={(p) => void deletePreset(p)}
           suggested={suggestionsFor(display, picker.parent, pickerLike)}
+          gear={gearPresets}
           onClose={() => setPicker(null)}
           onPick={(p) => {
             const t = picker;

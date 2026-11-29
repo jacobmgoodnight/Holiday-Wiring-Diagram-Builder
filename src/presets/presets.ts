@@ -21,6 +21,8 @@ export interface Preset {
   keywords?: string;
   /** Saved by you with "Save as preset" (stored in this browser). */
   custom?: boolean;
+  /** Gear from another plan: added with this number. */
+  useId?: string;
   /** One line under the name in the picker, e.g. what sets two similar presets apart. */
   hint?: string;
   /** Runs: whether the last socket is a female at the end (default yes). */
