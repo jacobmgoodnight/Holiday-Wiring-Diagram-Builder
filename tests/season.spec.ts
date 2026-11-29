@@ -64,18 +64,18 @@ test('suggest edges: dashed roof edges while drawing; tapping + adds the whole e
   await expect(toggle).not.toContainText('reading photo');
   const first = page.getByRole('button', { name: 'Add suggested edge 1', exact: true });
   await expect(first).toBeVisible();
-  const where = async () => {
-    const img = (await page.locator('.photo-stage img').boundingBox())!;
-    return page.locator('.suggest-add').evaluateAll(
-      (els, img) =>
-        els.map((el) => {
-          const b = el.getBoundingClientRect();
-          return [Math.round(((b.x + b.width / 2 - img.x) / img.width) * 1600), Math.round(((b.y + b.height / 2 - img.y) / img.height) * 1000)];
-        }),
-      img,
-    );
-  };
+  // Where the + chips are on the drawing (measured together with the photo, which re-fits
+  // when the banner changes height).
+  const where = () =>
+    page.locator('.suggest-add').evaluateAll((els) => {
+      const img = document.querySelector('.photo-stage img')!.getBoundingClientRect();
+      return els.map((el) => {
+        const b = el.getBoundingClientRect();
+        return [((b.x + b.width / 2 - img.x) / img.width) * 1600, ((b.y + b.height / 2 - img.y) / img.height) * 1000];
+      });
+    });
   const nearRake = (list: number[][]) => list.some(([x, y]) => Math.hypot(x - 845, y - 310) < 30);
+  const rakeSuggested = async () => nearRake(await where());
   // The best one is the right slope of the main roof, (650, 190) to (1040, 430).
   expect(nearRake((await where()).slice(0, 1))).toBe(true);
   const banner = page.locator('.photo-banner');
@@ -83,10 +83,10 @@ test('suggest edges: dashed roof edges while drawing; tapping + adds the whole e
 
   await first.click();
   await expect(banner).toContainText('2 points');
-  expect(nearRake(await where())).toBe(false); // drawn now, so no longer suggested
+  await expect.poll(rakeSuggested).toBe(false); // drawn now, so no longer suggested
   await page.getByRole('button', { name: 'Undo point' }).click();
   await expect(banner).not.toContainText('points');
-  expect(nearRake(await where())).toBe(true);
+  await expect.poll(rakeSuggested).toBe(true);
   await first.click();
   await page.getByRole('button', { name: 'Done' }).click();
 
@@ -107,7 +107,7 @@ test('suggest edges: dashed roof edges while drawing; tapping + adds the whole e
   await page.getByRole('button', { name: '✏️ Draw lights' }).click();
   await page.getByRole('button', { name: 'Draw C9 roofline run' }).click();
   await expect(first).toBeVisible();
-  expect(nearRake(await where())).toBe(false);
+  await expect.poll(rakeSuggested).toBe(false);
   await toggle.click();
   await expect(page.locator('.suggest-add')).toHaveCount(0);
 });
