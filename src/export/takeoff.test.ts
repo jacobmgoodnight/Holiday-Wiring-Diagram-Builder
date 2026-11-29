@@ -37,6 +37,8 @@ describe('shopping list', () => {
       qty: '~60 ft',
       detail: '≈ 3 strings of 25 bulbs (62 bulbs) · buy ~66 ft with 10% for corners',
       ids: ['L01', 'L02'],
+      buy: { n: 3, unit: 'string' }, // priced per string
+      key: 'lights along the house|c9/c7 light strings · warm white · 12″ apart',
     });
     expect(lights.lines[1].item).toBe('C9/C7 light strings · Multicolor · 12″ apart');
   });
@@ -53,10 +55,10 @@ describe('shopping list', () => {
 
   it('lists bushes, zip cord females, cords by length, gear and props', () => {
     const s = Object.fromEntries(takeoff(plan()).map((x) => [x.title, x.lines]));
-    expect(s['Bushes and trees']).toEqual([{ item: 'Net lights · Warm white', qty: '~10×5 ft', detail: '≈ 3 4×6 ft nets', ids: ['L06'] }]);
-    expect(s['Zip cord and multi-outlet cords']).toEqual([{ item: 'SPT-1 zip cord', qty: '30 ft', detail: '2 inline females + 1 end female', ids: ['C02'] }]);
-    expect(s['Extension cords']).toEqual([{ item: '25 ft green extension cord', qty: '× 1', ids: ['C01'] }]);
-    expect(s['Splitters, timers and controllers']).toEqual([{ item: '3-way splitter', qty: '× 1', ids: ['S01'] }]);
+    expect(s['Bushes and trees']).toEqual([expect.objectContaining({ item: 'Net lights · Warm white', qty: '~10×5 ft', detail: '≈ 3 4×6 ft nets', ids: ['L06'], buy: { n: 3, unit: 'net' } })]);
+    expect(s['Zip cord and multi-outlet cords']).toEqual([expect.objectContaining({ item: 'SPT-1 zip cord', qty: '30 ft', detail: '2 inline females + 1 end female', ids: ['C02'], buy: { n: 30, unit: 'ft' } })]);
+    expect(s['Extension cords']).toEqual([expect.objectContaining({ item: '25 ft green extension cord', qty: '× 1', ids: ['C01'], buy: { n: 1, unit: 'cord' } })]);
+    expect(s['Splitters, timers and controllers']).toEqual([expect.objectContaining({ item: '3-way splitter', qty: '× 1', ids: ['S01'] })]);
     expect(s['Props and other lights'].map((l) => [l.item, l.qty])).toEqual([
       ['Wreath', '× 2'],
       ['Inflatable', '× 2'],
@@ -103,7 +105,7 @@ describe('mega tree', () => {
     // Top at y = 100, base from x = 300 to 700 at y = 500: 400 px = 20 ft of slant.
     d = setPlacement(d, 'L01', 'v1', { kind: 'area', points: [[0.5, 0.1], [0.3, 0.5], [0.7, 0.5]] }).display;
     expect(takeoff(d)).toEqual([
-      { title: 'Bushes and trees', lines: [{ item: 'Mega tree · Warm white', qty: '16 strands', detail: '~20 ft each ≈ 320 ft of lights', ids: ['L01'] }] },
+      { title: 'Bushes and trees', lines: [expect.objectContaining({ item: 'Mega tree · Warm white', qty: '16 strands', detail: '~20 ft each ≈ 320 ft of lights', ids: ['L01'], buy: { n: 16, unit: 'strand' } })] },
     ]);
   });
 });

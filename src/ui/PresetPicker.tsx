@@ -12,13 +12,15 @@ interface Props {
   suggested?: Preset[];
   /** Shown above everything when the search is empty (e.g. "Start here" on a new photo). */
   lead?: ReactNode;
+  /** Your gear from other plans (cords, splitters…), added with its own number. */
+  gear?: Preset[];
   onPick: (preset: Preset) => void;
   onClose: () => void;
 }
 
 const finePointer = () => window.matchMedia('(pointer: fine)').matches;
 
-export function PresetPicker({ title, custom, onDeleteCustom, suggested = [], lead, onPick, onClose }: Props) {
+export function PresetPicker({ title, custom, onDeleteCustom, suggested = [], lead, gear = [], onPick, onClose }: Props) {
   const [query, setQuery] = useState('');
   const [favs, setFavs] = useState(getFavorites);
   const recent = useMemo(() => getRecent().map((id) => presetById(id, custom)).filter((p): p is Preset => !!p), [custom]);
@@ -36,7 +38,7 @@ export function PresetPicker({ title, custom, onDeleteCustom, suggested = [], le
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const results = searchPresets(query, [...custom, ...PRESETS]);
+  const results = searchPresets(query, [...gear, ...custom, ...PRESETS]);
   const favorites = favs.map((id) => presetById(id, custom)).filter((p): p is Preset => !!p);
 
   const tile = (p: Preset, key: string) => (
@@ -53,7 +55,7 @@ export function PresetPicker({ title, custom, onDeleteCustom, suggested = [], le
           ✕
         </button>
       )}
-      {!p.id.startsWith('like:') && <button
+      {!p.id.startsWith('like:') && !p.useId && <button
         type="button"
         className={`tile-star${favs.includes(p.id) ? ' on' : ''}`}
         aria-label={favs.includes(p.id) ? `Unstar ${p.name}` : `Star ${p.name} as a favourite`}
@@ -120,6 +122,12 @@ export function PresetPicker({ title, custom, onDeleteCustom, suggested = [], le
             </section>
           ) : (
             <>
+              {gear.length > 0 && (
+                <section>
+                  <h3>Your gear from other plans</h3>
+                  <div className="tiles">{gear.map((p) => tile(p, `g-${p.id}`))}</div>
+                </section>
+              )}
               {custom.length > 0 && (
                 <section>
                   <h3>My presets</h3>

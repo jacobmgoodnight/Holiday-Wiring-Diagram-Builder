@@ -22,6 +22,72 @@ export function feetPerPxFrom(a: Pt, b: Pt, feet: number, view: Pick<PhotoView, 
   return px > 0 && feet > 0 ? feet / px : undefined;
 }
 
+// ---- House and yard scales
+
+/** Which scale a length on the photo uses: the house (walls, roof) or the yard (the ground). */
+export type ScaleOn = 'house' | 'yard';
+
+type ScaleView = Pick<PhotoView, 'width' | 'height' | 'feetPerPx' | 'yard'>;
+
+/** The photo has a scale (house or yard). */
+export const hasScale = (view: Pick<PhotoView, 'feetPerPx' | 'yard'>) => !!(view.feetPerPx || view.yard);
+
+/**
+ * Feet per photo pixel at row `y` (pixels). The house scale is the same everywhere; the yard
+ * scale grows towards the horizon (k / (y − h)), or is a constant from one measurement.
+ * Each falls back on the other when only one was measured.
+ */
+export function fppAt(view: ScaleView, y: number, on: ScaleOn = 'house'): number | undefined {
+  const yd = view.yard;
+  if (yd && (on === 'yard' || !view.feetPerPx)) {
+    if (yd.k !== undefined && yd.h !== undefined) {
+      const row = on === 'yard' ? y : yd.ground; // the house stands where the yard starts
+      return yd.k / Math.max(row - yd.h, 0.02 * view.height);
+    }
+    return yd.c;
+  }
+  return view.feetPerPx;
+}
+
+/** Feet along a polyline (pixels), with the scale changing along it in the yard. */
+export function lengthFtAlong(points: Pt[], view: ScaleView, on: ScaleOn = 'house'): number | undefined {
+  if (!hasScale(view)) return undefined;
+  let ft = 0;
+  for (let i = 1; i < points.length; i++) {
+    const [x0, y0] = points[i - 1];
+    const [x1, y1] = points[i];
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    // Short pieces, so the yard scale can change along the way.
+    const n = on === 'yard' && view.yard?.k !== undefined ? Math.max(1, Math.ceil(len / 12)) : 1;
+    for (let j = 0; j < n; j++) ft += (len / n) * (fppAt(view, y0 + ((y1 - y0) * (j + 0.5)) / n, on) ?? 0);
+  }
+  return ft;
+}
+
+/** The lowest row of a placement on the photo (its base). */
+function baseRow(placement: Placement, view: Pick<PhotoView, 'width' | 'height'>): number {
+  if (placement.kind === 'point') return placement.y * view.height;
+  const ys = placement.points.map((p) => p[1] * view.height);
+  // A run: where most of it is; a bush or tree: where it stands.
+  return placement.kind === 'area' ? Math.max(...ys) : ys.reduce((a, b) => a + b, 0) / ys.length;
+}
+
+/**
+ * Whether an item measures with the house or the yard scale: as set on the item, else the
+ * yard when it sits at or below the yard's ground line (bushes, stakes, cords across the
+ * lawn), else the house (rooflines, windows). Always the house without a yard scale.
+ */
+export function scaleOnFor(view: Pick<PhotoView, 'width' | 'height' | 'yard'>, node: Pick<DisplayNode, 'scaleOn'> | undefined, placement: Placement | undefined): ScaleOn {
+  if (!view.yard) return 'house';
+  if (node?.scaleOn) return node.scaleOn;
+  return placement && baseRow(placement, view) >= view.yard.ground ? 'yard' : 'house';
+}
+
+/** The scale for points on the photo (a cord between two spots): the yard if either is in it. */
+export function scaleOnForPoints(view: Pick<PhotoView, 'yard'>, ...pts: Pt[]): ScaleOn {
+  return view.yard && pts.some((p) => p[1] >= view.yard!.ground) ? 'yard' : 'house';
+}
+
 /** Evenly spaced points along a polyline (pixel space), starting at its first point. */
 export function pointsAlong(points: Pt[], spacing: number): Pt[] {
   if (!points.length) return [];
@@ -141,14 +207,18 @@ export function spacingInOf(node: Pick<DisplayNode, 'category' | 'spacingIn'>): 
   return node.spacingIn && node.spacingIn > 0 ? node.spacingIn : DEFAULT_SPACING_IN[runStyle(node)];
 }
 
-/** One foot on the photo in pixels: real once the scale is known, else 1% of the photo. */
-export function footPx(view: Pick<PhotoView, 'width' | 'height' | 'feetPerPx'>): number {
-  return view.feetPerPx ? 1 / view.feetPerPx : Math.max(view.width, view.height) / 100;
+/**
+ * One foot on the photo in pixels: real once the scale is known (at row `y` for the yard),
+ * else 1% of the photo.
+ */
+export function footPx(view: Pick<PhotoView, 'width' | 'height' | 'feetPerPx' | 'yard'>, y?: number, on: ScaleOn = 'house'): number {
+  const fpp = fppAt(view, y ?? view.height / 2, on);
+  return fpp ? 1 / fpp : Math.max(view.width, view.height) / 100;
 }
 
-/** Spacing between bulbs, in photo pixels: real spacing when the scale is known. */
-export function bulbSpacingPx(node: Pick<DisplayNode, 'category' | 'spacingIn'>, view: Pick<PhotoView, 'width' | 'height' | 'feetPerPx'>): number {
-  return Math.max(2, (spacingInOf(node) / 12) * footPx(view));
+/** Spacing between bulbs, in photo pixels: real spacing when the scale is known (at row `y`). */
+export function bulbSpacingPx(node: Pick<DisplayNode, 'category' | 'spacingIn'>, view: Pick<PhotoView, 'width' | 'height' | 'feetPerPx' | 'yard'>, y?: number, on: ScaleOn = 'house'): number {
+  return Math.max(2, (spacingInOf(node) / 12) * footPx(view, y, on));
 }
 
 /** About how many bulbs fit on a run of this length (one at each end). */
@@ -206,16 +276,17 @@ export function shapePx(placement: Placement, view: Pick<PhotoView, 'width' | 'h
 }
 
 /** Length of a drawn run in feet, or undefined until the photo has a scale. */
-export function runLengthFt(placement: Placement, view: PhotoView, smooth?: boolean): number | undefined {
-  if (placement.kind !== 'path' || !view.feetPerPx) return undefined;
-  return polylineLength(shapePx(placement, view, smooth)!) * view.feetPerPx;
+export function runLengthFt(placement: Placement, view: PhotoView, smooth?: boolean, on: ScaleOn = scaleOnFor(view, undefined, placement)): number | undefined {
+  if (placement.kind !== 'path' || !hasScale(view)) return undefined;
+  return lengthFtAlong(shapePx(placement, view, smooth)!, view, on);
 }
 
-/** Width and height of a lit bush in feet, once the photo has a scale. */
-export function areaSizeFt(placement: Placement, view: PhotoView): { w: number; h: number } | undefined {
-  if (placement.kind !== 'area' || !view.feetPerPx) return undefined;
+/** Width and height of a lit bush in feet (at its base, in the yard), once the photo has a scale. */
+export function areaSizeFt(placement: Placement, view: PhotoView, on: ScaleOn = scaleOnFor(view, undefined, placement)): { w: number; h: number } | undefined {
+  if (placement.kind !== 'area' || !hasScale(view)) return undefined;
   const b = bounds(shapePx(placement, view)!);
-  return { w: (b.x1 - b.x0) * view.feetPerPx, h: (b.y1 - b.y0) * view.feetPerPx };
+  const fpp = fppAt(view, b.y1, on) ?? 0;
+  return { w: (b.x1 - b.x0) * fpp, h: (b.y1 - b.y0) * fpp };
 }
 
 export function bounds(points: Pt[]): { x0: number; y0: number; x1: number; y1: number } {
@@ -343,9 +414,13 @@ export function nearestOpenSocket(display: Display, view: PhotoView, p: Pt, maxP
   return best && { parent: best.parent, port: best.port, at: best.at };
 }
 
-/** Feet between two photo points (a rough figure: the photo is flat, the house is not). */
-export function gapFt(a: Pt, b: Pt, view: Pick<PhotoView, 'width' | 'height' | 'feetPerPx'>): number {
-  return Math.hypot(b[0] - a[0], b[1] - a[1]) / footPx(view);
+/**
+ * Feet between two photo points (a rough figure: the photo is flat, the house is not). In the
+ * yard the scale follows the depth along the way.
+ */
+export function gapFt(a: Pt, b: Pt, view: Pick<PhotoView, 'width' | 'height' | 'feetPerPx' | 'yard'>, on: ScaleOn = scaleOnForPoints(view, a, b)): number {
+  if (!hasScale(view)) return Math.hypot(b[0] - a[0], b[1] - a[1]) / footPx(view);
+  return lengthFtAlong([a, b], view, on) ?? 0;
 }
 
 /** Common outdoor extension cord lengths. */
@@ -492,7 +567,7 @@ export function wiringLines(display: Display, view: PhotoView): WiringLine[] {
         }
         const cord = via.length ? display.nodes[via[0]] : undefined; // the cord this item plugs into
         const color = cableColor(cord?.color) ?? (n.kind === 'load' ? wireColorOf(n) : cableColor(n.color)) ?? CABLE.green;
-        const lengthFt = view.feetPerPx ? gapFt(from, to, view) : undefined;
+        const lengthFt = hasScale(view) ? gapFt(from, to, view) : undefined;
         let short: WiringLine['short'];
         const lens = via.map((id) => display.nodes[id]?.lengthFt);
         if (lengthFt !== undefined && via.length && lens.every((x) => x !== undefined)) {

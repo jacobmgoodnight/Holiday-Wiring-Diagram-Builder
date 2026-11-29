@@ -48,6 +48,11 @@ data model, phases and the decisions that need your review.
     one edge instead of hopping between the drip edge and the trim board, draws straight roof
     edges as straight lines, and keeps your line where the photo has no clear edge. "Undo
     point" takes back a traced stretch.
+  * **✨ Suggest edges** (on while drawing a run, remembered): the roof's long straight edges
+    (slopes, peaks, ridges, gutters) show as dashed lines with a **+** in the middle. Tap +
+    and the whole edge is added to the run, carrying on from where it ends; "Undo point"
+    takes it back. Edges you have already drawn on that photo stop being suggested. Edges
+    with sky above them (the roof's outline) come first.
   * **Shapes** (while drawing): **▭ Outline** a window or door from two corners, **⌒ Arch**
     from three taps, **🌀 Wrap** a post or trunk, and a **Mega tree** fans its strands from
     the top.
@@ -90,6 +95,13 @@ data model, phases and the decisions that need your review.
     3 ft wide and 6 ft 8 in tall, a window often 3 ft (they vary from 2 to 4 ft). Lengths
     from a photo are estimates: things nearer or farther than what you measured scale
     differently, so measure before you buy.
+  * **House and yard scales**: when measuring, say whether the thing is **On the house** or
+    **In the yard** (a sidewalk square, the front walk, a driveway, a car). Things on the
+    ground nearer the camera look bigger, so two yard measurements at different distances
+    give a yard scale that follows the depth ("✓ The yard scale follows the depth"). Stake
+    lights, bushes and cords across the lawn use the yard scale, the roofline the house
+    scale, chosen by where each item sits; an item's details can pick either (Photo lengths
+    use).
 * **Christmas runs**: an **SPT-1 zip cord** or **C9 stringer** can have inline females
   (vampire plugs) plus one at the end. Set them in the details (Females on this run); plug
   into "tap 1", "tap 2"… or "end". Outlets have a **Location** (Front porch, Left side…)
@@ -99,6 +111,15 @@ data model, phases and the decisions that need your review.
   end back to the wall, with where each thing is stored. For everything or one photo. Ticks
   update the same plan. The screen stays on while it is open. Shortcuts: tick off on the
   photo (**✅ Install mode**), print the install sheet, print the plan diagram.
+  * **🔧 Needs fixing** (Take down, or an item's details): flag a strand with bulbs out or
+    a cracked plug, with a note ("3 bulbs out"). It shows on the item, in Put up, on the
+    photo, first on the shopping list (**Fix or replace**) and in the Excel sheet, and it
+    carries into next year until you untick it.
+  * **Pack**: storage bins from each item's storage spot. Pick a bin per item (or "New
+    bin…"), **Put all N in** one bin, rename a bin, tick things as packed, and search
+    **Where is** ("wreath" → L02 Wreath → 📦 Cords and wreath). Take down says where each
+    thing goes. **🖨 Bin labels** prints one big label per bin listing what is in it (4 or 2
+    per page).
 * **Install sheet** (Install tab, ⋯ menu, or the photo's ⋯): prints or saves as PDF the photo
   with numbered items, the steps (put up or take down) with boxes to tick, what to buy, and
   the plan diagram. Leave out what you do not need (no shopping list when you already have
@@ -129,8 +150,19 @@ data model, phases and the decisions that need your review.
   and its females, extension cords by length, gear and props. Lengths come from each item,
   or from the measured photo (~). "Only items marked New this year" lists what to buy.
   Copy as text or download a CSV; tap an ID to jump to that item.
+  * **Prices and budget**: type a price per string, foot, cord or each; the list shows each
+    line's cost and **Total · bought · left to buy**. Tick what you have bought. Prices carry
+    into next year; the ticks start fresh. The CSV includes the quantities to buy, prices
+    and costs.
+* **Gear numbers across plans**: extension cords (C), splitters (S), smart plugs and timers
+  (K), controllers (P) and totes (T) are numbered across all your plans, so C05 is one
+  physical cord with one label even when the front and the back are separate plans. "+ Add"
+  offers **Your gear from other plans** to reuse a cord you already own under its number.
+  ⋯ → **Your gear across plans** lists every piece and where it is used, and flags a number
+  used for two different things (fix with **Give it a new number** or **Same as**). Example
+  plans are left out.
 * **⋯ menu**: Edit as text, Copy for next year, Changes since last year, Restore points,
-  Labels and zip ties, Shopping list, Install sheet, Print the plan diagram, Download as Excel,
+  Your gear across plans, Labels and zip ties, Shopping list, Install sheet, Print the plan diagram, Download as Excel,
   Import from Excel, Download items as CSV, Device list for dashboard (JSON), Sync with other
   devices, Back up all displays (JSON), Import a backup, Delete.
 * **My presets**: "Save as preset" on any item; it then shows in the picker.

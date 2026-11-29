@@ -151,6 +151,7 @@ export function metaOf(node: DisplayNode): string | undefined {
     node.status !== 'planned' ? node.status : '',
     node.isNew ? 'new' : '',
     node.retired ? 'retired' : '',
+    node.fix ? '🔧 needs fixing' : '',
   ].filter(Boolean);
   return parts.length ? parts.join(' · ') : undefined;
 }

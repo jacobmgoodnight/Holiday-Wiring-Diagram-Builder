@@ -7,6 +7,9 @@ import { spliceable } from '../model/graph';
 import { iconFor } from '../presets/custom';
 import { TONE_COLORS } from '../diagram/svg';
 import {
+  scaleOnFor,
+  lengthFtAlong,
+  hasScale,
   drawnAsLights,
   type Pt,
   areaBulbs,
@@ -23,7 +26,6 @@ import {
   nearestOpenSocket,
   runSocketSpots,
   pointsAlong,
-  polylineLength,
   runStyle,
   shapePx,
   spacingInOf,
@@ -35,6 +37,7 @@ import {
 import { type LightOpts, LightOptions, lightOptsOf } from './LightOptions';
 import { lookFor } from './lightOpts';
 import { type EdgeMap, followEdge, loadEdgeMap, snapPoint } from './edges';
+import { type RoofSegment, roofSegments, segmentToAdd } from './roofline';
 import { type DrawShape, MEGA_TREE_STRANDS, SHAPE_HINT, SHAPE_TAPS, megaTreeStrands, shapePoints } from './shapes';
 import { installSteps } from '../export/installSteps';
 
@@ -44,6 +47,23 @@ const readFollow = () => {
     return localStorage.getItem(FOLLOW_KEY) !== '0';
   } catch {
     return true;
+  }
+};
+const SUGGEST_KEY = 'wiring-sketchpad.suggestEdges';
+/** One tap, one point. */
+const ONE = { n: 1, c: 1 };
+const readSuggest = () => {
+  try {
+    return localStorage.getItem(SUGGEST_KEY) !== '0';
+  } catch {
+    return true;
+  }
+};
+const remember = (key: string, on: boolean) => {
+  try {
+    localStorage.setItem(key, on ? '1' : '0');
+  } catch {
+    // private mode: this visit only
   }
 };
 
@@ -70,6 +90,18 @@ export const MEASURE_REFS: { name: string; ft: number; size: string }[] = [
   { name: 'Front door, wide', ft: 3, size: '3 ft' },
   { name: 'Front door, tall', ft: 6.67, size: '6 ft 8 in' },
   { name: 'Window (often)', ft: 3, size: '3 ft' },
+];
+
+/**
+ * Things lying in the yard, for the yard's scale (rough sizes: a tape measure is better).
+ * Two at different distances let the scale follow the depth.
+ */
+export const YARD_REFS: { name: string; ft: number; size: string }[] = [
+  { name: 'Sidewalk square (often)', ft: 5, size: '5 ft' },
+  { name: 'Front walk (often)', ft: 4, size: '4 ft wide' },
+  { name: 'One-car driveway', ft: 10, size: '~10 ft wide' },
+  { name: 'Two-car driveway', ft: 18, size: '~18 ft wide' },
+  { name: 'A car, long side', ft: 15, size: '~15 ft' },
 ];
 
 /** What a light item looks like: a plan item, or a preset about to become one. */
@@ -145,13 +177,20 @@ export function PhotoEditor(props: Props) {
   const [feet, setFeet] = useState('');
   /** What the measured line is, when picked from the size chips. */
   const [refName, setRefName] = useState<string | undefined>();
+  /** The measured thing is on the house, or lying in the yard. */
+  const [measureOn, setMeasureOn] = useState<'house' | 'yard'>('house');
   const [preview, setPreview] = useState<{ nodeId: string; placement: Placement } | null>(null);
   const [opts, setOpts] = useState<LightOpts | undefined>();
   /** Follow edges while drawing: snap taps to edges and trace the photo between them. */
   const [follow, setFollow] = useState(readFollow);
   const [edges, setEdges] = useState<EdgeMap | undefined>();
-  /** How many draft points each tap added (a traced stretch is several), for "Undo point". */
-  const [segs, setSegs] = useState<number[]>([]);
+  /** Suggest the roof's long straight edges while drawing a run: one tap adds a whole edge. */
+  const [suggest, setSuggest] = useState(readSuggest);
+  /**
+   * What each tap added, for "Undo point": `n` draft points (a traced stretch is several) and
+   * `c` corners to count (a tapped suggested edge is two).
+   */
+  const [segs, setSegs] = useState<{ n: number; c: number }[]>([]);
   /** Drawing a shape (window outline, arch, wrap) instead of tapping along: its taps so far. */
   const [shapeMode, setShapeMode] = useState<DrawShape>('free');
   const [shapeTaps, setShapeTaps] = useState<Pt[]>([]);
@@ -193,9 +232,10 @@ export function PhotoEditor(props: Props) {
     );
   }, [intent]);
 
-  // The photo's edges, worked out once per photo, when drawing with "Follow edges" on.
+  // The photo's edges, worked out once per photo, when drawing with "Follow edges" or
+  // "Suggest edges" on.
   useEffect(() => {
-    if (intent?.type !== 'draw' || !follow || !photoUrl) return;
+    if (intent?.type !== 'draw' || (!follow && !suggest) || !photoUrl) return;
     let live = true;
     setEdges(undefined);
     loadEdgeMap(photoUrl, view.width, view.height)
@@ -204,7 +244,7 @@ export function PhotoEditor(props: Props) {
     return () => {
       live = false;
     };
-  }, [intent?.type, follow, photoUrl, view.width, view.height]);
+  }, [intent?.type, follow || suggest, photoUrl, view.width, view.height]);
 
   // When the box changes size (details panel opens, phone rotates): re-fit if the photo was
   // fitted, otherwise keep the same spot in the middle.
@@ -346,7 +386,7 @@ export function PhotoEditor(props: Props) {
   /** Shape taps → the draft: the generated outline, arch or wrap once complete. */
   const applyShapeTaps = (taps: Pt[]) => {
     setShapeTaps(taps);
-    setSegs(taps.map(() => 1));
+    setSegs(taps.map(() => ONE));
     if (fanMode) {
       setDraft(taps);
       return;
@@ -378,7 +418,7 @@ export function PhotoEditor(props: Props) {
       if (s) {
         setSnap({ parent: s.parent, port: s.port });
         setDraft([toFrac(s.at, view)]);
-        setSegs([1]);
+        setSegs([ONE]);
       } else {
         // Snap the tap onto an edge, and follow the edge from the last point. The run ends on
         // the edge near the tap; from the first tap it may also start a little to the side, so
@@ -387,12 +427,12 @@ export function PhotoEditor(props: Props) {
         if (!map || !draft.length) {
           const q = map ? snapPoint(map, p, r) : p;
           setDraft((d) => [...d, toFrac(q, view)]);
-          setSegs((sg) => [...sg, 1]);
+          setSegs((sg) => [...sg, ONE]);
         } else {
           const f = followEdge(map, toPx(draft[draft.length - 1], view), p, r, { freeStart: draft.length === 1 && !snap });
           const pts = f.points.map((x) => toFrac(x, view));
           setDraft((d) => (d.length === 1 && !snap ? [toFrac(f.start, view), ...pts] : [...d, ...pts]));
-          setSegs((sg) => [...sg, pts.length]);
+          setSegs((sg) => [...sg, { n: pts.length, c: 1 }]);
         }
       }
     } else if (intent.type === 'scale') setDraft((d) => (d.length >= 2 ? [f] : [...d, f]));
@@ -403,6 +443,14 @@ export function PhotoEditor(props: Props) {
       const near = nearestOnPolyline(shapePx(pl, view, n.smooth)!, p);
       if (Math.hypot(near.at[0] - p[0], near.at[1] - p[1]) <= 30 * u) props.onSplice(intent.nodeId, near.along);
     }
+  };
+
+  /** A suggested edge tapped: add the whole edge to the run (one step for "Undo point"). */
+  const addSuggestion = (seg: RoofSegment) => {
+    const last = draft.length ? toPx(draft[draft.length - 1], view) : undefined;
+    const pts = segmentToAdd(seg, last, 24 / xfRef.current.k).map((x) => toFrac(x, view));
+    setDraft((d) => [...d, ...pts]);
+    setSegs((sg) => [...sg, { n: pts.length, c: pts.length }]);
   };
 
   // ---- Marker and vertex drags (commit on release; a tap selects).
@@ -562,6 +610,27 @@ export function PhotoEditor(props: Props) {
   const draftNode = drawing && draftBase ? { ...draftBase, ...(opts ?? {}) } : undefined;
   const draftPlacement: Placement | undefined =
     drawing && draft.length >= (drawing.area ? 3 : 2) ? { kind: drawing.area ? 'area' : 'path', points: draft } : undefined;
+  const corners = segs.reduce((sum, sg) => sum + sg.c, 0);
+  /** Drawing a run by tapping along (not a bush, a shape or a mega tree). */
+  const freeRun = !!drawing && !drawing.area && !fanMode && shapeMode === 'free';
+  // Suggested edges: the photo's best roof edges, less the ones already drawn (on this run or
+  // another one on this photo).
+  const suggestions = useMemo(() => {
+    if (!freeRun || !suggest || !edges) return [];
+    const tol = Math.max(14, 0.012 * view.width);
+    const runs = placed.flatMap(({ node, placement }) =>
+      placement.kind === 'path' && node.id !== drawing?.nodeId ? [shapePx(placement, view, node.smooth) ?? []] : [],
+    );
+    if (drawPx.length > 1) runs.push(drawPx);
+    const covered = (s: RoofSegment) =>
+      runs.some((line) =>
+        [s.a, [(s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2] as Pt, s.b].every((q) => {
+          const n = nearestOnPolyline(line, q).at;
+          return Math.hypot(n[0] - q[0], n[1] - q[1]) <= tol;
+        }),
+      );
+    return roofSegments(edges, 10).filter((s) => !covered(s));
+  }, [freeRun, suggest, edges, placed, draft, view]);
 
   // One glass and one halo gradient per bulb colour in use.
   const colors = useMemo(() => {
@@ -725,6 +794,43 @@ export function PhotoEditor(props: Props) {
               }),
             )}
 
+            {suggestions.map((sg, i) => {
+              const mid: Pt = [(sg.a[0] + sg.b[0]) / 2, (sg.a[1] + sg.b[1]) / 2];
+              return (
+                <g key={`sg${i}`} className="suggest">
+                  <g pointerEvents="none">
+                    <line x1={sg.a[0]} y1={sg.a[1]} x2={sg.b[0]} y2={sg.b[1]} stroke="rgba(0,0,0,0.45)" strokeWidth={3.5 * u} strokeLinecap="round" />
+                    <line
+                      x1={sg.a[0]}
+                      y1={sg.a[1]}
+                      x2={sg.b[0]}
+                      y2={sg.b[1]}
+                      stroke="#fbbf24"
+                      strokeWidth={2 * u}
+                      strokeDasharray={`${7 * u} ${5 * u}`}
+                      strokeLinecap="round"
+                    />
+                  </g>
+                  <g
+                    className="suggest-add"
+                    transform={`translate(${mid[0]} ${mid[1]})`}
+                    role="button"
+                    aria-label={`Add suggested edge ${i + 1}`}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onPointerUp={(e) => {
+                      e.stopPropagation();
+                      addSuggestion(sg);
+                    }}
+                  >
+                    <circle r={18 * u} fill="transparent" />
+                    <circle r={10 * u} fill="#fbbf24" stroke="#78350f" strokeWidth={1.5 * u} />
+                    <text y={4.6 * u} fontSize={15 * u} textAnchor="middle" fontWeight={800} fill="#451a03" pointerEvents="none">
+                      +
+                    </text>
+                  </g>
+                </g>
+              );
+            })}
             {drawing && draftNode && draftPlacement && <Lights {...lightsProps(draftNode, draftPlacement)} draft />}
             {drawing && drawPx.length > 0 && (
               <g className="draft">
@@ -834,7 +940,8 @@ export function PhotoEditor(props: Props) {
                     (plugs into <b>{drawing.target.parent}</b>)
                   </>
                 ) : null}
-                . {segs.length ? `${segs.length} point${segs.length === 1 ? '' : 's'}.` : drawing.area ? 'Start where it plugs in.' : 'Start at the plug end, or on an open female to plug in there.'}
+                . {corners ? `${corners} point${corners === 1 ? '' : 's'}.` : drawing.area ? 'Start where it plugs in.' : 'Start at the plug end, or on an open female to plug in there.'}
+                {suggestions.length > 0 && <span className="muted"> Or tap + on a dashed edge to add all of it.</span>}
                 {snap && (
                   <>
                     {' '}
@@ -850,7 +957,7 @@ export function PhotoEditor(props: Props) {
                 onClick={() => {
                   if (fanMode || shapeMode !== 'free') return applyShapeTaps(shapeTaps.slice(0, -1));
                   // A traced stretch goes back in one step.
-                  const n = segs[segs.length - 1] ?? 1;
+                  const n = segs[segs.length - 1]?.n ?? 1;
                   if (segs.length <= 1) setSnap(undefined);
                   setDraft((d) => d.slice(0, Math.max(0, d.length - n)));
                   setSegs((sg) => sg.slice(0, -1));
@@ -861,20 +968,33 @@ export function PhotoEditor(props: Props) {
               <button
                 type="button"
                 aria-pressed={follow}
+                aria-label={`Follow edges${follow && photoUrl && !edges ? ' (reading photo…)' : ''}`}
                 className={follow ? 'on' : ''}
                 title="Snap taps to edges in the photo and follow the roof line between them"
                 onClick={() => {
-                  const next = !follow;
-                  setFollow(next);
-                  try {
-                    localStorage.setItem(FOLLOW_KEY, next ? '1' : '0');
-                  } catch {
-                    // private mode: this visit only
-                  }
+                  setFollow(!follow);
+                  remember(FOLLOW_KEY, !follow);
                 }}
               >
-                🧲 Follow edges{follow && photoUrl && !edges ? ' (reading photo…)' : ''}
+                🧲 Follow<span className="wide-only"> edges</span>
+                {follow && photoUrl && !edges ? ' (reading photo…)' : ''}
               </button>
+              {freeRun && (
+                <button
+                  type="button"
+                  aria-pressed={suggest}
+                  aria-label={`Suggest edges${suggest && !follow && photoUrl && !edges ? ' (reading photo…)' : ''}`}
+                  className={suggest ? 'on' : ''}
+                  title="Show the roof's long straight edges as dashed lines; tap + on one to add the whole edge"
+                  onClick={() => {
+                    setSuggest(!suggest);
+                    remember(SUGGEST_KEY, !suggest);
+                  }}
+                >
+                  ✨ Suggest<span className="wide-only"> edges</span>
+                  {suggest && !follow && photoUrl && !edges ? ' (reading photo…)' : ''}
+                </button>
+              )}
               {!drawing.area && (!draftBase || drawnAsLights(draftBase)) && (
                 <span className="seg shape-seg" role="group" aria-label="Shape">
                   {SHAPES.map(([k, name]) => (
@@ -925,7 +1045,7 @@ export function PhotoEditor(props: Props) {
                   {view.measures.map((m, i) => (
                     <span key={i} className="chip measure-chip">
                       {m.name ? `${m.name} ` : ''}
-                      {+m.ft.toFixed(2)} ft
+                      {+m.ft.toFixed(2)} ft{m.on === 'yard' ? ' · yard' : ''}
                       <button type="button" aria-label={`Remove measurement ${i + 1}`} onClick={() => props.onRemoveMeasure(i)}>
                         ✕
                       </button>
@@ -940,6 +1060,12 @@ export function PhotoEditor(props: Props) {
                         ⚠ They differ by {Math.round(spread * 100)}%: things nearer or farther than your lights scale differently.
                       </b>
                     ))}
+                  {view.yard &&
+                    (view.yard.k !== undefined ? (
+                      <b className="snap-note"> ✓ The yard scale follows the depth.</b>
+                    ) : (
+                      <span className="muted"> Yard: measure one more thing on the ground, nearer or farther, so the yard scale follows the depth.</span>
+                    ))}
                 </span>
               )}
               {scalePx ? (
@@ -947,7 +1073,7 @@ export function PhotoEditor(props: Props) {
                   className="scale-form"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (scaleFeet > 0) props.onAddMeasure({ a: draft[0], b: draft[1], ft: scaleFeet, name: refName });
+                    if (scaleFeet > 0) props.onAddMeasure({ a: draft[0], b: draft[1], ft: scaleFeet, name: refName, ...(measureOn === 'yard' ? { on: 'yard' as const } : {}) });
                   }}
                 >
                   <label>
@@ -968,8 +1094,29 @@ export function PhotoEditor(props: Props) {
                   <button type="submit" className="primary" disabled={!(scaleFeet > 0)}>
                     Save
                   </button>
+                  <span className="seg measure-on" role="group" aria-label="Where it is">
+                    {(
+                      [
+                        ['house', 'On the house'],
+                        ['yard', 'In the yard'],
+                      ] as const
+                    ).map(([k, name]) => (
+                      <button
+                        key={k}
+                        type="button"
+                        aria-pressed={measureOn === k}
+                        className={measureOn === k ? 'on' : ''}
+                        onClick={() => {
+                          setMeasureOn(k);
+                          setRefName(undefined);
+                        }}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </span>
                   <span className="measure-refs" role="group" aria-label="Common sizes">
-                    {MEASURE_REFS.map((r) => (
+                    {(measureOn === 'yard' ? YARD_REFS : MEASURE_REFS).map((r) => (
                       <button
                         key={r.name}
                         type="button"
@@ -993,6 +1140,9 @@ export function PhotoEditor(props: Props) {
                     <summary>Tips</summary>A front door is almost always 3 ft wide and 6 ft 8 in tall; a single garage door 8 or 9 ft.
                     Windows vary (often 3 ft, but 2 to 4 ft). Most accurate: something long, on the same wall as your lights, in a
                     photo taken straight on from across the street. Two measurements that agree mean you can trust the lengths.
+                    For stakes, bushes and cords across the lawn, also measure two things lying in the yard at different
+                    distances (a sidewalk square near you, the front walk by the door) and pick “In the yard”: things nearer
+                    the camera look bigger, and the yard scale follows that.
                   </details>
                 </span>
               )}
@@ -1146,6 +1296,7 @@ export function Marker({ node, at, r, u, selected, target, dim, onDown, onMove, 
         {node.id}
       </text>
       {node.status !== 'planned' && <DoneBadge at={[r * 0.8, -r * 0.8]} u={u} />}
+      {node.fix && <FixBadge at={[-r * 0.8, -r * 0.8]} u={u} />}
     </g>
   );
 }
@@ -1194,8 +1345,11 @@ export function Lights(props: LightsProps) {
   );
   const colors = bulbColors(node);
   const wire = wireColorOf(node);
-  const spacing = bulbSpacingPx(node, view);
-  const inch = footPx(view) / 12;
+  // House or yard scale; in the yard, sized where it stands (a bush's base, a run's middle).
+  const on = scaleOnFor(view, node as Pick<DisplayNode, 'scaleOn'>, placement);
+  const yRef = shape.length ? (area ? Math.max(...shape.map((p) => p[1])) : shape.reduce((a, p) => a + p[1], 0) / shape.length) : view.height / 2;
+  const spacing = bulbSpacingPx(node, view, yRef, on);
+  const inch = footPx(view, yRef, on) / 12;
   const shapeKind = style === 'c9' || style === 'pathway' ? 'c9' : style === 'pixel' ? 'pixel' : 'mini';
   const w = shapeKind === 'c9' ? Math.max(1.4 * inch, 5.5 * ub) : shapeKind === 'pixel' ? Math.max(0.6 * inch, 3.4 * ub) : Math.max(0.4 * inch, 2.8 * ub);
   // Zoomed out, real spacing can be a pixel or two: draw every Nth bulb so each one still
@@ -1225,12 +1379,12 @@ export function Lights(props: LightsProps) {
 
   // Label: ID, and the length and bulb count (or bush size) once there is a scale.
   let info = '';
-  if (view.feetPerPx && shape.length > 1) {
+  if (hasScale(view) && shape.length > 1) {
     if (area) {
-      const s = areaSizeFt(placement, view);
+      const s = areaSizeFt(placement, view, on);
       if (s) info = ` · ~${Math.round(s.w)}×${Math.round(s.h)} ft`;
     } else {
-      const ft = polylineLength(shape) * view.feetPerPx;
+      const ft = lengthFtAlong(shape, view, on) ?? 0;
       info = ` · ~${Math.round(ft)} ft${style !== 'plain' ? ` · ${bulbCount(ft, spacingInOf(node))} bulbs` : ''}`;
     }
   }
@@ -1353,6 +1507,7 @@ export function Lights(props: LightsProps) {
             {label}
           </text>
           {!draft && (node as DisplayNode).status !== undefined && (node as DisplayNode).status !== 'planned' && <DoneBadge at={[labelW / 2 + 2 * u, -3 * u]} u={u} />}
+          {!draft && (node as DisplayNode).fix && <FixBadge at={[-labelW / 2 - 2 * u, -3 * u]} u={u} />}
         </g>
       </g>
       {editable &&
@@ -1382,6 +1537,18 @@ function DoneBadge({ at, u }: { at: Pt; u: number }) {
     <g transform={`translate(${at[0]} ${at[1]})`} pointerEvents="none" role="img" aria-label="installed">
       <circle r={8 * u} fill="#16a34a" stroke="#ffffff" strokeWidth={1.8 * u} />
       <path d={`M${-3.6 * u},${0.2 * u} L${-1 * u},${2.8 * u} L${3.8 * u},${-2.6 * u}`} fill="none" stroke="#ffffff" strokeWidth={2 * u} strokeLinecap="round" strokeLinejoin="round" />
+    </g>
+  );
+}
+
+/** Needs fixing or replacing (flagged at take-down). */
+function FixBadge({ at, u }: { at: Pt; u: number }) {
+  return (
+    <g transform={`translate(${at[0]} ${at[1]})`} pointerEvents="none" role="img" aria-label="needs fixing">
+      <circle r={8 * u} fill="#f59e0b" stroke="#ffffff" strokeWidth={1.8 * u} />
+      <text y={4 * u} textAnchor="middle" fontSize={10 * u} fontWeight={800} fill="#3b2400">
+        !
+      </text>
     </g>
   );
 }

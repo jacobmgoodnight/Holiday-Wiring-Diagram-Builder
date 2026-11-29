@@ -627,3 +627,57 @@ Decisions:
   repository and its web address.
 * **Logo**: a C9 bulb glowing on a green cord with a plug (`public/icon.svg`; PNG icons are
   rendered from it, square, so phones round the corners themselves).
+
+## Season round
+
+Six features from the "what's next" list (#4, #5, #6, #8, #9, #10), all on top of the model
+so they survive outline edits, backups, sync and Copy for next year.
+
+* **Needs fixing** (`node.fix`, model-only): a note per item, set in Take down or the
+  details. Shown on the photo (🔧), in Put up, in the Excel sheet (`needs_fixing`) and first on
+  the shopping list ("Fix or replace", even when only new items are listed). Copy for next
+  year keeps it: the fix happens in the off season.
+* **Storage bins** (`src/export/bins.ts`): a bin is just the item's existing `storage` text,
+  matched ignoring case and spaces, listed in natural order (Bin 2 before Bin 10). The Pack
+  view in the Install tab assigns, renames (rewrites `storage` on every item in it), finds
+  ("Where is") and ticks `packed`. Bin labels print one per bin. Outlets are not packed.
+* **Prices and budget** (`src/export/prices.ts`): each shopping line has a stable key
+  (`section|item`) and a unit to buy in (string, stake, ft, net, strand, cord, each). Prices
+  live on the display by key (`display.prices`, kept by Copy for next year) and ticks in
+  `display.bought` (cleared). Money is shown in US dollars.
+* **Gear numbers across plans** (`src/model/gear.ts`): the gear prefixes (C, S, K, P, T)
+  take the next number above the highest in any plan (`withGearHighs` wraps the display
+  before each change), so two plans never hand out the same new number. A clash is the same
+  ID with a different spec (kind, subtype, length, colour, or name); "Give it a new number"
+  renumbers it in one plan (links and comments follow; an auto restore point is saved
+  first), "Same as" copies the other plan's spec. Reusing a piece (`NewItem.useId`) keeps its
+  number in the new plan.
+* **House and yard scales** (`view.yard`, `measure.on`): yard measurements fit
+  feet-per-pixel = k / (y − h) by least squares on 1/fpp against the row (things on flat
+  ground shrink linearly with distance); one measurement gives a constant. The house scale
+  ignores yard measurements. Each item uses the yard scale when it sits below `ground` (just
+  above the farthest yard measurement) unless `node.scaleOn` says otherwise; lengths in the
+  yard are integrated in short pieces since the scale changes along them.
+* **Suggest the roofline** (`src/photo/roofline.ts`): a small line-segment detector on the
+  existing edge map: pixels whose edge direction agrees within 22.5° grow into regions, each
+  long thin one is fitted with a line (principal axis), near-vertical ones (over 62° tilt)
+  and ones in the bottom fifth are dropped, sky just above (a flood fill of smooth pixels
+  from the top row) ranks ×2.5, the lower half ×0.5, and pieces of one edge (in line within
+  3 px and 4°, at most 2% of the photo apart) are joined. Tuned on real house photos. Shown
+  while drawing a free run; the + chip, not the line, takes the tap, so tapping along the
+  roof still places points.
+
+Decisions:
+
+* **D55. Bins are the storage field, not a new object.** Anything that already has a storage
+  spot is already in a bin; renaming a bin is renaming that text. No bin list to keep in
+  step.
+* **D56. Gear numbers are shared, light numbers are not.** A cord or splitter moves between
+  plans and carries one label; lights belong to the place they hang, so L01 can be in the
+  front plan and the back plan. Example plans are left out of the shared numbers.
+* **D57. Yard scale by depth, not a full perspective model.** Two measurements on flat
+  ground give the depth falloff with no camera calibration; the house wall stays a single
+  scale because it faces the camera.
+* **D58. Suggestions take a deliberate tap.** A tap on the photo still places a point; only
+  the + chip adds a whole edge, and Undo point takes it back in one step. Suggestions can be
+  turned off and are off in the tests so their taps stay exact.

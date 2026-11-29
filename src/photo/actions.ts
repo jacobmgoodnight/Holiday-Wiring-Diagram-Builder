@@ -1,8 +1,8 @@
 /** Photo view actions (pure). Placing items never changes their wiring. */
 import { type ActionResult, ActionError, type NewItem, type Target, addNode, replug, subtreeIds } from '../model/actions';
 import { inlineFemales, isRun, powerChildren, powerParent, socketLabels, spliceable } from '../model/graph';
-import type { Display, Measure, Placement, PhotoView } from '../model/types';
-import { type Pt, cordFor, drawnAsRun, feetPerPxFrom, gapFt, nearestOnPolyline, plugPoint, runSocketSpots, shapePx, tapPositions } from './geometry';
+import type { Display, Measure, Placement, PhotoView, YardScale } from '../model/types';
+import { type Pt, cordFor, drawnAsRun, feetPerPxFrom, gapFt, hasScale, nearestOnPolyline, plugPoint, runSocketSpots, shapePx, tapPositions, toPx } from './geometry';
 
 const clone = (d: Display): Display => structuredClone(d);
 
@@ -174,7 +174,7 @@ export function plugOnPhoto(
   if (opts.autoCord !== false && from && mine && (from.onRun || drawnAsRun(child))) {
     const gap = gapFt(from.at, plugPoint(mine, view), view);
     if (gap > (opts.reachFt ?? 1.5)) {
-      const cordFt = view.feetPerPx ? cordFor(gap) : undefined;
+      const cordFt = hasScale(view) ? cordFor(gap) : undefined;
       const cord: NewItem = { kind: 'cord', label: 'Green extension cord', color: 'green', outputs: 1, lengthFt: cordFt, isNew: opts.isNew };
       const added = addNode(display, cord, target);
       const moved = replug(added.display, childId, { parent: added.nodeId! });
@@ -275,11 +275,15 @@ export function swapEnds(display: Display, runId: string, viewId: string): Actio
 
 // ---- Measuring: several measurements make a steadier scale
 
-/** Feet per pixel from all measurements: total feet over total pixels (long ones count more). */
+/**
+ * Feet per pixel on the house from its measurements (not the yard ones): total feet over
+ * total pixels (long ones count more).
+ */
 export function scaleFrom(measures: Measure[], view: Pick<PhotoView, 'width' | 'height'>): number | undefined {
   let ft = 0;
   let px = 0;
   for (const m of measures) {
+    if (m.on === 'yard') continue;
     const fpp = feetPerPxFrom(m.a as Pt, m.b as Pt, m.ft, view);
     if (!fpp) continue;
     ft += m.ft;
@@ -288,9 +292,62 @@ export function scaleFrom(measures: Measure[], view: Pick<PhotoView, 'width' | '
   return px > 0 ? ft / px : undefined;
 }
 
-/** How far apart the measurements are (0.04 = they agree within 4%), or undefined for one. */
+/**
+ * The yard's scale from measurements of things on the ground. Two or more at different depths
+ * give feet per pixel = k / (y − h) (a least-squares line through 1/fpp against the row);
+ * otherwise a constant. Undefined without yard measurements.
+ */
+export function yardScaleFrom(measures: Measure[], view: Pick<PhotoView, 'width' | 'height'>): YardScale | undefined {
+  const pts = measures
+    .filter((m) => m.on === 'yard')
+    .map((m) => {
+      const a = toPx(m.a as Pt, view);
+      const b = toPx(m.b as Pt, view);
+      return { y: (a[1] + b[1]) / 2, top: Math.min(a[1], b[1]), fpp: feetPerPxFrom(m.a as Pt, m.b as Pt, m.ft, view), ft: m.ft };
+    })
+    .filter((p): p is { y: number; top: number; fpp: number; ft: number } => !!p.fpp);
+  if (!pts.length) return undefined;
+  // Things count as "in the yard" from a little above the farthest yard measurement.
+  const ground = Math.max(0, Math.min(...pts.map((p) => p.top)) - 0.03 * view.height);
+  const ys = pts.map((p) => p.y);
+  if (pts.length >= 2 && Math.max(...ys) - Math.min(...ys) > 0.04 * view.height) {
+    const n = pts.length;
+    const my = ys.reduce((a, b) => a + b, 0) / n;
+    const mi = pts.reduce((a, p) => a + 1 / p.fpp, 0) / n;
+    let sxy = 0;
+    let sxx = 0;
+    for (const p of pts) {
+      sxy += (p.y - my) * (1 / p.fpp - mi);
+      sxx += (p.y - my) ** 2;
+    }
+    const slope = sxy / sxx;
+    // Nearer (lower in the photo) must look bigger; the horizon must be above every measurement.
+    if (slope > 0) {
+      const h = my - mi / slope;
+      if (h < Math.min(...ys) - 0.02 * view.height) return { ground, k: 1 / slope, h };
+    }
+  }
+  const ft = pts.reduce((a, p) => a + p.ft, 0);
+  const px = pts.reduce((a, p) => a + p.ft / p.fpp, 0);
+  return { ground, c: ft / px };
+}
+
+/** Both scales of a photo from its measurements. */
+function applyScales(v: PhotoView) {
+  const house = scaleFrom(v.measures ?? [], v);
+  const yard = yardScaleFrom(v.measures ?? [], v);
+  if (house) v.feetPerPx = house;
+  else delete v.feetPerPx;
+  if (yard) v.yard = yard;
+  else delete v.yard;
+}
+
+/** How far apart the house measurements are (0.04 = they agree within 4%), or undefined for one. */
 export function measureSpread(measures: Measure[], view: Pick<PhotoView, 'width' | 'height'>): number | undefined {
-  const scales = measures.map((m) => feetPerPxFrom(m.a as Pt, m.b as Pt, m.ft, view)).filter((x): x is number => !!x);
+  const scales = measures
+    .filter((m) => m.on !== 'yard')
+    .map((m) => feetPerPxFrom(m.a as Pt, m.b as Pt, m.ft, view))
+    .filter((x): x is number => !!x);
   if (scales.length < 2) return undefined;
   const mean = scales.reduce((a, b) => a + b, 0) / scales.length;
   return (Math.max(...scales) - Math.min(...scales)) / mean;
@@ -303,7 +360,7 @@ export function addMeasure(display: Display, viewId: string, m: Measure): Action
   if (!v) throw new ActionError('That photo is no longer here');
   if (!feetPerPxFrom(m.a as Pt, m.b as Pt, m.ft, v)) throw new ActionError('Tap two different spots and give a length in feet');
   v.measures = [...(v.measures ?? []), m];
-  v.feetPerPx = scaleFrom(v.measures, v);
+  applyScales(v);
   return { display: d };
 }
 
@@ -313,9 +370,7 @@ export function removeMeasure(display: Display, viewId: string, index: number): 
   const v = d.views?.find((x) => x.id === viewId);
   if (!v?.measures?.[index]) throw new ActionError('That measurement is no longer here');
   v.measures = v.measures.filter((_, i) => i !== index);
-  if (!v.measures.length) {
-    delete v.measures;
-    delete v.feetPerPx;
-  } else v.feetPerPx = scaleFrom(v.measures, v);
+  if (!v.measures.length) delete v.measures;
+  applyScales(v);
   return { display: d };
 }

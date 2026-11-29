@@ -750,3 +750,62 @@ kbd { font: 600 0.8rem ui-monospace, Menlo, monospace; padding: 1px 6px; border:
   .bar-title { flex-wrap: nowrap; min-width: 0; }
   .bar-title select { flex: 1 1 auto; width: auto; min-width: 0; }
 }
+
+/* Needs fixing */
+.it-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.it-fix-note { margin: -4px 0 8px 48px; font-size: 0.85rem; color: #b45309; }
+.it-fix-input { margin: -2px 8px 10px 48px; min-height: 38px; font: inherit; font-size: 16px; padding: 0 8px; border: 1px solid #f59e0b; border-radius: 8px; background: var(--bg); color: var(--text); }
+.it-fix.on { background: #fef3c7; border-color: #f59e0b; }
+.it-steps li.fix { box-shadow: inset 3px 0 0 #f59e0b; }
+
+/* Pack: storage bins */
+.pack { display: flex; flex-direction: column; gap: 10px; }
+.pack-find input { width: 100%; min-height: 44px; font: inherit; font-size: 16px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); box-sizing: border-box; }
+.pack-found { list-style: none; margin: 0; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 10px; background: var(--panel); display: grid; gap: 6px; }
+.bin-card h3 { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; font-size: 1rem; margin: 6px 0; }
+.bin-card.loose h3 { color: #b45309; }
+.bin-title { display: inline-flex; gap: 8px; align-items: center; }
+.bin-all { display: inline-flex; gap: 6px; align-items: center; font-size: 0.85rem; font-weight: 400; color: var(--text); }
+.bin-pick { flex: none; min-height: 40px; max-width: 140px; font: inherit; font-size: 0.85rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
+.bin-new { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.bin-new input, .bin-rename { min-height: 38px; font: inherit; font-size: 16px; padding: 0 8px; border: 1px solid var(--accent); border-radius: 8px; background: var(--bg); color: var(--text); max-width: 160px; }
+.it-fix-tag { color: #b45309; font-size: 0.85rem; }
+.link-btn { border: 0; background: none; color: var(--accent); min-height: 32px; padding: 0 4px; font-size: 0.85rem; text-decoration: underline; }
+
+/* Bin labels for printing */
+.bin-labels { display: grid; gap: 0; justify-content: center; background: #fff; color: #000; padding: 0.25in; max-width: 8.5in; margin: 0 auto; }
+.bin-labels.four { grid-template-columns: repeat(2, 4.25in); grid-auto-rows: 5.5in; }
+.bin-labels.two { grid-template-columns: 8.5in; grid-auto-rows: 5.5in; }
+.bin-label { border: 1px dashed #888; padding: 0.25in; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; box-sizing: border-box; }
+.bin-label header { border-bottom: 2px solid #000; margin-bottom: 0.12in; padding-bottom: 0.06in; }
+.bin-label h2 { margin: 0; font-size: 34pt; line-height: 1.05; }
+.bin-label header span { font-size: 10pt; color: #333; }
+.bin-label ul { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 0.2in; font-size: 9.5pt; line-height: 1.35; }
+.bin-labels.two .bin-label ul { columns: 3; font-size: 11pt; }
+.bin-label li { break-inside: avoid; }
+.bin-sub { color: #444; }
+@media print {
+  .bin-labels { padding: 0; max-width: none; }
+  .bin-label { break-inside: avoid; }
+}
+
+/* Prices and budget */
+.sl-budget { margin: 4px 0 8px; padding: 8px 10px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
+.sl-check { display: flex; gap: 8px; align-items: flex-start; }
+.sl-check input { width: 20px; height: 20px; margin-top: 1px; flex: none; }
+.shopping-section li.bought .sl-check span { text-decoration: line-through; color: var(--muted); }
+.sl-price { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; margin-top: 6px; font-size: 0.88rem; color: var(--muted); }
+.sl-dollar { margin-left: 4px; }
+.sl-price-input { width: 84px; min-height: 34px; font: inherit; font-size: 16px; padding: 0 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
+.sl-cost { color: var(--text); }
+
+/* Gear across plans */
+.gear-plans { font-size: 0.8rem; color: var(--muted); text-align: right; }
+.gear-row.clash { border-left: 3px solid #f59e0b; padding-left: 8px; }
+.gear-clash { margin-top: 6px; font-size: 0.88rem; }
+.gear-clash p { margin: 0 0 4px; }
+.gear-clash ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.gear-clash li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; border: 0; padding: 0; }
+.gear-fix { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.gear-fix button { min-height: 36px; font-size: 0.82rem; }
+.measure-on button { min-height: 34px; font-size: 0.82rem; padding: 0 12px; }

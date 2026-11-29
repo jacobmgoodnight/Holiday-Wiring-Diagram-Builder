@@ -230,13 +230,34 @@ export function NodePanel({ node, below, plugged, onPatch, onKind, onUnplug, onD
           <input type="checkbox" checked={!!node.isNew} onChange={(e) => onPatch({ isNew: e.target.checked || undefined })} />
           New this year
         </label>
+        {node.kind !== 'outlet' && (
+          <label className="check">
+            <input type="checkbox" checked={!!node.fix} onChange={(e) => onPatch({ fix: e.target.checked ? 'Needs fixing' : undefined })} />
+            🔧 Needs fixing
+          </label>
+        )}
       </div>
+      {node.fix && (
+        <div className="fields">
+          <Field label="What is wrong" wide value={node.fix === 'Needs fixing' ? '' : node.fix} placeholder="3 bulbs out, cut cord, cracked plug…" onCommit={(v) => onPatch({ fix: v.trim() || 'Needs fixing' })} />
+        </div>
+      )}
 
       <details className="more">
         <summary>More details</summary>
         <div className="fields">
           {node.kind !== 'outlet' && (
             <Field label="Location" wide value={node.location ?? ''} placeholder="Front porch, left of garage…" onCommit={(v) => onPatch({ location: v.trim() || undefined })} />
+          )}
+          {node.kind !== 'outlet' && (
+            <label className="field">
+              <span>Photo lengths</span>
+              <select aria-label="Photo lengths use" value={node.scaleOn ?? ''} onChange={(e) => onPatch({ scaleOn: (e.target.value || undefined) as 'house' | 'yard' | undefined })}>
+                <option value="">Auto (by where it is)</option>
+                <option value="house">On the house</option>
+                <option value="yard">In the yard</option>
+              </select>
+            </label>
           )}
           {node.kind !== 'outlet' && (
             <label className="field">
