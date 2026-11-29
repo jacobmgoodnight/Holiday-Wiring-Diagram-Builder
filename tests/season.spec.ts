@@ -47,6 +47,71 @@ test('measure the yard: two things on the ground at different depths give a yard
   await expect(list).toContainText('The yard scale follows the depth');
 });
 
+test('suggest edges: dashed roof edges while drawing; tapping + adds the whole edge, and Undo point takes it back', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('wiring-sketchpad.followEdges', '0');
+    localStorage.setItem('wiring-sketchpad.suggestEdges', '1');
+  });
+  await page.goto('./');
+  await newDisplay(page);
+  await page.getByRole('button', { name: 'Photo', exact: true }).click();
+  await page.getByRole('button', { name: 'Try it with a sample house' }).click();
+  await expect(page.locator('.photo-stage img')).toBeVisible();
+  await page.getByRole('button', { name: '✏️ Draw lights' }).click();
+  await page.getByRole('button', { name: 'Draw C9 roofline run' }).click();
+  const toggle = page.getByRole('button', { name: /Suggest edges/ });
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(toggle).not.toContainText('reading photo');
+  const first = page.getByRole('button', { name: 'Add suggested edge 1', exact: true });
+  await expect(first).toBeVisible();
+  const where = async () => {
+    const img = (await page.locator('.photo-stage img').boundingBox())!;
+    return page.locator('.suggest-add').evaluateAll(
+      (els, img) =>
+        els.map((el) => {
+          const b = el.getBoundingClientRect();
+          return [Math.round(((b.x + b.width / 2 - img.x) / img.width) * 1600), Math.round(((b.y + b.height / 2 - img.y) / img.height) * 1000)];
+        }),
+      img,
+    );
+  };
+  const nearRake = (list: number[][]) => list.some(([x, y]) => Math.hypot(x - 845, y - 310) < 30);
+  // The best one is the right slope of the main roof, (650, 190) to (1040, 430).
+  expect(nearRake((await where()).slice(0, 1))).toBe(true);
+  const banner = page.locator('.photo-banner');
+  await expect(banner).toContainText('tap + on a dashed edge');
+
+  await first.click();
+  await expect(banner).toContainText('2 points');
+  expect(nearRake(await where())).toBe(false); // drawn now, so no longer suggested
+  await page.getByRole('button', { name: 'Undo point' }).click();
+  await expect(banner).not.toContainText('points');
+  expect(nearRake(await where())).toBe(true);
+  await first.click();
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  const roofY = (x: number) => 190 + ((x - 650) * 240) / 390;
+  await expect(page.getByLabel('Point 2 of L01')).toBeVisible();
+  await page.waitForTimeout(300); // the photo re-fits on a phone after Done
+  const img = (await page.locator('.photo-stage img').boundingBox())!;
+  for (const n of [1, 2]) {
+    const b = (await page.getByLabel(`Point ${n} of L01`).boundingBox())!;
+    const x = ((b.x + b.width / 2 - img.x) / img.width) * 1600;
+    const y = ((b.y + b.height / 2 - img.y) / img.height) * 1000;
+    expect(Math.abs(y - roofY(x))).toBeLessThan(10);
+  }
+  await expect(page.getByLabel('Point 3 of L01')).toHaveCount(0);
+
+  // The next run: that slope is taken, so it is not suggested again; the toggle turns them off.
+  await page.getByRole('region', { name: 'Selected L01' }).getByRole('button', { name: 'Deselect' }).click();
+  await page.getByRole('button', { name: '✏️ Draw lights' }).click();
+  await page.getByRole('button', { name: 'Draw C9 roofline run' }).click();
+  await expect(first).toBeVisible();
+  expect(nearRake(await where())).toBe(false);
+  await toggle.click();
+  await expect(page.locator('.suggest-add')).toHaveCount(0);
+});
+
 test('pack: give everything a bin, rename one, find where something is, tick it packed, print bin labels', async ({ page }) => {
   await load(page, PLAN);
   await page.getByRole('button', { name: 'Install', exact: true }).click();
