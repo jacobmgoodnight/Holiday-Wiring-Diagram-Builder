@@ -40,6 +40,8 @@ interface Props {
   onRemoveMeasure: (index: number) => void;
   /** Lengths measured elsewhere, offered in Measure. */
   knownLengths?: KnownLength[];
+  /** Open Measure from above (when the host offers it). */
+  onMeasureFromAbove?: () => void;
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
@@ -206,6 +208,18 @@ export function PhotoPane(props: Props) {
             >
               🏷 Labels…
             </button>
+            {props.onMeasureFromAbove && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={(e) => {
+                  closeMenu(e);
+                  props.onMeasureFromAbove!();
+                }}
+              >
+                🛰 Measure from above…
+              </button>
+            )}
             <label className="menu-check" role="menuitemcheckbox" aria-checked={props.autoCords}>
               <input type="checkbox" checked={props.autoCords} onChange={props.onToggleAutoCords} />
               Add extension cords when a strand does not reach
@@ -243,6 +257,7 @@ export function PhotoPane(props: Props) {
         onAddMeasure={props.onAddMeasure}
         onRemoveMeasure={props.onRemoveMeasure}
         knownLengths={props.knownLengths}
+        onMeasureFromAbove={props.onMeasureFromAbove}
         canUndo={props.canUndo}
         canRedo={props.canRedo}
         onUndo={props.onUndo}

@@ -115,6 +115,8 @@ import type { SyncOutcome } from './sync/engine';
 import { useSync } from './sync/useSync';
 import { type PlanRef, gearElsewhere, gearHighs, gearSummary, nextGearId, renumberNode, withGearHighs } from './model/gear';
 import { GearSheet } from './ui/GearSheet';
+import { AerialMeasure } from './photo/AerialMeasure';
+import { knownFromAbove } from './photo/aerial';
 import { isUntouchedExample } from './sync/example';
 
 const PHASE0_KEY = 'wiring-sketchpad.phase0.outline';
@@ -270,6 +272,8 @@ export function App() {
   const [diagramPrint, setDiagramPrint] = useState(false);
   const [binLabels, setBinLabels] = useState(false);
   const [gearOpen, setGearOpen] = useState(false);
+  /** Measure from above (the aerial photo screen), over the Photo tab. */
+  const [aerialOpen, setAerialOpen] = useState(false);
   const [viewId, setViewId] = useState<string | undefined>();
   const [intent, setIntent] = useState<PhotoIntent | undefined>();
   // Lengths measured elsewhere (a host's roof edges from above), fetched when Measure opens.
@@ -504,7 +508,7 @@ export function App() {
 
   const showToast = (message: string, canUndo = false) => setToast({ message, canUndo, key: Date.now() });
   // A message never covers a dialog or sheet the user just opened.
-  const sheetOpen = !!(dialog || picker || shopping || gearOpen || binLabels || installSheet || labels || diagramPrint);
+  const sheetOpen = !!(dialog || picker || shopping || gearOpen || binLabels || installSheet || labels || diagramPrint || aerialOpen);
   useEffect(() => {
     if (sheetOpen) setToast(null);
   }, [sheetOpen]);
@@ -586,7 +590,8 @@ export function App() {
       const el = e.target as HTMLElement | null;
       const inOtherField = !!el && /^(INPUT|SELECT)$/.test(el.tagName);
       const inPanelText = el?.tagName === 'TEXTAREA' && el.getAttribute('aria-label') !== 'Outline';
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && !inOtherField && !inPanelText) {
+      // (Not while measuring from above: that screen keeps its own runs until it closes.)
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !inOtherField && !inPanelText && !aerialOpen) {
         const k = e.key.toLowerCase();
         if (k === 'z' && !e.shiftKey) {
           e.preventDefault();
@@ -596,7 +601,7 @@ export function App() {
           doRedo();
         }
       }
-      const sheetOpen = !!(picker || photoPicker || ask || dialog || textOpen || helpOpen || labelsOpen || shoppingOpen || installSheet || diagramPrint || binLabels || gearOpen || syncOpen || (phone && detailsOpen));
+      const sheetOpen = !!(picker || photoPicker || ask || dialog || textOpen || helpOpen || labelsOpen || shoppingOpen || installSheet || diagramPrint || binLabels || gearOpen || aerialOpen || syncOpen || (phone && detailsOpen));
       if (e.key === 'Escape' && !picker && !photoPicker && !sheetOpen) {
         if (findOpen) setFindOpen(false);
         else if (intent) setIntent(undefined);
@@ -1693,7 +1698,8 @@ export function App() {
               views={views}
               view={photoView}
               photoUrl={photoView ? photoUrls[photoView.photoId] : undefined}
-              knownLengths={known}
+              knownLengths={display.aerial ? [...known, ...knownFromAbove(display.aerial)] : known}
+              onMeasureFromAbove={features().aerial ? () => setAerialOpen(true) : undefined}
               onPickView={(id) => {
                 setViewId(id);
                 setIntent(undefined);
@@ -1964,6 +1970,9 @@ export function App() {
       )}
       {diagramPrint && <DiagramPrint display={display} onClose={() => setDiagramPrint(false)} />}
       {binLabels && <BinLabels display={display} onClose={() => setBinLabels(false)} />}
+      {aerialOpen && features().aerial && (
+        <AerialMeasure aerial={display.aerial} onSave={(aerial) => act((d) => ({ display: { ...d, aerial } }))} onClose={() => setAerialOpen(false)} />
+      )}
       {gearOpen && <GearSheet plans={plans} onRenumber={renumberGear} onMatch={matchGear} onClose={() => setGearOpen(false)} />}
       {installSheet && <InstallSheet display={display} photoUrls={photoUrls} initialViewId={installSheet.viewId} onClose={() => setInstallSheet(null)} />}
       {labels && (

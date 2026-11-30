@@ -704,3 +704,39 @@ it is, at a pinned commit. Nothing about this app changes for its users.
   host may choose. Ratings on cords and splitters ride along on presets, shown only with the load
   check.
 
+
+## Measure from above and quieter drawing helpers
+
+* **Follow edges and Suggest edges are off by default** and are now two small icon buttons
+  (🧲 ✨) at the end of the drawing bar. Tapping the points yourself was easier and more
+  precise; the helpers stay for anyone who wants them (`localStorage` `'1'` turns each on).
+* **Measure from above** (`src/photo/aerial.ts`, `AerialMap.tsx`, `AerialMeasure.tsx`,
+  `browser/geocode.ts`): the Goodnight Glow CRM's aerial measuring, brought to the standalone
+  app as a host feature (`features.aerial`, optional; on here, absent in the CRM, which has its
+  own on its server). The length maths is the CRM's (`packages/shared/src/aerial.ts`), so a
+  house gets the same feet in both apps. Runs are stored as tapped points (`display.aerial`,
+  model-only, carried through outline edits and Copy for next year); lengths are worked out
+  each time. Level and sloped runs are offered in the photo's Measure as known lengths (the
+  editor's existing `knownLengths`, "Measured from above").
+* **No map library.** A small Web Mercator tile view (pan, pinch, wheel, + and −, crosshair,
+  tap to add a point; no double-tap zoom, since two quick taps are two points). When the
+  panel below changes height the photo keeps its place under the top edge, so a point just
+  tapped doesn't jump.
+* **The photos load straight from the browser** (no server here): USGS tiles
+  (`USGSImageryOnly`, its own pixels to zoom 16, shown to 18) and Indiana's ImageServer
+  (`exportImage`, 3 to 6 inch). Indiana's server draws every picture on request and has no
+  tile cache, so one 1024-pixel picture covers 4 × 4 tiles (a phone screen is about 4
+  requests, not 25); a picture still missing 10 s after the map stops is asked for again,
+  twice at most; when pictures fail, the map offers the other source.
+
+Decisions:
+
+* **D63. Public imagery only.** Indiana's (CC0) and USGS (public domain) allow measuring and
+  keeping the results; Google's terms forbid tracing their imagery (same reasoning as the CRM).
+* **D64. The address lookup runs sealed off.** The Census geocoder has no CORS, only JSONP.
+  Its script runs in a sandboxed `srcdoc` frame (`allow-scripts` only: an opaque origin with
+  no access to this app's IndexedDB or settings) and only the coordinates come back, checked,
+  by `postMessage`. Only the typed address is sent; "I'm at the house" uses the device's own
+  location and sends nothing.
+* **D65. A feature that reaches out says so.** "Nothing leaves your device" now names the two
+  exceptions you start yourself: sync and Measure from above.

@@ -46,9 +46,9 @@ import { installSteps } from '../export/installSteps';
 const FOLLOW_KEY = 'wiring-sketchpad.followEdges';
 const readFollow = () => {
   try {
-    return localStorage.getItem(FOLLOW_KEY) !== '0';
+    return localStorage.getItem(FOLLOW_KEY) === '1';
   } catch {
-    return true;
+    return false;
   }
 };
 const SUGGEST_KEY = 'wiring-sketchpad.suggestEdges';
@@ -56,9 +56,9 @@ const SUGGEST_KEY = 'wiring-sketchpad.suggestEdges';
 const ONE = { n: 1, c: 1 };
 const readSuggest = () => {
   try {
-    return localStorage.getItem(SUGGEST_KEY) !== '0';
+    return localStorage.getItem(SUGGEST_KEY) === '1';
   } catch {
-    return true;
+    return false;
   }
 };
 const remember = (key: string, on: boolean) => {
@@ -127,8 +127,10 @@ interface Props {
   /** Measure: a line over something of known length (several are combined). */
   onAddMeasure: (m: Measure) => void;
   onRemoveMeasure: (index: number) => void;
-  /** Lengths measured elsewhere (roof edges from above, in the CRM), offered as known lengths. */
+  /** Lengths measured elsewhere (roof edges from above), offered as known lengths. */
   knownLengths?: KnownLength[];
+  /** Open Measure from above (when the host offers it). */
+  onMeasureFromAbove?: () => void;
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
@@ -969,36 +971,6 @@ export function PhotoEditor(props: Props) {
               >
                 Undo point
               </button>
-              <button
-                type="button"
-                aria-pressed={follow}
-                aria-label={`Follow edges${follow && photoUrl && !edges ? ' (reading photo…)' : ''}`}
-                className={follow ? 'on' : ''}
-                title="Snap taps to edges in the photo and follow the roof line between them"
-                onClick={() => {
-                  setFollow(!follow);
-                  remember(FOLLOW_KEY, !follow);
-                }}
-              >
-                🧲 Follow<span className="wide-only"> edges</span>
-                {follow && photoUrl && !edges ? ' (reading photo…)' : ''}
-              </button>
-              {freeRun && (
-                <button
-                  type="button"
-                  aria-pressed={suggest}
-                  aria-label={`Suggest edges${suggest && !follow && photoUrl && !edges ? ' (reading photo…)' : ''}`}
-                  className={suggest ? 'on' : ''}
-                  title="Show the roof's long straight edges as dashed lines; tap + on one to add the whole edge"
-                  onClick={() => {
-                    setSuggest(!suggest);
-                    remember(SUGGEST_KEY, !suggest);
-                  }}
-                >
-                  ✨ Suggest<span className="wide-only"> edges</span>
-                  {suggest && !follow && photoUrl && !edges ? ' (reading photo…)' : ''}
-                </button>
-              )}
               {!drawing.area && (!draftBase || drawnAsLights(draftBase)) && (
                 <span className="seg shape-seg" role="group" aria-label="Shape">
                   {SHAPES.map(([k, name]) => (
@@ -1031,6 +1003,37 @@ export function PhotoEditor(props: Props) {
               <button type="button" onClick={props.onCancelIntent}>
                 Cancel
               </button>
+              {/* Optional helpers, off unless turned on (tapping it yourself is the most precise). */}
+              <span className="helpers" role="group" aria-label="Drawing helpers">
+                <button
+                  type="button"
+                  aria-pressed={follow}
+                  aria-label={`Follow edges${follow && photoUrl && !edges ? ' (reading photo…)' : ''}`}
+                  className={follow ? 'on' : ''}
+                  title="Follow edges: snap taps to edges in the photo and follow the roof line between them"
+                  onClick={() => {
+                    setFollow(!follow);
+                    remember(FOLLOW_KEY, !follow);
+                  }}
+                >
+                  🧲{follow && photoUrl && !edges ? '…' : ''}
+                </button>
+                {freeRun && (
+                  <button
+                    type="button"
+                    aria-pressed={suggest}
+                    aria-label={`Suggest edges${suggest && !follow && photoUrl && !edges ? ' (reading photo…)' : ''}`}
+                    className={suggest ? 'on' : ''}
+                    title="Suggest edges: show the roof's long straight edges as dashed lines; tap + on one to add the whole edge"
+                    onClick={() => {
+                      setSuggest(!suggest);
+                      remember(SUGGEST_KEY, !suggest);
+                    }}
+                  >
+                    ✨{suggest && !follow && photoUrl && !edges ? '…' : ''}
+                  </button>
+                )}
+              </span>
               {opts && draftNode && runStyle(draftNode) !== 'plain' && (
                 <>
                   <button type="button" className="style-toggle" aria-expanded={showStyle} onClick={() => setShowStyle((v) => !v)}>
@@ -1167,6 +1170,14 @@ export function PhotoEditor(props: Props) {
                     distances (a sidewalk square near you, the front walk by the door) and pick “In the yard”: things nearer
                     the camera look bigger, and the yard scale follows that.
                   </details>
+                  {props.onMeasureFromAbove && (
+                    <>
+                      {' '}
+                      <button type="button" className="from-above" onClick={props.onMeasureFromAbove} title="Measure long roof edges on an aerial photo, for a steadier scale">
+                        🛰 Measure from above
+                      </button>
+                    </>
+                  )}
                 </span>
               )}
             </>

@@ -69,6 +69,11 @@ export interface DisplayBackend {
      * standalone app (you chose not to show watts or load there, Phase 3); on in the CRM.
      */
     loads: boolean;
+    /**
+     * Measure from above in the Photo tab: roof edges on public aerial photos, loaded straight from
+     * the browser. Optional: off when absent (the CRM has its own, on its server).
+     */
+    aerial?: boolean;
   };
   storageAvailable(): Promise<boolean>;
   listDisplays(): Promise<DisplaySummary[]>;
