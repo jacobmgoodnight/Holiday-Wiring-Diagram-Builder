@@ -64,6 +64,11 @@ test('measure from above: find the house, measure an edge, and use it as the pho
   await screen.getByRole('button', { name: 'Find', exact: true }).click();
   await expect(screen.getByLabel('Measured', { exact: true })).toHaveText('No runs yet');
   expect(asked).toEqual(['1 Test Rd, Anytown, IN 46000']); // only the address goes out
+  // Google Maps is one tap away here too: satellite view on the spot this map shows.
+  const maps = screen.getByRole('link', { name: '🗺 Google Maps ↗' });
+  await expect(maps).toHaveAttribute('href', /^https:\/\/www\.google\.com\/maps\/@\?api=1&map_action=map&basemap=satellite&center=-?\d+\.\d{6},-?\d+\.\d{6}&zoom=20$/);
+  await expect(maps).toHaveAttribute('target', '_blank');
+  await expect(screen.getByText('Measured in Google Maps or with a tape? Add it here')).toBeVisible();
   // The newest photo of the spot is picked: Esri's July 2025 one, not the State's 2022 one.
   const photos = screen.getByLabel('Aerial photos');
   await expect(photos).toHaveValue('esri');
@@ -202,7 +207,7 @@ test('measure from above: add a length measured another way (a taped garage door
   await page.getByRole('menuitem', { name: '🛰 Measure from above…' }).click();
   const screen = page.getByRole('dialog', { name: 'Measure from above' });
   await screen.getByRole('button', { name: 'Move the map myself' }).click();
-  await screen.getByText('Already measured something? Add it here').click();
+  await screen.getByText('Measured in Google Maps or with a tape? Add it here').click();
   const typed = screen.getByRole('group', { name: 'Lengths you measured yourself' });
   await typed.getByRole('group', { name: 'Quick names' }).getByRole('button', { name: 'Garage door' }).click();
   await typed.getByLabel('Its length in feet').fill('16');
