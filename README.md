@@ -205,7 +205,10 @@ data model, phases and the decisions that need your review.
   ⋯ → **Your gear across plans** lists every piece and where it is used, and flags a number
   used for two different things (fix with **Give it a new number** or **Same as**). Example
   plans are left out.
-* **⋯ menu**: Edit as text, Copy for next year, Changes since last year, Restore points,
+* **Naming plans**: **New** asks for a name ("Front yard 2026"; **Later** keeps "New display
+  2026"), and ⋯ → **Rename this plan…** renames any plan. The name is the plan's first line
+  in Edit as text, so either way works.
+* **⋯ menu**: Rename this plan, Edit as text, Copy for next year, Changes since last year, Restore points,
   Your gear across plans, Labels and zip ties, Shopping list, Install sheet, Print the plan diagram, Download as Excel,
   Import from Excel, Download items as CSV, Device list for dashboard (JSON), Sync with other
   devices, Back up all displays (JSON), Import a backup, Delete.

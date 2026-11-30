@@ -29,6 +29,7 @@ import { type BuildResult, buildDisplay } from './outline';
 import { isIosBrowserTab, keepStorage, noteBackup, noteEdit, readSafety, shouldNudgeBackup, shouldShowIosTip, snoozeBackup, writeSafety } from './browser/safety';
 import { newVersionAvailable } from './browser/update';
 import { syncFromModel } from './outline/sync';
+import { retitle } from './outline/title';
 import { iconFor, presetFromNode, presetText, suggest } from './presets/custom';
 import { PRESETS, type Preset, presetById } from './presets/presets';
 import { noteUsed } from './browser/prefs';
@@ -67,7 +68,7 @@ import { readDraft, readFolded, writeDraft, writeFolded } from './browser/drafts
 import { type InstallDirection, InstallTab } from './ui/InstallTab';
 import { DiagramPrint } from './ui/PlanDiagrams';
 import { BinLabels } from './ui/BinLabels';
-import { ChangesDialog, CopyDialog, RestoreDialog } from './ui/Dialogs';
+import { ChangesDialog, CopyDialog, NameDialog, RestoreDialog } from './ui/Dialogs';
 import { LabelSheet } from './ui/LabelSheet';
 import { assignTieColors } from './export/labels';
 import { FindBox } from './ui/FindBox';
@@ -274,6 +275,8 @@ export function App() {
   const [gearOpen, setGearOpen] = useState(false);
   /** Measure from above (the aerial photo screen), over the Photo tab. */
   const [aerialOpen, setAerialOpen] = useState(false);
+  /** Naming the plan: renaming it, or right after New. */
+  const [naming, setNaming] = useState<null | 'rename' | 'new'>(null);
   const [viewId, setViewId] = useState<string | undefined>();
   const [intent, setIntent] = useState<PhotoIntent | undefined>();
   // Lengths measured elsewhere (a host's roof edges from above), fetched when Measure opens.
@@ -508,7 +511,7 @@ export function App() {
 
   const showToast = (message: string, canUndo = false) => setToast({ message, canUndo, key: Date.now() });
   // A message never covers a dialog or sheet the user just opened.
-  const sheetOpen = !!(dialog || picker || shopping || gearOpen || binLabels || installSheet || labels || diagramPrint || aerialOpen);
+  const sheetOpen = !!(dialog || picker || shopping || gearOpen || binLabels || installSheet || labels || diagramPrint || aerialOpen || naming);
   useEffect(() => {
     if (sheetOpen) setToast(null);
   }, [sheetOpen]);
@@ -605,7 +608,7 @@ export function App() {
           doRedo();
         }
       }
-      const sheetOpen = !!(picker || photoPicker || ask || dialog || textOpen || helpOpen || labelsOpen || shoppingOpen || installSheet || diagramPrint || binLabels || gearOpen || aerialOpen || syncOpen || (phone && detailsOpen));
+      const sheetOpen = !!(picker || photoPicker || ask || dialog || textOpen || helpOpen || labelsOpen || shoppingOpen || installSheet || diagramPrint || binLabels || gearOpen || aerialOpen || naming || syncOpen || (phone && detailsOpen));
       if (e.key === 'Escape' && !picker && !photoPicker && !sheetOpen) {
         if (findOpen) setFindOpen(false);
         else if (intent) setIntent(undefined);
@@ -798,6 +801,7 @@ export function App() {
       open(d);
       await refreshList();
       syncSoon.current();
+      setNaming('new'); // name it now, so the list isn't all "New display 2026"
     });
 
   const switchTo = (id: string) =>
@@ -1480,6 +1484,9 @@ export function App() {
           <details className="menu">
             <summary aria-label="More display actions">⋯</summary>
             <div className="menu-list" role="menu">
+              <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setNaming('rename'); }}>
+                Rename this plan…
+              </button>
               <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setMode((m) => (m === 'install' ? 'plan' : m)); setTextOpen(true); }}>
                 Edit as text…
               </button>
@@ -1920,6 +1927,18 @@ export function App() {
 
       {dialog === 'restore' && doc && (
         <RestoreDialog load={() => listSnapshots(doc.id)} onSaveNow={saveRestorePoint} onRestore={restore} onClose={() => setDialog(null)} />
+      )}
+      {naming && (
+        <NameDialog
+          heading={naming === 'new' ? 'Name this plan' : 'Rename this plan'}
+          current={display.title}
+          fresh={naming === 'new'}
+          onSave={(title) => {
+            setNaming(null);
+            if (doc && title !== display.title) editText(retitle(doc.text, title));
+          }}
+          onClose={() => setNaming(null)}
+        />
       )}
       {dialog === 'copy' && (
         <CopyDialog from={title} suggested={nextTitle(title)} onCopy={(t) => void copyDisplay(t)} onClose={() => setDialog(null)} />
