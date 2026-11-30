@@ -116,7 +116,7 @@ import { useSync } from './sync/useSync';
 import { type PlanRef, gearElsewhere, gearHighs, gearSummary, nextGearId, renumberNode, withGearHighs } from './model/gear';
 import { GearSheet } from './ui/GearSheet';
 import { AerialMeasure } from './photo/AerialMeasure';
-import { knownFromAbove } from './photo/aerial';
+import { googleMapsUrl, knownFromAbove } from './photo/aerial';
 import { isUntouchedExample } from './sync/example';
 
 const PHASE0_KEY = 'wiring-sketchpad.phase0.outline';
@@ -1698,8 +1698,22 @@ export function App() {
               views={views}
               view={photoView}
               photoUrl={photoView ? photoUrls[photoView.photoId] : undefined}
-              knownLengths={display.aerial ? [...known, ...knownFromAbove(display.aerial)] : known}
+              knownLengths={[
+                ...known,
+                ...knownFromAbove(display.aerial),
+                ...(display.lengths ?? []).map((l) => ({ name: l.name, ft: l.ft, via: 'Google Maps' })),
+              ]}
               onMeasureFromAbove={features().aerial ? () => setAerialOpen(true) : undefined}
+              maps={
+                features().mapsLengths
+                  ? {
+                      lengths: display.lengths ?? [],
+                      url: googleMapsUrl(display.aerial?.center),
+                      onAdd: (l) => act((d) => ({ display: { ...d, lengths: [...(d.lengths ?? []), l] } })),
+                      onRemove: (i) => act((d) => ({ display: { ...d, lengths: (d.lengths ?? []).filter((_, j) => j !== i) } })),
+                    }
+                  : undefined
+              }
               onPickView={(id) => {
                 setViewId(id);
                 setIntent(undefined);

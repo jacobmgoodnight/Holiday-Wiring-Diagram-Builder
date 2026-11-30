@@ -161,7 +161,7 @@ export function createDexieBackend(): DisplayBackend {
     },
     scope: '',
     sampleHouseUrl: './sample-house.svg',
-    features: { themes: true, sample: true, sync: true, safety: true, updates: true, brand: true, gear: true, bins: true, loads: false, aerial: true, aerialEsri: true },
+    features: { themes: true, sample: true, sync: true, safety: true, updates: true, brand: true, gear: true, bins: true, loads: false, aerial: true, aerialEsri: true, mapsLengths: true },
     storageAvailable,
     listDisplays,
     allDisplays,

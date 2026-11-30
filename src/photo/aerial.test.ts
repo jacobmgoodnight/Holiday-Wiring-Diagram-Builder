@@ -13,6 +13,7 @@ import {
   newestSource,
   pickSource,
   houseZoom,
+  googleMapsUrl,
   sourceList,
   bedFeet,
   distanceMetres,
@@ -57,8 +58,8 @@ describe('measuring from above', () => {
 
   it('offers roof edges (not beds) as known lengths for a photo', () => {
     expect(knownFromAbove({ runs: [eave, rake, bed] })).toEqual([
-      { name: 'Front roofline', ft: 98, note: 'level, from above' },
-      { name: 'Gable', ft: 37, note: 'sloped, 6/12, from above' },
+      { name: 'Front roofline', ft: 98, note: 'level, from above', via: 'from above' },
+      { name: 'Gable', ft: 37, note: 'sloped, 6/12, from above', via: 'from above' },
     ]);
     expect(knownFromAbove(undefined)).toEqual([]);
   });
@@ -122,15 +123,19 @@ describe('measuring from above', () => {
     expect(pickSource({}, order, 2026)).toBe('esri');
     expect(pickSource({ in: { date: '2022' } }, sourceList(false), 2026)).toBe('in');
     expect([houseZoom('in'), houseZoom('in24'), houseZoom('esri'), houseZoom('us')]).toEqual([20, 20, 19, 18]);
+    expect(googleMapsUrl()).toBe('https://www.google.com/maps/@?api=1&map_action=map&basemap=satellite');
+    expect(googleMapsUrl([39.8, -85.9])).toBe('https://www.google.com/maps/@?api=1&map_action=map&basemap=satellite&center=39.800000,-85.900000&zoom=20');
   });
 
   it('keeps what was measured through outline edits and into next year', () => {
     const d = buildDisplay('O01 Porch\n  L01 C9 roofline run\n', { id: 'x' }).display;
-    const withRuns = { ...d, aerial: { center: [LAT, -86] as [number, number], zoom: 20, runs: [eave] } };
+    const withRuns = { ...d, aerial: { center: [LAT, -86] as [number, number], zoom: 20, runs: [eave] }, lengths: [{ name: 'Front eave', ft: 42 }] };
     const synced = syncFromModel(withRuns);
     const prev = { display: synced.result.display, text: synced.text, lineNodeIds: synced.result.lineNodeIds };
     const edited = buildDisplay(`${synced.text}  L02 Wreath\n`, { id: 'x', previous: prev }).display;
     expect(edited.aerial?.runs).toEqual([eave]);
+    expect(edited.lengths).toEqual([{ name: 'Front eave', ft: 42 }]);
     expect(copyForNextYear(edited, 'y').aerial?.runs).toEqual([eave]);
+    expect(copyForNextYear(edited, 'y').lengths).toEqual([{ name: 'Front eave', ft: 42 }]);
   });
 });

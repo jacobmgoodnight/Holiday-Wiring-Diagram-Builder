@@ -104,7 +104,14 @@ data model, phases and the decisions that need your review.
     lights, bushes and cords across the lawn use the yard scale, the roofline the house
     scale, chosen by where each item sits; an item's details can pick either (Photo lengths
     use).
-  * **🛰 Measure from above** (in Measure, or the photo's ⋯ menu): measure the roof on a
+  * **🗺 Google Maps** (in Measure): the simplest way to a steady scale. **Open Google Maps**
+    opens it in satellite view (at the house, once Measure from above has found it); measure a
+    long roof edge there with Google's own **Measure distance** (phone: press and hold one end,
+    tap the pin's name, Measure distance, move to the other end; computer: right-click, Measure
+    distance). Type what it is and its length ("Front eave", 42.3 ft) and **Add**. Then tap both
+    ends of the same edge on your photo and pick its name. The lengths are kept with the plan.
+    Typing Google's measurement in is fine by its terms; copying its imagery into the app is not.
+  * **🛰 Measure from above** (the photo's ⋯ menu, or the link in the Google Maps panel): measure the roof on a
     public aerial photo, then use those lengths as the photo's scale. Find the house by its
     address, or tap **📍 I'm at the house**. Tap along a roof edge, corner to corner (or line
     up the crosshair and tap **+ Point**), then **Finish run**: name it and say whether it is a

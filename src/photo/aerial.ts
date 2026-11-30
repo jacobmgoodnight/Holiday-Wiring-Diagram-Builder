@@ -77,10 +77,16 @@ export const bedFeet = (runs: readonly RunShape[]) => runs.reduce((s, r) => s + 
 export const feetText = (r: RunShape) => `${runFeet(r)} ft${isOutline(r) ? ' around' : ''}`;
 
 /** The runs worth giving a photo its scale: roof edges (a bed's outline is not one straight thing). */
-export function knownFromAbove(aerial: AerialMeasures | undefined): { name: string; ft: number; note?: string }[] {
+export function knownFromAbove(aerial: AerialMeasures | undefined): { name: string; ft: number; note?: string; via?: string }[] {
   return (aerial?.runs ?? [])
     .filter((r) => !isOutline(r) && runFeet(r) > 0)
-    .map((r) => ({ name: r.name, ft: runFeet(r), note: r.kind === 'sloped' ? `sloped, ${r.pitch}/12, from above` : 'level, from above' }));
+    .map((r) => ({ name: r.name, ft: runFeet(r), note: r.kind === 'sloped' ? `sloped, ${r.pitch}/12, from above` : 'level, from above', via: 'from above' }));
+}
+
+/** Google Maps, satellite view, at the house when it has been found (Maps URLs: no key needed). */
+export function googleMapsUrl(center?: LatLng): string {
+  const base = 'https://www.google.com/maps/@?api=1&map_action=map&basemap=satellite';
+  return center ? `${base}&center=${center[0].toFixed(6)},${center[1].toFixed(6)}&zoom=20` : base;
 }
 
 export const newRunId = () => `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;

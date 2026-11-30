@@ -232,6 +232,17 @@ export interface Display {
   bought?: Record<string, boolean>;
   /** Roof edges and beds measured on an aerial photo ("Measure from above"; model-only, kept by Copy for next year). */
   aerial?: AerialMeasures;
+  /**
+   * Lengths measured elsewhere and typed in (Google Maps' Measure distance, a tape), offered in a
+   * photo's Measure (model-only, kept by Copy for next year).
+   */
+  lengths?: MeasuredLength[];
+}
+
+/** A length measured somewhere else: "Front eave", 42 ft. */
+export interface MeasuredLength {
+  name: string;
+  ft: number;
 }
 
 /** What was measured from above, and where the map was. */
