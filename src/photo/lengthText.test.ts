@@ -19,6 +19,6 @@ describe('a length from copied text', () => {
   it('finds nothing in text with no length', () => {
     expect(feetFromText('')).toBeUndefined();
     expect(feetFromText('Front eave')).toBeUndefined();
-    expect(feetFromText('4869 Main St')).toBeUndefined();
+    expect(feetFromText('4869 Example St')).toBeUndefined();
   });
 });

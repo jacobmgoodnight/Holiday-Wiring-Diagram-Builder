@@ -350,7 +350,7 @@ function FindHouse({ esri, onFound, onSkip }: { esri: boolean; onFound: (p: Pt) 
         <input
           type="text"
           aria-label="Street address"
-          placeholder="123 Main St, Indianapolis, IN 46220"
+          placeholder="123 Example St, Indianapolis, IN 46220"
           autoComplete="street-address"
           value={address}
           onChange={(e) => setAddress(e.target.value)}
