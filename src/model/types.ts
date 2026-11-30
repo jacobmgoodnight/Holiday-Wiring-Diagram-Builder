@@ -243,6 +243,8 @@ export interface Display {
 export interface MeasuredLength {
   name: string;
   ft: number;
+  /** Where it was measured, for the photo measurement's name: "Google Maps" (the default), "measured". */
+  via?: string;
 }
 
 /** What was measured from above, and where the map was. */

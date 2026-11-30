@@ -11,7 +11,8 @@
  * how old its photo of the house is, the newest is picked, and an old one says so.
  */
 import { useEffect, useRef, useState } from 'react';
-import type { AerialMeasures, AerialRun } from '../model/types';
+import type { AerialMeasures, AerialRun, MeasuredLength } from '../model/types';
+import { LengthChips, LengthForm } from './LengthForm';
 import { lookUpAddress, whereAmI } from '../browser/geocode';
 import { photoDates } from '../browser/aerialDates';
 import { AerialMap } from './AerialMap';
@@ -50,9 +51,13 @@ interface Props {
   onClose: (view: { center: Pt; zoom: number; source: AerialSource }) => void;
   /** Offer Esri World Imagery too (Plug & Glow). */
   esri?: boolean;
+  /** Lengths you measured yourself (a tape, Google Maps): the same list as Measure's Google Maps panel. */
+  lengths?: MeasuredLength[];
+  onAddLength?: (l: MeasuredLength) => void;
+  onRemoveLength?: (index: number) => void;
 }
 
-export function AerialMeasure({ aerial, onSave, onClose, esri = false }: Props) {
+export function AerialMeasure({ aerial, onSave, onClose, esri = false, lengths = [], onAddLength, onRemoveLength }: Props) {
   const order = sourceList(esri);
   const [center, setCenter] = useState<Pt>(aerial?.center ?? START.center);
   const [zoom, setZoom] = useState(aerial?.zoom ?? START.zoom);
@@ -285,6 +290,25 @@ export function AerialMeasure({ aerial, onSave, onClose, esri = false }: Props) 
                 ? 'Back on the photo, tap Measure and draw a line along the same edge, then pick its name: a long edge gives a steadier scale than a door.'
                 : 'Tap along a roof edge, corner to corner (or line up the crosshair and tap + Point). Long level edges, like the front eaves, help the photo most.'}
             </span>
+            {onAddLength && onRemoveLength && (
+              <details className="aerial-typed" open={lengths.length > 0 || undefined}>
+                <summary>Already measured something? Add it here</summary>
+                <div className="gmaps" role="group" aria-label="Lengths you measured yourself">
+                  <span className="muted">
+                    A garage door you taped, an edge from Google Maps: type it or 📋 paste it. It is offered on the photo with the runs
+                    above.
+                  </span>
+                  <LengthForm
+                    onAdd={onAddLength}
+                    via="measured"
+                    fallbackName="Measured length"
+                    placeholder="Garage door"
+                    names={['Garage door', 'Front door', 'Front eave', 'Garage eave']}
+                  />
+                  <LengthChips lengths={lengths} onRemove={onRemoveLength} />
+                </div>
+              </details>
+            )}
           </div>
         )}
         <p className="aerial-note muted">Estimates from public aerial photos, a planning aid. Check on site before cutting lights to length.</p>

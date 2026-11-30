@@ -124,6 +124,10 @@ data model, phases and the decisions that need your review.
     area inside). Back on the photo, **Measure**, draw a line along the same edge and tap its
     name under *Measured from above*: a 40 ft eave gives a much steadier scale than a 3 ft
     door. The runs are saved with the display and kept by Copy for next year.
+    **Already measured something?** (under the runs): add a length you measured another way, a
+    garage door you taped or an edge from Google Maps, by typing or 📋 pasting it. It joins the
+    same list as Measure's Google Maps panel and is offered on the photo with the runs
+    ("Garage door (measured) 16 ft").
     * Photos: public photos lag new building, so the app asks each set how old its photo of
       the house is, opens the newest, and lists them all with their dates at the top:
       **Esri** (satellite and aerial, often the newest in growing suburbs; about 1 ft a

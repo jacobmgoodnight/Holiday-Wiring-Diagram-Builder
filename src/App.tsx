@@ -24,7 +24,7 @@ import { displayStats, isRun, spliceable } from './model/graph';
 import { type Direction, navigate, parentOf } from './model/navigate';
 import { type Change, compareDisplays, copyForNextYear, nextTitle } from './model/season';
 import { type History, initHistory, push, redo, undo } from './model/history';
-import type { Display, DisplayNode, NodeKind, PhotoView, Placement } from './model/types';
+import type { Display, DisplayNode, MeasuredLength, NodeKind, PhotoView, Placement } from './model/types';
 import { type BuildResult, buildDisplay } from './outline';
 import { isIosBrowserTab, keepStorage, noteBackup, noteEdit, readSafety, shouldNudgeBackup, shouldShowIosTip, snoozeBackup, writeSafety } from './browser/safety';
 import { newVersionAvailable } from './browser/update';
@@ -517,6 +517,10 @@ export function App() {
     const t = window.setTimeout(() => setToast(null), 6000);
     return () => window.clearTimeout(t);
   }, [toast]);
+
+  /** Lengths measured elsewhere and typed in (Google Maps, a tape): one list for the photo and Measure from above. */
+  const addLength = (l: MeasuredLength) => act((d) => ({ display: { ...d, lengths: [...(d.lengths ?? []), l] } }));
+  const removeLength = (i: number) => act((d) => ({ display: { ...d, lengths: (d.lengths ?? []).filter((_, j) => j !== i) } }));
 
   /** Run a graph action, write the outline from the model, and record one undo step. */
   const act = (fn: (d: Display) => ActionResult, after?: (r: ActionResult, next: Doc) => void): boolean => {
@@ -1701,7 +1705,7 @@ export function App() {
               knownLengths={[
                 ...known,
                 ...knownFromAbove(display.aerial),
-                ...(display.lengths ?? []).map((l) => ({ name: l.name, ft: l.ft, via: 'Google Maps' })),
+                ...(display.lengths ?? []).map((l) => ({ name: l.name, ft: l.ft, via: l.via ?? 'Google Maps' })),
               ]}
               onMeasureFromAbove={features().aerial ? () => setAerialOpen(true) : undefined}
               maps={
@@ -1709,8 +1713,8 @@ export function App() {
                   ? {
                       lengths: display.lengths ?? [],
                       url: googleMapsUrl(display.aerial?.center),
-                      onAdd: (l) => act((d) => ({ display: { ...d, lengths: [...(d.lengths ?? []), l] } })),
-                      onRemove: (i) => act((d) => ({ display: { ...d, lengths: (d.lengths ?? []).filter((_, j) => j !== i) } })),
+                      onAdd: addLength,
+                      onRemove: removeLength,
                     }
                   : undefined
               }
@@ -1985,7 +1989,13 @@ export function App() {
       {diagramPrint && <DiagramPrint display={display} onClose={() => setDiagramPrint(false)} />}
       {binLabels && <BinLabels display={display} onClose={() => setBinLabels(false)} />}
       {aerialOpen && features().aerial && (
-        <AerialMeasure aerial={display.aerial} esri={!!features().aerialEsri} onSave={(aerial) => act((d) => ({ display: { ...d, aerial } }))} onClose={() => setAerialOpen(false)} />
+        <AerialMeasure
+          aerial={display.aerial}
+          esri={!!features().aerialEsri}
+          lengths={display.lengths ?? []}
+          onAddLength={addLength}
+          onRemoveLength={removeLength}
+          onSave={(aerial) => act((d) => ({ display: { ...d, aerial } }))} onClose={() => setAerialOpen(false)} />
       )}
       {gearOpen && <GearSheet plans={plans} onRenumber={renumberGear} onMatch={matchGear} onClose={() => setGearOpen(false)} />}
       {installSheet && <InstallSheet display={display} photoUrls={photoUrls} initialViewId={installSheet.viewId} onClose={() => setInstallSheet(null)} />}
