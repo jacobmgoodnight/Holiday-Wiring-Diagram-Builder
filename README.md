@@ -42,13 +42,15 @@ data model, phases and the decisions that need your review.
     from that item. Something added with **+ Add item** asks what it plugs into right away.
     Cables take the colour of the cord in between (and name it, "C01"); they attach at the
     end female or the nearest point of a light run.
-  * **🧲 Follow edges** (on while drawing, remembered): tap the roof's corners (eaves and
+  * **Drawing helpers** (off unless you turn them on; small 🧲 and ✨ buttons at the end of
+    the drawing bar, remembered). Tapping the points yourself is the most precise.
+  * **🧲 Follow edges**: tap the roof's corners (eaves and
     peak) and the run lands on the roof edge between them, even if your taps are a little
     off. It ends on the edge nearest each tap (at the corner when you tap beside it), stays on
     one edge instead of hopping between the drip edge and the trim board, draws straight roof
     edges as straight lines, and keeps your line where the photo has no clear edge. "Undo
     point" takes back a traced stretch.
-  * **✨ Suggest edges** (on while drawing a run, remembered): the roof's long straight edges
+  * **✨ Suggest edges** (while drawing a run): the roof's long straight edges
     (slopes, peaks, ridges, gutters) show as dashed lines with a **+** in the middle. Tap +
     and the whole edge is added to the run, carrying on from where it ends; "Undo point"
     takes it back. Edges you have already drawn on that photo stop being suggested. Edges
@@ -102,6 +104,24 @@ data model, phases and the decisions that need your review.
     lights, bushes and cords across the lawn use the yard scale, the roofline the house
     scale, chosen by where each item sits; an item's details can pick either (Photo lengths
     use).
+  * **🛰 Measure from above** (in Measure, or the photo's ⋯ menu): measure the roof on a
+    public aerial photo, then use those lengths as the photo's scale. Find the house by its
+    address, or tap **📍 I'm at the house**. Tap along a roof edge, corner to corner (or line
+    up the crosshair and tap **+ Point**), then **Finish run**: name it and say whether it is a
+    **level edge** (eaves, gutters: true length from above), a **sloped edge** (a gable: pick
+    the pitch, 6/12 adds 12%) or a **garden bed** (its corners: the distance around and the
+    area inside). Back on the photo, **Measure**, draw a line along the same edge and tap its
+    name under *Measured from above*: a 40 ft eave gives a much steadier scale than a 3 ft
+    door. The runs are saved with the display and kept by Copy for next year.
+    * Photos: the State of Indiana's (3 to 6 inches a pixel, CC0) for houses in Indiana,
+      USGS (about 6 ft a pixel: rough sizes only) elsewhere; switch at the top. Google's
+      imagery is not used: its terms forbid measuring on it and keeping the lengths.
+    * Privacy: the address you type goes only to the US Census Bureau's public lookup (its
+      answer runs in a sealed-off frame that cannot see your plans); "I'm at the house"
+      stays on your device; the aerial photo services see which area is being viewed, like
+      any map. Nothing else leaves your device.
+    * Estimates: aerial photos are never perfectly straight down, so check on site before
+      cutting lights to length.
 * **Christmas runs**: an **SPT-1 zip cord** or **C9 stringer** can have inline females
   (vampire plugs) plus one at the end. Set them in the details (Females on this run); plug
   into "tap 1", "tap 2"… or "end". Outlets have a **Location** (Front porch, Left side…)
@@ -176,7 +196,9 @@ data model, phases and the decisions that need your review.
   scrambled (end-to-end encrypted) on your device before they are sent, with the code as the
   key; the server keeps only the scrambled copy and cannot read it. No account, no
   password, so keep the code private. An edit made on both devices at once keeps the other
-  version in Restore points. **Nothing leaves your device unless you turn sync on.**
+  version in Restore points. **Nothing leaves your device unless you turn sync on** (or use
+  Measure from above, which loads public aerial photos and, if you type one, looks up the
+  address).
 * **Plan** on a phone uses the **tall layout**: each item under what it plugs into, one step
   in, so it reads top to bottom without panning sideways. Switch between tall and wide in
   the diagram's ⋯ menu (remembered on this device). Phones open one outlet at a time; tap

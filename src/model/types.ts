@@ -230,6 +230,32 @@ export interface Display {
   prices?: Record<string, number>;
   /** Shopping lines ticked as bought this season (model-only; cleared by Copy for next year). */
   bought?: Record<string, boolean>;
+  /** Roof edges and beds measured on an aerial photo ("Measure from above"; model-only, kept by Copy for next year). */
+  aerial?: AerialMeasures;
+}
+
+/** What was measured from above, and where the map was. */
+export interface AerialMeasures {
+  /** The map's middle ([lat, lng]) and zoom when last used, so it opens on the house. */
+  center?: [number, number];
+  zoom?: number;
+  /** Indiana's statewide photos (6-inch) or USGS; by where the house is, unless chosen. */
+  source?: 'in' | 'us';
+  runs: AerialRun[];
+}
+
+/**
+ * One measured run: the points tapped ([lat, lng]). Lengths are worked out from the points every
+ * time, never stored, so a fix to the maths fixes every run.
+ */
+export interface AerialRun {
+  id: string;
+  name: string;
+  /** level: eaves, ridges, gutters. sloped: a gable's edge (with its pitch). outline: a garden bed, closed. */
+  kind: 'level' | 'sloped' | 'outline';
+  /** Rise per 12 of run, for a sloped edge. */
+  pitch?: number;
+  points: [number, number][];
 }
 
 /** Zip-tie marks on labelled items. */

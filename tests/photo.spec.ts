@@ -23,9 +23,9 @@ const tap = async (page: Page, x: number, y: number) => {
   await page.mouse.click(sx, sy);
 };
 
-/** The sample house; "Follow edges" is off unless asked for, so drawn lengths are exact. */
+/** The sample house; "Follow edges" is off (the default) unless asked for, so drawn lengths are exact. */
 async function sampleHouse(page: Page, opts: { follow?: boolean } = {}) {
-  if (!opts.follow) await page.addInitScript(() => localStorage.setItem('wiring-sketchpad.followEdges', '0'));
+  if (opts.follow) await page.addInitScript(() => localStorage.setItem('wiring-sketchpad.followEdges', '1'));
   await page.goto('./');
   await newDisplay(page);
   await page.getByRole('button', { name: 'Photo', exact: true }).click();

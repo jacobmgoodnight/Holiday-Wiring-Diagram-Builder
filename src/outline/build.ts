@@ -344,9 +344,11 @@ export function buildDisplay(text: string, options: BuildOptions = {}): BuildRes
     marks: previous?.display.marks,
     prices: previous?.display.prices,
     bought: previous?.display.bought,
+    aerial: previous?.display.aerial,
   };
   if (!display.prices || !Object.keys(display.prices).length) delete display.prices;
   if (!display.bought || !Object.keys(display.bought).length) delete display.bought;
+  if (!display.aerial || (!display.aerial.runs.length && !display.aerial.center)) delete display.aerial;
   // Remember ID numbers of items the edit removed (or that changed kind and got a new ID).
   if (previous) display.idHigh = idHighAfter(previous.display, display);
   if (!display.idHigh) delete display.idHigh;
