@@ -22,6 +22,7 @@ import {
   SOURCES,
   OLD_YEARS,
   dateText,
+  googleMapsUrl,
   houseZoom,
   pickSource,
   sourceList,
@@ -268,6 +269,18 @@ export function AerialMeasure({ aerial, onSave, onClose, esri = false, lengths =
               <button type="button" className="link" onClick={() => setFinding(true)}>
                 Find the house
               </button>
+              {/* Google Maps' own Measure distance, on the spot this map shows when tapped (D68). */}
+              <a
+                className="link"
+                href={googleMapsUrl(view.current.center)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => {
+                  e.currentTarget.href = googleMapsUrl(view.current.center);
+                }}
+              >
+                🗺 Google Maps ↗
+              </a>
             </div>
             {runs.length > 0 && (
               <ul className="aerial-runs" aria-label="Runs measured from above">
@@ -292,11 +305,22 @@ export function AerialMeasure({ aerial, onSave, onClose, esri = false, lengths =
             </span>
             {onAddLength && onRemoveLength && (
               <details className="aerial-typed" open={lengths.length > 0 || undefined}>
-                <summary>Already measured something? Add it here</summary>
+                <summary>Measured in Google Maps or with a tape? Add it here</summary>
                 <div className="gmaps" role="group" aria-label="Lengths you measured yourself">
                   <span className="muted">
-                    A garage door you taped, an edge from Google Maps: type it or 📋 paste it. It is offered on the photo with the runs
-                    above.
+                    A garage door you taped, an edge from{' '}
+                    <a
+                      href={googleMapsUrl(view.current.center)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => {
+                        e.currentTarget.href = googleMapsUrl(view.current.center);
+                      }}
+                    >
+                      Google Maps ↗
+                    </a>{' '}
+                    (satellite view on this spot: press and hold one end of the edge, tap the pin's name, Measure distance, move the map to
+                    the other end): type it or 📋 paste it. It is offered on the photo with the runs above.
                   </span>
                   <LengthForm
                     onAdd={onAddLength}

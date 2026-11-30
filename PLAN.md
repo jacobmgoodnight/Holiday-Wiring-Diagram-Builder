@@ -785,7 +785,7 @@ distance, type the length in, and use it as the photo's scale.
 * **Measure from above moves to the photo's ⋯ menu** (and a link in the Google Maps panel), so
   Measure shows one simple option.
 * **One list of lengths you measured yourself** (`src/photo/LengthForm.tsx`): the Google Maps
-  panel and Measure from above ("Already measured something?") share the add form (type or 📋
+  panel and Measure from above ("Measured in Google Maps or with a tape?") share the add form (type or 📋
   paste, quick names) and `display.lengths`; each keeps where it came from (`via`: "Google
   Maps", "measured") for the photo measurement's name.
 * **📋 Paste** (`src/photo/lengthText.ts`): Google Maps has no share or export for a
@@ -806,3 +806,11 @@ the default), and ⋯ → **Rename this plan…** renames any plan. The name sta
 of the outline (`src/outline/title.ts`: `retitle` rewrites the first line, or adds one), applied
 through the same path as an Edit as text change, so the name, the text, the season read from the
 name and Undo all agree.
+
+## Google Maps from Measure from above too
+
+The owner looked for Google Maps on the Measure from above screen and didn't find it: it was only
+in the photo's Measure panel. Now **🗺 Google Maps ↗** sits next to *Find the house* and opens
+Google Maps in satellite view on the spot the map shows when tapped (`googleMapsUrl`, the same
+link as the panel), and the add-a-length section is named for it: **Measured in Google Maps or
+with a tape? Add it here**, with the same link and the short how-to.
