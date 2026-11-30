@@ -6,7 +6,7 @@ import { socketLabels } from '../model/graph';
 import type { Display } from '../model/types';
 import { buildDisplay } from '../outline/build';
 import { syncFromModel } from '../outline/sync';
-import { toStored } from '../store/db';
+import { toStored } from '../store/types';
 import { makeBackup, parseBackup } from './backup';
 import { devicesFile, DEVICES_FORMAT } from './devices';
 import { displayToWorkbook, itemsRows, WORKBOOK_COLUMNS, workbookToDisplay } from './workbook';

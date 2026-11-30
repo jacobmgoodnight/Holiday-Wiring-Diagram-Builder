@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { addNode, deleteNode, nextNodeId, updateNode } from '../model/actions';
 import { buildDisplay } from '../outline/build';
-import { toStored } from '../store/db';
+import { toStored } from '../store/types';
 import { BackupError, makeBackup, parseBackup, planImport } from './backup';
 import { csvCell, displayToCsv } from './csv';
 import { assignTieColors, labelCandidates, labelPrep, labelsFor, tiesFor, tiesText } from './labels';

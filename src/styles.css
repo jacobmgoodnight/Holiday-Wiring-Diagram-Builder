@@ -448,11 +448,15 @@ button.big { min-height: 52px; font-size: 1rem; }
 .photo.night .socket.open rect { filter: drop-shadow(0 0 3px rgb(255 214 120 / 0.9)); }
 .snap-note { color: var(--ok, #15803d); white-space: nowrap; }
 .measure-refs { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
+.measure-refs-title { width: 100%; font-size: 0.75rem; color: var(--muted, #64748b); }
 .measure-refs .chip { min-height: 32px; font-size: 0.78rem; padding: 0 10px; }
 .scale-form { flex-wrap: wrap; }
 .menu-check { display: flex; gap: 8px; align-items: center; padding: 8px 12px; font-size: 0.9rem; min-height: 44px; cursor: pointer; }
 
 .confirm-row { display: flex; gap: 8px; justify-content: flex-end; }
+/* A sheet's own buttons stay in reach while its list scrolls (short phone screens, browser bars). */
+.sheet-body:has(> .confirm-row:last-child) { padding-bottom: 0; }
+.sheet-body > .confirm-row:last-child { position: sticky; bottom: 0; z-index: 1; margin: 12px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--panel); border-top: 1px solid var(--line); }
 button.danger-solid { background: var(--err); border-color: var(--err); color: #fff; }
 
 /* Plan experience: full-width canvas, selection bar, inspector, find, fold */
@@ -809,3 +813,20 @@ kbd { font: 600 0.8rem ui-monospace, Menlo, monospace; padding: 1px 6px; border:
 .gear-fix { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .gear-fix button { min-height: 36px; font-size: 0.82rem; }
 .measure-on button { min-height: 34px; font-size: 0.82rem; padding: 0 12px; }
+/* Load check (v2): circuits against 80% of the breaker, and what needs attention. */
+.load-badge { color: var(--warn); border-color: var(--warn); font-weight: 600; }
+.load-disclaimer { margin: 0 0 10px; padding: 6px 10px; border-left: 3px solid var(--warn); background: var(--warn-bg); font-size: 0.85rem; }
+.load-total { margin: 0 0 12px; }
+.load-sheet h3 { margin: 14px 0 6px; font-size: 1rem; }
+.load-circuits { list-style: none; margin: 0; padding: 0; }
+.load-circuits li { display: grid; gap: 4px; padding: 8px 0; border-top: 1px solid var(--line); }
+.load-circuit-name { justify-self: start; min-height: 0; padding: 0; border: 0; background: none; font-weight: 600; text-align: left; }
+.load-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.load-bar > div { height: 100%; background: #15803d; }
+.load-circuits li.over .load-bar > div { background: var(--warn); }
+.load-circuits li.over > .small { color: var(--warn); font-weight: 600; }
+.attention { margin: 10px 0; }
+.attention h4 { margin: 0 0 4px; font-size: 0.95rem; }
+.attention-warn h4 { color: var(--warn); }
+.attention ul { list-style: none; margin: 0; padding: 0; }
+.attention li button { width: 100%; min-height: 40px; height: auto; padding: 6px 10px; margin: 2px 0; text-align: left; }

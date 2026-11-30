@@ -32,6 +32,9 @@ export interface NewItem {
   color?: string;
   watts?: number;
   wattsApprox?: boolean;
+  /** A rating to start with; typical (approximate) unless said otherwise. */
+  ratedAmps?: number;
+  ratedAmpsApprox?: boolean;
   isNew?: boolean;
   endFemale?: boolean;
   bulbColors?: string[];
@@ -199,6 +202,8 @@ export function addNode(display: Display, item: NewItem, target: Target): Action
     outputs: item.outputs,
     watts: item.watts,
     wattsApprox: item.watts !== undefined && (item.wattsApprox ?? true) ? true : undefined,
+    ratedAmps: item.ratedAmps,
+    ratedAmpsApprox: item.ratedAmps !== undefined && (item.ratedAmpsApprox ?? true) ? true : undefined,
     isNew: reuse ? undefined : item.isNew, // gear you already have is not new
     lengthFt: item.lengthFt,
     color: item.color,

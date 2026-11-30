@@ -1,7 +1,12 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { createDexieBackend } from './browser/dexieStore';
+import { setBackend } from './store/backend';
 import './styles.css';
+
+// The standalone app keeps everything in this browser (IndexedDB), with every feature on.
+setBackend(createDexieBackend());
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

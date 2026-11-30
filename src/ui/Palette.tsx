@@ -1,6 +1,6 @@
 import { PRESET_MIME } from '../diagram/Diagram';
 import { PRESETS, type Preset, presetById } from '../presets/presets';
-import { getFavorites, getRecent } from '../presets/prefs';
+import { getFavorites, getRecent } from '../browser/prefs';
 
 interface Props {
   selectedId?: string;

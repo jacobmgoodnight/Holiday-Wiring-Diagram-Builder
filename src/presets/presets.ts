@@ -1,6 +1,7 @@
 /**
- * Preset library for the icon picker. Presets carry a name, icon, kind and socket count only;
- * nothing is guessed about power draw.
+ * Preset library for the icon picker. Presets carry a name, icon, kind and socket count, and for
+ * cords, plugs and splitters a typical rating (always shown with ~ and listed in the load check
+ * as "check its label"). Nothing is guessed about power draw.
  */
 import type { LoadCategory, NodeKind } from '../model/types';
 
@@ -15,6 +16,8 @@ export interface Preset {
   /** Default label written into the outline. */
   label: string;
   outputs?: number;
+  /** Typical current rating (amps) of this kind of device; an estimate, never a measurement. */
+  ratedAmps?: number;
   /** Cord length to fill in (custom presets saved from a cord). */
   lengthFt?: number;
   color?: string;
@@ -36,16 +39,16 @@ export interface Preset {
 
 export const PRESETS: Preset[] = [
   { id: 'outlet', name: 'Outlet', icon: '🔌', group: 'power', kind: 'outlet', label: 'Outlet', keywords: 'wall receptacle gfci' },
-  { id: 'smartplug', name: 'Smart plug', icon: '📶', group: 'power', kind: 'smartplug', label: 'Smart plug', outputs: 1, keywords: 'kasa wifi' },
-  { id: 'smartplug2', name: '2-port smart plug', icon: '📶', group: 'power', kind: 'smartplug', label: '2-port smart plug', outputs: 2, keywords: 'kasa ep40 outdoor' },
-  { id: 'timer', name: 'Timer', icon: '⏲️', group: 'power', kind: 'smartplug', subtype: 'timer', label: 'Timer', outputs: 1, keywords: 'photocell dusk' },
-  { id: 'cord', name: 'Extension cord', icon: '➰', group: 'power', kind: 'cord', label: 'Extension cord', outputs: 1, keywords: 'lead spt' },
-  { id: 'multi', name: 'Multi-outlet extension', icon: '〰️', group: 'power', kind: 'cord', subtype: 'multi-outlet', label: 'Multi-outlet extension', keywords: 'tap cord' },
+  { id: 'smartplug', name: 'Smart plug', icon: '📶', group: 'power', kind: 'smartplug', label: 'Smart plug', outputs: 1, ratedAmps: 15, keywords: 'kasa wifi' },
+  { id: 'smartplug2', name: '2-port smart plug', icon: '📶', group: 'power', kind: 'smartplug', label: '2-port smart plug', outputs: 2, ratedAmps: 15, keywords: 'kasa ep40 outdoor' },
+  { id: 'timer', name: 'Timer', icon: '⏲️', group: 'power', kind: 'smartplug', subtype: 'timer', label: 'Timer', outputs: 1, ratedAmps: 15, keywords: 'photocell dusk' },
+  { id: 'cord', name: 'Extension cord', icon: '➰', group: 'power', kind: 'cord', label: 'Extension cord', outputs: 1, ratedAmps: 13, keywords: 'lead spt' },
+  { id: 'multi', name: 'Multi-outlet extension', icon: '〰️', group: 'power', kind: 'cord', subtype: 'multi-outlet', label: 'Multi-outlet extension', ratedAmps: 13, keywords: 'tap cord' },
   { id: 'spt', name: 'SPT-1 zip cord', icon: '➿', group: 'power', kind: 'cord', subtype: 'spt', label: 'SPT-1 zip cord', outputs: 3, color: 'green', keywords: 'spt1 spt-2 zip plug vampire inline female tap wire' },
-  { id: 'split3', name: '3-way splitter', icon: '🔱', group: 'power', kind: 'splitter', label: '3-way splitter', outputs: 3, keywords: 'cube tap adapter' },
-  { id: 'split4', name: '4-way splitter', icon: '🔱', group: 'power', kind: 'splitter', label: '4-way splitter', outputs: 4 },
-  { id: 'strip', name: 'Power strip', icon: '🎚️', group: 'power', kind: 'splitter', subtype: 'strip', label: '6-outlet power strip', outputs: 6, keywords: 'surge' },
-  { id: 'stake', name: 'Yard stake', icon: '📍', group: 'power', kind: 'splitter', subtype: 'stake', label: '3-way yard stake', outputs: 3, keywords: 'outdoor' },
+  { id: 'split3', name: '3-way splitter', icon: '🔱', group: 'power', kind: 'splitter', label: '3-way splitter', outputs: 3, ratedAmps: 13, keywords: 'cube tap adapter' },
+  { id: 'split4', name: '4-way splitter', icon: '🔱', group: 'power', kind: 'splitter', label: '4-way splitter', outputs: 4, ratedAmps: 13 },
+  { id: 'strip', name: 'Power strip', icon: '🎚️', group: 'power', kind: 'splitter', subtype: 'strip', label: '6-outlet power strip', outputs: 6, ratedAmps: 15, keywords: 'surge' },
+  { id: 'stake', name: 'Yard stake', icon: '📍', group: 'power', kind: 'splitter', subtype: 'stake', label: '3-way yard stake', outputs: 3, ratedAmps: 13, keywords: 'outdoor' },
   { id: 'psu', name: 'Power supply', icon: '🔋', group: 'power', kind: 'controller', subtype: 'power-supply', label: 'Pixel power supply', keywords: 'psu 5v 12v' },
   { id: 'controller', name: 'Controller', icon: '🎛️', group: 'power', kind: 'controller', label: 'WLED controller', keywords: 'esp32 wled falcon' },
   { id: 'tote', name: 'Tote', icon: '📦', group: 'power', kind: 'enclosure', label: 'Tote', keywords: 'enclosure box bin' },

@@ -3,7 +3,7 @@
  * (encrypted), then apply the other device's changes here and swap photos. If another device
  * wrote in between, it merges again.
  */
-import { addSnapshot, allDisplays, allPhotos, deleteDisplay, getMeta, getPhoto, savePhoto, saveDisplay, setMeta, type StoredDisplay } from '../store/db';
+import { addSnapshot, allDisplays, allPhotos, deleteDisplay, getMeta, getPhoto, savePhoto, saveDisplay, setMeta, type StoredDisplay } from '../browser/dexieStore';
 import { type SyncApi, syncApi } from './api';
 import { type SyncKeys, deriveKeys, open, openJson, seal, sealJson } from './crypto';
 import { type SyncBase, type SyncDoc, mergeSync, photoIdsOf } from './merge';

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { Change } from '../model/season';
-import type { Snapshot } from '../store/db';
+import { words } from '../store/backend';
+import type { Snapshot } from '../store/types';
 import { Sheet } from './Sheet';
 
 const when = (t: number) => new Date(t).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-const REASON: Record<Snapshot['reason'], string> = { auto: 'Automatic', manual: 'Saved by you', 'before-restore': 'Before a restore', sync: 'From sync: the other version' };
+const REASON: Record<Snapshot['reason'], string> = { auto: 'Automatic', manual: 'Saved by you', 'before-restore': 'Before a restore', sync: 'Edited in two places: the other version' };
 
 export function RestoreDialog(props: {
   load: () => Promise<Snapshot[]>;
@@ -17,10 +18,7 @@ export function RestoreDialog(props: {
   useEffect(refresh, []);
   return (
     <Sheet title="Restore points" onClose={props.onClose}>
-      <p className="muted small">
-        Complete copies of this display, kept on this device only. Saved automatically every 10 minutes while you edit
-        (the newest 20 are kept) and whenever you ask. Restoring can be undone.
-      </p>
+      <p className="muted small">{words().restoreNote}</p>
       <button type="button" className="primary" onClick={() => void props.onSaveNow().then(refresh)}>
         Save a restore point now
       </button>
@@ -31,7 +29,7 @@ export function RestoreDialog(props: {
       ) : (
         <ul className="snap-list">
           {list.map((s) => (
-            <li key={s.id}>
+            <li key={s.ref ?? s.id}>
               <div>
                 <strong>{when(s.at)}</strong>
                 <span className="muted small">
@@ -79,7 +77,7 @@ export function ChangesDialog(props: { source: string | null; changes: Change[] 
   return (
     <Sheet title={source ? `Changes since ${source}` : 'Changes'} onClose={props.onClose}>
       {changes === null ? (
-        <p className="muted">The display this was copied from is no longer on this device.</p>
+        <p className="muted">The display this was copied from is no longer {words().where}.</p>
       ) : changes.length === 0 ? (
         <p className="muted">No changes yet: same items, same sockets.</p>
       ) : (

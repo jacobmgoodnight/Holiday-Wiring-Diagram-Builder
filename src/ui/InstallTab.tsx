@@ -32,6 +32,8 @@ interface Props {
   onPatch: (id: string, patch: NodePatch) => void;
   onPatchMany: (ids: string[], patch: NodePatch) => void;
   onPrintBins: () => void;
+  /** Offer Pack (bins). Off where the host packs into its own totes (the CRM). Default on. */
+  packing?: boolean;
 }
 
 /**
@@ -64,9 +66,11 @@ export function InstallTab(p: Props) {
           <button type="button" aria-pressed={p.direction === 'down'} className={p.direction === 'down' ? 'on' : ''} onClick={() => p.onDirection('down')}>
             Take down
           </button>
-          <button type="button" aria-pressed={p.direction === 'pack'} className={p.direction === 'pack' ? 'on' : ''} onClick={() => p.onDirection('pack')}>
-            Pack
-          </button>
+          {p.packing !== false && (
+            <button type="button" aria-pressed={p.direction === 'pack'} className={p.direction === 'pack' ? 'on' : ''} onClick={() => p.onDirection('pack')}>
+              Pack
+            </button>
+          )}
         </div>
         {views.length > 0 && p.direction !== 'pack' && (
           <select aria-label="Which photo" value={scope} onChange={(e) => p.onScope(e.target.value)}>
@@ -84,7 +88,7 @@ export function InstallTab(p: Props) {
           </span>
         )}
       </div>
-      {p.direction === 'pack' ? (
+      {p.direction === 'pack' && p.packing !== false ? (
         <PackView display={p.display} onPatch={p.onPatch} onPatchMany={p.onPatchMany} onPrintBins={p.onPrintBins} onShow={p.onShow} />
       ) : (
         <>

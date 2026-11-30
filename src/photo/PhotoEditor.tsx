@@ -1,4 +1,5 @@
 import { type PointerEvent as RPointerEvent, useEffect, useMemo, useRef, useState } from 'react';
+import type { KnownLength } from '../store/backend';
 import { prettyPort, toneOf } from '../diagram/layout';
 import type { Target } from '../model/actions';
 import type { Display, DisplayNode, Measure, Placement, PhotoView } from '../model/types';
@@ -36,7 +37,8 @@ import {
 } from './geometry';
 import { type LightOpts, LightOptions, lightOptsOf } from './LightOptions';
 import { lookFor } from './lightOpts';
-import { type EdgeMap, followEdge, loadEdgeMap, snapPoint } from './edges';
+import { type EdgeMap, followEdge, snapPoint } from './edges';
+import { loadEdgeMap } from '../browser/edgesLoader';
 import { type RoofSegment, roofSegments, segmentToAdd } from './roofline';
 import { type DrawShape, MEGA_TREE_STRANDS, SHAPE_HINT, SHAPE_TAPS, megaTreeStrands, shapePoints } from './shapes';
 import { installSteps } from '../export/installSteps';
@@ -125,6 +127,8 @@ interface Props {
   /** Measure: a line over something of known length (several are combined). */
   onAddMeasure: (m: Measure) => void;
   onRemoveMeasure: (index: number) => void;
+  /** Lengths measured elsewhere (roof edges from above, in the CRM), offered as known lengths. */
+  knownLengths?: KnownLength[];
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
@@ -1130,6 +1134,25 @@ export function PhotoEditor(props: Props) {
                       </button>
                     ))}
                   </span>
+                  {!!props.knownLengths?.length && (
+                    <span className="measure-refs" role="group" aria-label="Measured from above">
+                      <span className="measure-refs-title">Measured from above: draw your line along the same edge</span>
+                      {props.knownLengths.map((k) => (
+                        <button
+                          key={`${k.name}-${k.ft}`}
+                          type="button"
+                          className="chip"
+                          title={k.note}
+                          onClick={() => {
+                            setFeet(String(k.ft));
+                            setRefName(`${k.name} (from above)`);
+                          }}
+                        >
+                          {k.name} {k.ft} ft
+                        </button>
+                      ))}
+                    </span>
+                  )}
                 </form>
               ) : (
                 <span>
