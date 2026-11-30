@@ -111,6 +111,10 @@ data model, phases and the decisions that need your review.
     distance). Type what it is and its length ("Front eave", 42.3 ft) and **Add**. Then tap both
     ends of the same edge on your photo and pick its name. The lengths are kept with the plan.
     Typing Google's measurement in is fine by its terms; copying its imagery into the app is not.
+    To skip typing: copy the measurement (computer: select it; iPhone: screenshot it, open the
+    screenshot, press and hold the number, Copy) and tap **📋 Paste**; pasting "Total distance:
+    42.30 ft (12.89 m)" anywhere in the form keeps just the feet. Google Maps doesn't let other
+    apps read its measurements, so a copy is as automatic as it gets.
   * **🛰 Measure from above** (the photo's ⋯ menu, or the link in the Google Maps panel): measure the roof on a
     public aerial photo, then use those lengths as the photo's scale. Find the house by its
     address, or tap **📍 I'm at the house**. Tap along a roof edge, corner to corner (or line
