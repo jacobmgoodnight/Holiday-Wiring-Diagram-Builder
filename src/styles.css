@@ -873,3 +873,4 @@ kbd { font: 600 0.8rem ui-monospace, Menlo, monospace; padding: 1px 6px; border:
 .gmaps-add input { min-width: 0; min-height: 36px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; }
 .gmaps-add input[aria-label="What you measured"] { flex: 1 1 140px; }
 .gmaps-add input[inputmode="decimal"] { width: 70px; }
+.aerial-typed summary { cursor: pointer; color: var(--accent); font-size: 0.9rem; min-height: 32px; display: flex; align-items: center; }

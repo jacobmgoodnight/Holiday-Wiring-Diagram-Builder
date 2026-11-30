@@ -784,6 +784,10 @@ distance, type the length in, and use it as the photo's scale.
   lengths"; a measurement made from one is named "Front eave (Google Maps)".
 * **Measure from above moves to the photo's ⋯ menu** (and a link in the Google Maps panel), so
   Measure shows one simple option.
+* **One list of lengths you measured yourself** (`src/photo/LengthForm.tsx`): the Google Maps
+  panel and Measure from above ("Already measured something?") share the add form (type or 📋
+  paste, quick names) and `display.lengths`; each keeps where it came from (`via`: "Google
+  Maps", "measured") for the photo measurement's name.
 * **📋 Paste** (`src/photo/lengthText.ts`): Google Maps has no share or export for a
   measurement and a web app can't read another app's screen, so the nearest to automatic is
   copy and one tap. `feetFromText` reads Google's "Total distance: 42.30 ft (12.89 m)", feet and

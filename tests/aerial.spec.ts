@@ -194,3 +194,32 @@ test('lengths from Google Maps: pasting the measurement text anywhere in the for
   await panel.getByRole('button', { name: '📋 Paste' }).click();
   await expect(panel.getByRole('status')).toContainText('No length on the clipboard');
 });
+
+test('measure from above: add a length measured another way (a taped garage door); the photo offers it, and so does the Google Maps panel', async ({ page }) => {
+  await offline(page);
+  await sampleHouse(page);
+  await page.getByLabel('Photo options').click();
+  await page.getByRole('menuitem', { name: '🛰 Measure from above…' }).click();
+  const screen = page.getByRole('dialog', { name: 'Measure from above' });
+  await screen.getByRole('button', { name: 'Move the map myself' }).click();
+  await screen.getByText('Already measured something? Add it here').click();
+  const typed = screen.getByRole('group', { name: 'Lengths you measured yourself' });
+  await typed.getByRole('group', { name: 'Quick names' }).getByRole('button', { name: 'Garage door' }).click();
+  await typed.getByLabel('Its length in feet').fill('16');
+  await typed.getByRole('button', { name: 'Add' }).click();
+  await expect(typed.getByLabel('Lengths you added')).toContainText('Garage door 16 ft');
+  await screen.getByRole('button', { name: '← Photo' }).click();
+
+  await page.getByRole('button', { name: /Measure|Scale set/ }).first().click();
+  const img = (await page.locator('.photo-stage img').boundingBox())!;
+  await page.mouse.click(img.x + (img.width * 1040) / 1600, img.y + (img.height * 760) / 1000);
+  await page.waitForTimeout(150);
+  await page.mouse.click(img.x + (img.width * 1340) / 1600, img.y + (img.height * 760) / 1000);
+  await page.getByRole('group', { name: 'Measured lengths' }).getByRole('button', { name: 'Garage door 16 ft' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: /Scale set/ }).click();
+  await expect(page.getByLabel('Measurements')).toContainText('Garage door (measured) 16 ft');
+  // One list: the Google Maps panel shows it too.
+  await page.getByRole('button', { name: /Google Maps/ }).click();
+  await expect(page.getByRole('group', { name: 'Lengths from Google Maps' }).getByLabel('Lengths you added')).toContainText('Garage door 16 ft');
+});
