@@ -147,7 +147,8 @@ test('drawing helpers (follow and suggest edges) are off until turned on, and sm
   await expect(page.getByRole('button', { name: 'Add suggested edge 1', exact: true })).toBeVisible();
 });
 
-test('lengths from Google Maps: open it at the house, type what you measured, and use it as the photo scale', async ({ page }) => {
+test('lengths from Google Maps: open it at the house, type what you measured, and use it as the photo scale', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await sampleHouse(page);
   await page.getByRole('button', { name: /Measure|Scale set/ }).first().click();
   await page.getByRole('button', { name: /Google Maps/ }).click();
@@ -156,7 +157,10 @@ test('lengths from Google Maps: open it at the house, type what you measured, an
   await expect(link).toHaveAttribute('href', 'https://www.google.com/maps/@?api=1&map_action=map&basemap=satellite');
   await expect(link).toHaveAttribute('target', '_blank');
   await panel.getByLabel('What you measured').fill('Front eave');
-  await panel.getByLabel('Its length in feet').fill('42.3');
+  // Copied from Google Maps' Measure distance, then one tap: the length lands in the feet box.
+  await page.evaluate(() => navigator.clipboard.writeText('Total distance: 42.30 ft (12.89 m)'));
+  await panel.getByRole('button', { name: '📋 Paste' }).click();
+  await expect(panel.getByLabel('Its length in feet')).toHaveValue('42.3');
   await panel.getByRole('button', { name: 'Add' }).click();
   await expect(panel.getByLabel('Lengths you added')).toContainText('Front eave 42.3 ft');
 
@@ -173,4 +177,20 @@ test('lengths from Google Maps: open it at the house, type what you measured, an
   await page.getByRole('button', { name: /Google Maps/ }).click();
   await panel.getByRole('button', { name: 'Remove Front eave' }).click();
   await expect(panel.getByLabel('Lengths you added')).toHaveCount(0);
+});
+
+test('lengths from Google Maps: pasting the measurement text anywhere in the form keeps just the feet', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await sampleHouse(page);
+  await page.getByRole('button', { name: /Measure|Scale set/ }).first().click();
+  await page.getByRole('button', { name: /Google Maps/ }).click();
+  const panel = page.getByRole('group', { name: 'Lengths from Google Maps' });
+  await page.evaluate(() => navigator.clipboard.writeText('Total distance: 12.89 m (42.30 ft)'));
+  await panel.getByLabel('What you measured').click();
+  await page.keyboard.press('ControlOrMeta+V');
+  await expect(panel.getByLabel('What you measured')).toHaveValue('');
+  await expect(panel.getByLabel('Its length in feet')).toHaveValue('42.3');
+  await page.evaluate(() => navigator.clipboard.writeText('Front eave'));
+  await panel.getByRole('button', { name: '📋 Paste' }).click();
+  await expect(panel.getByRole('status')).toContainText('No length on the clipboard');
 });
