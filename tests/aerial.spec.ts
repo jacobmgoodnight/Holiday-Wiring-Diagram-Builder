@@ -8,10 +8,25 @@ import { newDisplay } from './helpers';
 const TILE = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#8a9a7b"/><path d="M0 0H256V256" fill="none" stroke="#e8e2cf" stroke-width="2"/></svg>`;
 const FOUND = { result: { addressMatches: [{ matchedAddress: '1 TEST RD, ANYTOWN, IN, 46000', coordinates: { x: -85.9, y: 39.8 }, addressComponents: { state: 'IN' } }] } };
 
+/** How old each set's photo of the spot is: the State's from 2022, Esri's from July 2025, no county 2024 photo. */
+const STATE = { features: [{ attributes: { Name: 'in2022_02651627_06' } }] };
+const ESRI_SERVICES = { services: [{ name: 'World_Imagery_Metadata_2026_r05', type: 'MapServer' }, { name: 'World_Imagery_Metadata_2026_r11', type: 'MapServer' }] };
+const ESRI_DATE = { results: [{ layerName: '30cm Resolution Metadata', attributes: { SRC_DATE: '20250729', SRC_RES: '0.34', NICE_DESC: 'Vantor' } }] };
+
 async function offline(page: Page) {
   const asked: string[] = [];
-  await page.route('https://di-ingov.img.arcgis.com/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: TILE }));
+  // The photos' age is judged against today: keep "today" fixed so the test reads the same next year.
+  await page.clock.setFixedTime(new Date('2026-11-30T12:00:00'));
+  await page.route('https://di-ingov.img.arcgis.com/**', (r) => {
+    const url = r.request().url();
+    if (url.includes('/query?')) return r.fulfill({ contentType: 'application/json', body: JSON.stringify(url.includes('County_Collect') ? { features: [] } : STATE) });
+    return r.fulfill({ contentType: 'image/svg+xml', body: TILE });
+  });
   await page.route('https://basemap.nationalmap.gov/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: TILE }));
+  await page.route('https://server.arcgisonline.com/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: TILE }));
+  await page.route('https://metadata.maptiles.arcgis.com/**', (r) =>
+    r.fulfill({ contentType: 'application/json', body: JSON.stringify(r.request().url().includes('/identify?') ? ESRI_DATE : ESRI_SERVICES) }),
+  );
   await page.route('https://geocoding.geo.census.gov/**', (r) => {
     asked.push(new URL(r.request().url()).searchParams.get('address') ?? '');
     return r.fulfill({ contentType: 'text/javascript', body: `/**/found(${JSON.stringify(FOUND)})` });
@@ -48,8 +63,18 @@ test('measure from above: find the house, measure an edge, and use it as the pho
   await screen.getByRole('button', { name: 'Find', exact: true }).click();
   await expect(screen.getByLabel('Measured', { exact: true })).toHaveText('No runs yet');
   expect(asked).toEqual(['1 Test Rd, Anytown, IN 46000']); // only the address goes out
-  await expect(screen.getByRole('group', { name: 'Aerial photos' }).getByRole('button', { name: 'Indiana (6-inch)' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(screen.getByText('Imagery: Indiana Geographic Information Office (CC0)')).toBeVisible();
+  // The newest photo of the spot is picked: Esri's July 2025 one, not the State's 2022 one.
+  const photos = screen.getByLabel('Aerial photos');
+  await expect(photos).toHaveValue('esri');
+  await expect(photos.locator('option')).toHaveText(['Esri · July 2025 · about 1 ft', 'Indiana · 2022 · 3 to 6 inch', 'USGS · older · rough']);
+  await expect(screen.getByText('Imagery: Esri, Vantor, Earthstar Geographics, and the GIS User Community · photo July 2025')).toBeVisible();
+  await expect(screen.getByRole('status').filter({ hasText: 'A house built since' })).toHaveCount(0);
+  // An older photo says so, and what to do instead.
+  await photos.selectOption('in');
+  await expect(screen.getByRole('status').filter({ hasText: 'This photo is from 2022. A house built since then' })).toBeVisible();
+  await photos.selectOption('esri');
+  // Esri's satellite photo opens one step out (zoom 19), where it is sharp; one step in for the test's numbers.
+  await screen.getByRole('button', { name: 'Zoom in' }).click();
 
   // Two taps 200 pixels apart at zoom 20: 200 × 0.1147 m ≈ 22.9 m ≈ 75 ft.
   await tapMap(page, -100, -40);

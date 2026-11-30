@@ -115,36 +115,155 @@ export function tileBounds(z: number, x: number, y: number): [number, number, nu
   return [x * size - ORIGIN_SHIFT, ORIGIN_SHIFT - (y + 1) * size, (x + 1) * size - ORIGIN_SHIFT, ORIGIN_SHIFT - y * size];
 }
 
-export const INDIANA_IMAGERY = 'https://di-ingov.img.arcgis.com/arcgis/rest/services/DynamicWebMercator/Indiana_Current_Imagery/ImageServer';
+const INDIANA = 'https://di-ingov.img.arcgis.com/arcgis/rest/services/DynamicWebMercator';
 export const USGS_IMAGERY = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer';
-
-export type AerialSource = 'in' | 'us';
+export const ESRI_IMAGERY = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer';
+export const ESRI_METADATA = 'https://metadata.maptiles.arcgis.com/arcgis/rest/services';
 
 /**
- * Each source's zooms (the highest it has its own pixels for), name and credit line. `block`:
- * how many tiles across one request covers. Indiana's server draws every picture on request (it
- * has no ready-made tiles), so it gets one 1024-pixel picture per 4 × 4 tiles: a few requests a
- * screen instead of dozens, which is quicker for you and kinder to the State's server.
+ * The photo sets. in: the State of Indiana's newest statewide photos (each third of the state is
+ * flown every 3 years, so a spot's photo can be up to 3 years old). in24: the 2024 photos some
+ * Indiana counties had flown between the State's (3-inch, where they exist). esri: Esri World
+ * Imagery (satellite and aerial, often the newest in growing suburbs; Plug & Glow only). us: USGS
+ * (coarse, older).
  */
-export const SOURCES: Record<AerialSource, { min: number; max: number; native: number; block: number; name: string; credit: string }> = {
-  in: { min: 10, max: 21, native: 21, block: 4, name: 'Indiana (6-inch)', credit: 'Imagery: Indiana Geographic Information Office (CC0)' },
-  us: { min: 3, max: 18, native: 16, block: 1, name: 'USGS', credit: 'Imagery: USDA, USGS The National Map' },
+export type AerialSource = 'in' | 'in24' | 'esri' | 'us';
+
+/**
+ * Each set's zooms (the highest it has its own pixels for), names and credit line. `block`: how
+ * many tiles across one request covers. Indiana's server draws every picture on request (it has
+ * no ready-made tiles), so it gets one 1024-pixel picture per 4 × 4 tiles: a few requests a screen
+ * instead of dozens, which is quicker for you and kinder to the State's server.
+ */
+export const SOURCES: Record<AerialSource, { min: number; max: number; native: number; block: number; name: string; detail: string; credit: string; service?: string }> = {
+  in: {
+    min: 10,
+    max: 21,
+    native: 21,
+    block: 4,
+    name: 'Indiana',
+    detail: '3 to 6 inch',
+    credit: 'Imagery: Indiana Geographic Information Office (CC0)',
+    service: 'Indiana_Current_Imagery',
+  },
+  in24: {
+    min: 10,
+    max: 21,
+    native: 21,
+    block: 4,
+    name: 'Indiana counties 2024',
+    detail: '3 inch',
+    credit: 'Imagery: Indiana Geographic Information Office, county collection 2024 (CC0)',
+    service: 'Indiana_County_Collect_2024_Imagery',
+  },
+  esri: { min: 3, max: 21, native: 19, block: 1, name: 'Esri', detail: 'about 1 ft', credit: 'Imagery: Esri, Vantor, Earthstar Geographics, and the GIS User Community' },
+  us: { min: 3, max: 18, native: 16, block: 1, name: 'USGS', detail: 'rough', credit: 'Imagery: USDA, USGS The National Map' },
 };
 
 /**
- * One request's picture, for tile (z, x, y) of the source's own grid: a USGS tile, or for
+ * The zoom to look at a house in a set: close, but no closer than its pictures are sharp (Esri's
+ * satellite photos are about a foot a pixel, so one step out from Indiana's 3 to 6 inch).
+ */
+export const houseZoom = (s: AerialSource) => Math.min(SOURCES[s].max, Math.max(SOURCES[s].native, 18), 20);
+
+/** The sets a host offers, in the order they are listed. */
+export const sourceList = (esri: boolean): AerialSource[] => (esri ? ['esri', 'in', 'in24', 'us'] : ['in', 'in24', 'us']);
+
+/**
+ * One request's picture, for tile (z, x, y) of the set's own grid: a USGS or Esri tile, or for
  * Indiana a 1024-pixel picture of that tile's area (z is then 2 below the zoom it is shown at).
  */
 export function tileUrl(source: AerialSource, z: number, x: number, y: number): string {
   if (source === 'us') return `${USGS_IMAGERY}/tile/${z}/${y}/${x}`;
+  if (source === 'esri') return `${ESRI_IMAGERY}/tile/${z}/${y}/${x}`;
   const bbox = tileBounds(z, x, y).join(',');
-  return `${INDIANA_IMAGERY}/exportImage?bbox=${bbox}&bboxSR=3857&imageSR=3857&size=1024,1024&format=jpg&f=image`;
+  return `${INDIANA}/${SOURCES[source].service}/ImageServer/exportImage?bbox=${bbox}&bboxSR=3857&imageSR=3857&size=1024,1024&format=jpg&f=image`;
 }
 
-/** Inside Indiana's box (a little of its neighbours too: switch to USGS there if it is blank). */
+/** Asking an Indiana set which of its photos cover a spot (their names carry the year). */
+export const indianaCatalogUrl = (source: AerialSource, p: LatLng) =>
+  `${INDIANA}/${SOURCES[source].service}/ImageServer/query?where=Category%3D1&geometry=${encodeURIComponent(
+    JSON.stringify({ x: p[1], y: p[0], spatialReference: { wkid: 4326 } }),
+  )}&geometryType=esriGeometryPoint&spatialRel=esriSpatialRelIntersects&outFields=Name&returnGeometry=false&f=json`;
+
+/** The newest year among an Indiana catalog's photo names ("in2022_02971650_06", "IN2024_…"). */
+export function indianaYear(body: unknown): number | undefined {
+  const names = ((body as { features?: { attributes?: { Name?: unknown } }[] })?.features ?? []).map((f) => f.attributes?.Name);
+  const years = names.flatMap((n) => (typeof n === 'string' ? [...n.matchAll(/(?:^|[^0-9])(20[0-9]{2})(?:[^0-9]|$)/g)].map((m) => Number(m[1])) : []));
+  return years.length ? Math.max(...years) : undefined;
+}
+
+/** The newest of Esri's date services ("World_Imagery_Metadata_2026_r11"), from its list. */
+export function esriMetadataService(body: unknown): string | undefined {
+  const names = ((body as { services?: { name?: unknown }[] })?.services ?? []).map((s) => s.name).filter((n): n is string => typeof n === 'string');
+  const ok = names
+    .map((n) => ({ n, m: /^World_Imagery_Metadata_(\d{4})_r(\d+)$/.exec(n) }))
+    .filter((x) => x.m)
+    .sort((a, b) => Number(b.m![1]) - Number(a.m![1]) || Number(b.m![2]) - Number(a.m![2]));
+  return ok[0]?.n;
+}
+
+/** Asking Esri's date service about a spot (its finest layer with a photo there answers first). */
+export const esriIdentifyUrl = (service: string, p: LatLng) => {
+  const d = 0.005;
+  return `${ESRI_METADATA}/${service}/MapServer/identify?geometry=${p[1]},${p[0]}&geometryType=esriGeometryPoint&sr=4326&layers=all&tolerance=0&mapExtent=${p[1] - d},${p[0] - d},${p[1] + d},${p[0] + d}&imageDisplay=800,800,96&returnGeometry=false&f=json`;
+};
+
+/** A photo's date at a spot: "2025-07" (or a year), and what took it. */
+export interface PhotoDate {
+  /** "2025-07-29" style, or just a year ("2022"). */
+  date: string;
+  /** Who flew it, when known ("Vantor", "IGIO"). */
+  by?: string;
+}
+
+/** Esri's answer → the date of its photo there. */
+export function esriDate(body: unknown): PhotoDate | undefined {
+  const a = (body as { results?: { attributes?: Record<string, unknown> }[] })?.results?.[0]?.attributes;
+  const raw = typeof a?.SRC_DATE === 'string' || typeof a?.SRC_DATE === 'number' ? String(a.SRC_DATE) : '';
+  const m = /^(\d{4})(\d{2})(\d{2})$/.exec(raw);
+  if (!m) return undefined;
+  const by = typeof a?.NICE_DESC === 'string' && a.NICE_DESC ? a.NICE_DESC : undefined;
+  return { date: `${m[1]}-${m[2]}-${m[3]}`, ...(by ? { by } : {}) };
+}
+
+/** "July 2025", or "2022". */
+export function dateText(d: PhotoDate | undefined): string {
+  if (!d) return '';
+  const [y, m] = d.date.split('-');
+  if (!m) return y;
+  return `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][Number(m) - 1]} ${y}`;
+}
+
+/** The newest set with a photo of the spot (by date; the finer set when they tie). */
+export function newestSource(dates: Partial<Record<AerialSource, PhotoDate>>, order: AerialSource[]): AerialSource | undefined {
+  let best: AerialSource | undefined;
+  for (const s of order) {
+    const d = dates[s];
+    if (!d) continue;
+    if (!best || d.date.slice(0, 4) > dates[best]!.date.slice(0, 4) || (d.date.slice(0, 4) === dates[best]!.date.slice(0, 4) && SOURCES[s].native > SOURCES[best].native)) best = s;
+  }
+  return best;
+}
+
+/** A photo this many years old (or older) may be missing newer houses. */
+export const OLD_YEARS = 2;
+
+/**
+ * The set to show the house on: the newest dated photo; Esri when its date couldn't be read but
+ * the State's photo is old (Esri's is usually at least as new: it reuses the State's where that
+ * is the newest).
+ */
+export function pickSource(dates: Partial<Record<AerialSource, PhotoDate>>, order: AerialSource[], year: number): AerialSource | undefined {
+  const best = newestSource(dates, order);
+  if (order.includes('esri') && !dates.esri && (!best || year - Number(dates[best]!.date.slice(0, 4)) >= OLD_YEARS)) return 'esri';
+  return best;
+}
+
+/** Inside Indiana's box (a little of its neighbours too). */
 export const inIndiana = (p: LatLng) => p[0] >= 37.77 && p[0] <= 41.77 && p[1] >= -88.1 && p[1] <= -84.78;
 
-/** The source for a spot: Indiana's photos there, USGS elsewhere. */
+/** The set to start with before the dates are in: Indiana's photos there, USGS elsewhere. */
 export const sourceFor = (p: LatLng): AerialSource => (inIndiana(p) ? 'in' : 'us');
 
 /** Where the map starts with nothing to go on: the middle of Indiana. */

@@ -74,6 +74,11 @@ export interface DisplayBackend {
      * the browser. Optional: off when absent (the CRM has its own, on its server).
      */
     aerial?: boolean;
+    /**
+     * Esri World Imagery as a choice there (often the newest photo in growing suburbs). Esri
+     * allows tracing features from it by hand; for a business, check Esri's terms first. Optional.
+     */
+    aerialEsri?: boolean;
   };
   storageAvailable(): Promise<boolean>;
   listDisplays(): Promise<DisplaySummary[]>;

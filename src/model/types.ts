@@ -239,8 +239,8 @@ export interface AerialMeasures {
   /** The map's middle ([lat, lng]) and zoom when last used, so it opens on the house. */
   center?: [number, number];
   zoom?: number;
-  /** Indiana's statewide photos (6-inch) or USGS; by where the house is, unless chosen. */
-  source?: 'in' | 'us';
+  /** The photo set chosen (Indiana's, Indiana counties' 2024, Esri's or USGS); the newest one there unless chosen. */
+  source?: 'in' | 'in24' | 'esri' | 'us';
   runs: AerialRun[];
 }
 

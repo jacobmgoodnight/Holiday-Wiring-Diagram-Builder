@@ -113,13 +113,22 @@ data model, phases and the decisions that need your review.
     area inside). Back on the photo, **Measure**, draw a line along the same edge and tap its
     name under *Measured from above*: a 40 ft eave gives a much steadier scale than a 3 ft
     door. The runs are saved with the display and kept by Copy for next year.
-    * Photos: the State of Indiana's (3 to 6 inches a pixel, CC0) for houses in Indiana,
-      USGS (about 6 ft a pixel: rough sizes only) elsewhere; switch at the top. Google's
-      imagery is not used: its terms forbid measuring on it and keeping the lengths.
+    * Photos: public photos lag new building, so the app asks each set how old its photo of
+      the house is, opens the newest, and lists them all with their dates at the top:
+      **Esri** (satellite and aerial, often the newest in growing suburbs; about 1 ft a
+      pixel), the **State of Indiana's** (3 to 6 inch, CC0; each third of the state is flown
+      every 3 years, so up to 3 years old: much of Hancock County is from 2022), **Indiana
+      counties 2024** (3 inch, where a county had one flown) and **USGS** (rough). A photo two
+      or more years old says so: a house built since won't be on it, so tape the front wall
+      along the ground and type that length in Measure instead. Google's imagery is not used:
+      its terms forbid measuring on it and keeping the lengths. Esri allows tracing features
+      by hand from its imagery; it is credited on the map.
+    * New streets are often not in the Census address list yet: tap **I'm at the house**, or
+      type an older street nearby and move the map.
     * Privacy: the address you type goes only to the US Census Bureau's public lookup (its
       answer runs in a sealed-off frame that cannot see your plans); "I'm at the house"
-      stays on your device; the aerial photo services see which area is being viewed, like
-      any map. Nothing else leaves your device.
+      stays on your device; the photo services (Esri, the State, USGS) see which area is
+      being viewed and asked about, like any map. Nothing else leaves your device.
     * Estimates: aerial photos are never perfectly straight down, so check on site before
       cutting lights to length.
 * **Christmas runs**: an **SPT-1 zip cord** or **C9 stringer** can have inline females

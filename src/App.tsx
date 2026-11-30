@@ -1971,7 +1971,7 @@ export function App() {
       {diagramPrint && <DiagramPrint display={display} onClose={() => setDiagramPrint(false)} />}
       {binLabels && <BinLabels display={display} onClose={() => setBinLabels(false)} />}
       {aerialOpen && features().aerial && (
-        <AerialMeasure aerial={display.aerial} onSave={(aerial) => act((d) => ({ display: { ...d, aerial } }))} onClose={() => setAerialOpen(false)} />
+        <AerialMeasure aerial={display.aerial} esri={!!features().aerialEsri} onSave={(aerial) => act((d) => ({ display: { ...d, aerial } }))} onClose={() => setAerialOpen(false)} />
       )}
       {gearOpen && <GearSheet plans={plans} onRenumber={renumberGear} onMatch={matchGear} onClose={() => setGearOpen(false)} />}
       {installSheet && <InstallSheet display={display} photoUrls={photoUrls} initialViewId={installSheet.viewId} onClose={() => setInstallSheet(null)} />}

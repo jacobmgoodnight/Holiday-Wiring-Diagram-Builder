@@ -6,16 +6,24 @@
  * known lengths, so drawing along the same edge gives the photo a long, steady scale.
  *
  * Adapted from the Goodnight Glow CRM's measure screen, for a browser app with no server: the
- * photos load straight from the State of Indiana or USGS, and the address lookup runs in a
- * sandboxed frame (browser/geocode.ts).
+ * photos load straight from their sources, and the address lookup runs in a sandboxed frame
+ * (browser/geocode.ts). Public photos lag new building by up to a few years, so each set says
+ * how old its photo of the house is, the newest is picked, and an old one says so.
  */
 import { useEffect, useRef, useState } from 'react';
 import type { AerialMeasures, AerialRun } from '../model/types';
 import { lookUpAddress, whereAmI } from '../browser/geocode';
+import { photoDates } from '../browser/aerialDates';
 import { AerialMap } from './AerialMap';
 import {
   type AerialSource,
+  type PhotoDate,
   SOURCES,
+  OLD_YEARS,
+  dateText,
+  houseZoom,
+  pickSource,
+  sourceList,
   START,
   bedFeet,
   feetText,
@@ -40,12 +48,17 @@ interface Props {
   onSave: (next: AerialMeasures) => void;
   /** Closing: where the map was, to open there next time. */
   onClose: (view: { center: Pt; zoom: number; source: AerialSource }) => void;
+  /** Offer Esri World Imagery too (Plug & Glow). */
+  esri?: boolean;
 }
 
-export function AerialMeasure({ aerial, onSave, onClose }: Props) {
+export function AerialMeasure({ aerial, onSave, onClose, esri = false }: Props) {
+  const order = sourceList(esri);
   const [center, setCenter] = useState<Pt>(aerial?.center ?? START.center);
   const [zoom, setZoom] = useState(aerial?.zoom ?? START.zoom);
-  const [source, setSource] = useState<AerialSource>(aerial?.source ?? (aerial?.center ? sourceFor(aerial.center) : 'in'));
+  const [source, setSource] = useState<AerialSource>(
+    aerial?.source && order.includes(aerial.source) ? aerial.source : aerial?.center ? sourceFor(aerial.center) : 'in',
+  );
   const [runs, setRuns] = useState<AerialRun[]>(aerial?.runs ?? []);
   const [draft, setDraft] = useState<Pt[]>([]);
   const [finishing, setFinishing] = useState(false);
@@ -58,13 +71,44 @@ export function AerialMeasure({ aerial, onSave, onClose }: Props) {
     setRuns(next);
     onSave({ center: at.center, zoom: at.zoom, source: at.source, runs: next });
   };
+  // How old each set's photo of the house is: asked when the house is found, or on opening.
+  const [dates, setDates] = useState<Partial<Record<AerialSource, PhotoDate>>>({});
+  const [checking, setChecking] = useState(false);
+  const checkDates = (p: Pt, pickNewest: boolean) => {
+    setChecking(true);
+    void photoDates(p, order).then((d) => {
+      setDates(d);
+      setChecking(false);
+      const best = pickSource(d, order, new Date().getFullYear());
+      if (pickNewest && best) {
+        const z = Math.min(houseZoom(best), view.current.zoom);
+        setSource(best);
+        setZoom(z);
+        onSave({ center: view.current.center, zoom: z, source: best, runs: runsRef.current });
+      }
+    });
+  };
+  const runsRef = useRef(runs);
+  runsRef.current = runs;
+  useEffect(() => {
+    if (aerial?.center) checkDates(aerial.center, !aerial.source);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const goTo = (p: Pt, src: AerialSource = sourceFor(p)) => {
-    const z = src === 'in' ? 20 : 18;
+    const z = 20;
     setCenter(p);
     setZoom(z);
     setSource(src);
     setFinding(false);
     save(runs, { center: p, zoom: z, source: src });
+    checkDates(p, true);
+  };
+  const choose = (s: AerialSource) => {
+    setSource(s);
+    const z = Math.max(SOURCES[s].min, Math.min(houseZoom(s), view.current.zoom));
+    setZoom(z);
+    save(runs, { ...view.current, zoom: z, source: s });
   };
 
   // Escape: let go of the pick, then the run in progress, then close.
@@ -83,6 +127,14 @@ export function AerialMeasure({ aerial, onSave, onClose }: Props) {
   const pick = runs.find((r) => r.id === selected);
   const draftFeet = Math.round(plannedMetres(draft) * FEET_PER_METRE);
   const spec = SOURCES[source];
+  const date = dates[source];
+  const old = !!date && new Date().getFullYear() - Number(date.date.slice(0, 4)) >= OLD_YEARS;
+  const label = (s: AerialSource) => {
+    const d = dates[s];
+    return [SOURCES[s].name, d ? dateText(d) : checking && s !== 'us' ? '…' : s === 'us' ? 'older' : '', SOURCES[s].detail].filter(Boolean).join(' · ');
+  };
+  // The sets worth listing: those with a photo here, USGS, and the one in use.
+  const listed = order.filter((s) => s === source || s === 'us' || s === 'esri' || dates[s] || (checking && s !== 'in24'));
 
   return (
     <div className="aerial" role="dialog" aria-modal="true" aria-label="Measure from above">
@@ -93,22 +145,13 @@ export function AerialMeasure({ aerial, onSave, onClose }: Props) {
         <strong>
           <span className="wide-only">Measure from above</span>
         </strong>
-        <span className="seg" role="group" aria-label="Aerial photos">
-          {(['in', 'us'] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              className={source === s ? 'on' : ''}
-              aria-pressed={source === s}
-              onClick={() => {
-                setSource(s);
-                setZoom((z) => Math.max(SOURCES[s].min, Math.min(SOURCES[s].max, z)));
-              }}
-            >
-              {SOURCES[s].name}
-            </button>
+        <select className="aerial-source" aria-label="Aerial photos" value={source} onChange={(e) => choose(e.target.value as AerialSource)}>
+          {listed.map((s) => (
+            <option key={s} value={s}>
+              {label(s)}
+            </option>
           ))}
-        </span>
+        </select>
       </header>
 
       <div className="aerial-map-wrap">
@@ -129,18 +172,24 @@ export function AerialMeasure({ aerial, onSave, onClose }: Props) {
             else setDraft((d) => [...d, p]);
           }}
           onPickRun={(id) => !draft.length && setSelected(id)}
-          onOtherSource={() => {
-            const s = source === 'in' ? 'us' : 'in';
-            setSource(s);
-            setZoom((z) => Math.max(SOURCES[s].min, Math.min(SOURCES[s].max, z)));
-          }}
+          onOtherSource={() => choose(listed.find((s) => s !== source) ?? 'us')}
         />
-        <div className="aerial-credit">{spec.credit}</div>
+        <div className="aerial-credit">
+          {spec.credit}
+          {date ? ` · photo ${dateText(date)}` : ''}
+        </div>
       </div>
+      {old && !finding && (
+        <div className="aerial-old" role="status">
+          This photo is from {dateText(date)}. A house built since then won't be on it yet
+          {listed.length > 2 ? ': try another photo at the top, or' : ':'} tape the front wall along the ground (the eaves reach about 1 ft past each
+          end) and type that length in the photo's Measure.
+        </div>
+      )}
 
       <div className="aerial-panel">
         {finding ? (
-          <FindHouse onFound={goTo} onSkip={() => setFinding(false)} />
+          <FindHouse esri={esri} onFound={goTo} onSkip={() => setFinding(false)} />
         ) : finishing ? (
           <FinishRun
             points={draft}
@@ -244,7 +293,7 @@ export function AerialMeasure({ aerial, onSave, onClose }: Props) {
   );
 }
 
-function FindHouse({ onFound, onSkip }: { onFound: (p: Pt) => void; onSkip: () => void }) {
+function FindHouse({ esri, onFound, onSkip }: { esri: boolean; onFound: (p: Pt) => void; onSkip: () => void }) {
   const [address, setAddress] = useState('');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
@@ -254,7 +303,7 @@ function FindHouse({ onFound, onSkip }: { onFound: (p: Pt) => void; onSkip: () =
     try {
       const p = await how();
       if (p) onFound(p);
-      else setNote('No match for that address. Check the spelling, add the city and ZIP, or move the map yourself.');
+      else setNote("No match. Brand-new streets are often not in the Census list yet: tap “I'm at the house”, or type an older street nearby and move the map from there.");
     } catch (e) {
       setNote(e instanceof Error ? e.message : 'Something went wrong.');
     } finally {
@@ -301,7 +350,7 @@ function FindHouse({ onFound, onSkip }: { onFound: (p: Pt) => void; onSkip: () =
       )}
       <span className="muted">
         The address goes only to the US Census Bureau's public lookup, to find the spot; “I'm at the house” stays on this device.
-        The photos come from the State of Indiana (6-inch) or USGS. Nothing else leaves this device.
+        The photos come from {esri ? 'Esri, ' : ''}the State of Indiana or USGS. Nothing else leaves this device.
       </span>
     </form>
   );
