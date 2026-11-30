@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Change } from '../model/season';
 import { words } from '../store/backend';
 import type { Snapshot } from '../store/types';
@@ -44,6 +44,44 @@ export function RestoreDialog(props: {
           ))}
         </ul>
       )}
+    </Sheet>
+  );
+}
+
+/** Naming a plan: renaming it (⋯ menu), or right after New ("Later" keeps the default). */
+export function NameDialog(props: { heading: string; current: string; fresh?: boolean; onSave: (name: string) => void; onClose: () => void }) {
+  const [name, setName] = useState(props.current);
+  const input = useRef<HTMLInputElement>(null);
+  // After the sheet has taken focus: into the name, all selected, so typing replaces it.
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      input.current?.focus();
+      input.current?.select();
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, []);
+  return (
+    <Sheet title={props.heading} onClose={props.onClose}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (name.trim()) props.onSave(name.trim());
+        }}
+      >
+        <label className="field wide">
+          <span>Name</span>
+          <input ref={input} aria-label="Plan name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <p className="small muted">For example “Front yard 2026”, “Christmas 2026” or “Halloween backyard”.</p>
+        <div className="row">
+          <button type="submit" className="primary" disabled={!name.trim()}>
+            Save
+          </button>
+          <button type="button" onClick={props.onClose}>
+            {props.fresh ? 'Later' : 'Cancel'}
+          </button>
+        </div>
+      </form>
     </Sheet>
   );
 }

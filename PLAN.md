@@ -798,3 +798,11 @@ Decisions:
 * **D68. Google's tool, our numbers.** Google's terms forbid tracing its imagery in another app,
   but measuring in Google Maps and typing the result is the person's own use of Google's app.
   So the app links out and takes the number; it never shows Google imagery.
+
+## Naming plans
+
+Plans piled up as "New display 2026". **New** now asks for a name right away (**Later** keeps
+the default), and ⋯ → **Rename this plan…** renames any plan. The name stays the heading line
+of the outline (`src/outline/title.ts`: `retitle` rewrites the first line, or adds one), applied
+through the same path as an Edit as text change, so the name, the text, the season read from the
+name and Undo all agree.
