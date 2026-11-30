@@ -26,8 +26,8 @@ import { type Change, compareDisplays, copyForNextYear, nextTitle } from './mode
 import { type History, initHistory, push, redo, undo } from './model/history';
 import type { Display, DisplayNode, NodeKind, PhotoView, Placement } from './model/types';
 import { type BuildResult, buildDisplay } from './outline';
-import { isIosBrowserTab, keepStorage, noteBackup, noteEdit, readSafety, shouldNudgeBackup, shouldShowIosTip, snoozeBackup, writeSafety } from './store/safety';
-import { newVersionAvailable } from './store/update';
+import { isIosBrowserTab, keepStorage, noteBackup, noteEdit, readSafety, shouldNudgeBackup, shouldShowIosTip, snoozeBackup, writeSafety } from './browser/safety';
+import { newVersionAvailable } from './browser/update';
 import { syncFromModel } from './outline/sync';
 import { iconFor, presetFromNode, presetText, suggest } from './presets/custom';
 import { PRESETS, type Preset, presetById } from './presets/presets';
