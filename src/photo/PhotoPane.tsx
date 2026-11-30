@@ -1,3 +1,4 @@
+import { type KnownLength, words } from '../store/backend';
 import { useRef, useState } from 'react';
 import { homeLink } from '../model/actions';
 import type { Display, Measure, Placement, PhotoView } from '../model/types';
@@ -37,6 +38,8 @@ interface Props {
   draftBase?: LightNode;
   onAddMeasure: (m: Measure) => void;
   onRemoveMeasure: (index: number) => void;
+  /** Lengths measured elsewhere, offered in Measure. */
+  knownLengths?: KnownLength[];
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
@@ -114,7 +117,7 @@ export function PhotoPane(props: Props) {
           <button type="button" className="big" disabled={props.busyPhoto} onClick={props.onAddSample}>
             Try it with a sample house
           </button>
-          <p className="muted small">Photos are shrunk and kept on this device only. They are included in JSON backups.</p>
+          <p className="muted small">{words().photosNote}</p>
         </div>
       </div>
     );
@@ -239,6 +242,7 @@ export function PhotoPane(props: Props) {
         onSkipPlacing={props.onSkipPlacing}
         onAddMeasure={props.onAddMeasure}
         onRemoveMeasure={props.onRemoveMeasure}
+        knownLengths={props.knownLengths}
         canUndo={props.canUndo}
         canRedo={props.canRedo}
         onUndo={props.onUndo}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Diagram } from './diagram/Diagram';
-import { downloadBlob, downloadPng, downloadSvg, downloadText, fileSlug } from './diagram/exportImage';
+import { downloadBlob, downloadPng, downloadSvg, downloadText, fileSlug } from './browser/exportImage';
 import { BackupError, makeBackup, parseBackup, planImport } from './export/backup';
 import { displayToCsv } from './export/csv';
 import { type LayoutDirection, clusterList, clusterOf, layoutDisplay } from './diagram/layout';
@@ -26,16 +26,21 @@ import { type Change, compareDisplays, copyForNextYear, nextTitle } from './mode
 import { type History, initHistory, push, redo, undo } from './model/history';
 import type { Display, DisplayNode, NodeKind, PhotoView, Placement } from './model/types';
 import { type BuildResult, buildDisplay } from './outline';
-import { isIosBrowserTab, keepStorage, noteBackup, noteEdit, readSafety, shouldNudgeBackup, shouldShowIosTip, snoozeBackup, writeSafety } from './store/safety';
-import { newVersionAvailable } from './store/update';
+import { isIosBrowserTab, keepStorage, noteBackup, noteEdit, readSafety, shouldNudgeBackup, shouldShowIosTip, snoozeBackup, writeSafety } from './browser/safety';
+import { newVersionAvailable } from './browser/update';
 import { syncFromModel } from './outline/sync';
 import { iconFor, presetFromNode, presetText, suggest } from './presets/custom';
 import { PRESETS, type Preset, presetById } from './presets/presets';
-import { noteUsed } from './presets/prefs';
+import { noteUsed } from './browser/prefs';
+import type { Snapshot, StoredDisplay } from './store/types';
+import { lineIdsFromStored, toStored } from './store/types';
 import { SAMPLE_OUTLINE } from './sample';
 import {
-  type Snapshot,
-  type StoredDisplay,
+  features,
+  scope,
+  newDisplayText,
+  knownLengths,
+  type KnownLength,
   addSnapshot,
   allDisplays,
   deleteCustomPreset,
@@ -43,18 +48,22 @@ import {
   listCustomPresets,
   saveCustomPreset,
   listSnapshots,
+  loadSnapshot,
   allPhotos,
   getDisplay,
   getPhoto,
   savePhoto,
   getMeta,
-  lineIdsFromStored,
   listDisplays,
+  sampleHouseUrl,
   saveDisplay,
   setMeta,
   storageAvailable,
-  toStored,
-} from './store/db';
+  words,
+} from './store/backend';
+import { LoadSheet } from './ui/LoadSheet';
+import { loadReport, warningCount } from './loads/loads';
+import { readDraft, readFolded, writeDraft, writeFolded } from './browser/drafts';
 import { type InstallDirection, InstallTab } from './ui/InstallTab';
 import { DiagramPrint } from './ui/PlanDiagrams';
 import { BinLabels } from './ui/BinLabels';
@@ -114,18 +123,6 @@ const OVERALL = '__overall__';
 const AUTO_CORDS_KEY = 'wiring-sketchpad.autoCords';
 /** Automatic restore points: at most one per display per this interval while editing. */
 const AUTO_SNAPSHOT_MS = 10 * 60 * 1000;
-/**
- * Synchronous crash-recovery copy of the newest text. IndexedDB writes can be cut off when a
- * tab is closed right after an edit; localStorage writes cannot. Cleared once IndexedDB has it.
- */
-const DRAFT_KEY = 'wiring-sketchpad.unsaved';
-
-interface Draft {
-  id: string;
-  text: string;
-  at: number;
-}
-
 interface Doc {
   id: string;
   text: string;
@@ -138,25 +135,6 @@ interface Toast {
   message: string;
   canUndo?: boolean;
   key: number;
-}
-
-function readDraft(): Draft | null {
-  try {
-    const raw = localStorage.getItem(DRAFT_KEY);
-    const d = raw ? (JSON.parse(raw) as Draft) : null;
-    return d && typeof d.id === 'string' && typeof d.text === 'string' && typeof d.at === 'number' ? d : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeDraft(d: Draft | null) {
-  try {
-    if (d) localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
-    else localStorage.removeItem(DRAFT_KEY);
-  } catch {
-    /* storage blocked: IndexedDB autosave still runs */
-  }
 }
 
 const newId = () => `d-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -212,23 +190,6 @@ function readPhase0(): string | null {
     return localStorage.getItem(PHASE0_KEY);
   } catch {
     return null;
-  }
-}
-
-const FOLD_KEY = (id: string) => `wiring-sketchpad.folded.${id}`;
-function readFolded(id: string): Set<string> {
-  try {
-    const v = JSON.parse(localStorage.getItem(FOLD_KEY(id)) ?? '[]');
-    return new Set(Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
-  } catch {
-    return new Set();
-  }
-}
-function writeFolded(id: string, folded: Set<string>) {
-  try {
-    localStorage.setItem(FOLD_KEY(id), JSON.stringify([...folded]));
-  } catch {
-    /* per-device convenience only */
   }
 }
 
@@ -311,6 +272,16 @@ export function App() {
   const [gearOpen, setGearOpen] = useState(false);
   const [viewId, setViewId] = useState<string | undefined>();
   const [intent, setIntent] = useState<PhotoIntent | undefined>();
+  // Lengths measured elsewhere (a host's roof edges from above), fetched when Measure opens.
+  const [known, setKnown] = useState<KnownLength[]>([]);
+  useEffect(() => {
+    if (intent?.type !== 'scale') return;
+    let live = true;
+    void knownLengths().then((k) => live && setKnown(k));
+    return () => {
+      live = false;
+    };
+  }, [intent?.type]);
   const [autoCords, setAutoCords] = useState(() => {
     try {
       return localStorage.getItem(AUTO_CORDS_KEY) !== '0';
@@ -335,9 +306,12 @@ export function App() {
   /** The shopping list, for the whole plan or one photo. */
   const [shopping, setShopping] = useState<{ viewId?: string } | null>(null);
   const shoppingOpen = !!shopping;
+  /** The load check: watts and amps per outlet and circuit, and what needs attention. */
+  const [loadCheck, setLoadCheck] = useState(false);
   /** Sync with other devices (a code from a #sync= link offers to join it). */
   const [syncOpen, setSyncOpen] = useState<{ link?: string } | null>(null);
-  const server = useMemo(syncServer, []);
+  // Only where the host offers it (the standalone app); a host that keeps plans itself has none.
+  const server = useMemo(() => (features().sync ? syncServer() : undefined), []);
   /** The plans have loaded (sync starts then). */
   const [booted, setBooted] = useState(false);
   /** Goes up with every edit, so a sync can tell the user edited while it ran. */
@@ -375,7 +349,7 @@ export function App() {
     setRenaming(undefined);
     setFindOpen(false);
     setTextOpen(false);
-    setFolded(readFolded(next.id));
+    setFolded(readFolded(scope(), next.id));
     // Phones start on one outlet (readable); desktops start on the whole display.
     const clusters = clusterList(next.result.display);
     setView(isPhone() && clusters.length ? clusters[0].id : OVERALL);
@@ -400,7 +374,7 @@ export function App() {
       }
       if (rec) {
         const stored = docFromStored(rec);
-        const draft = readDraft();
+        const draft = readDraft(scope());
         if (draft && draft.id === rec.id && draft.at > rec.updatedAt && draft.text !== rec.text) {
           // Recover an edit made just before the page closed.
           const recovered = {
@@ -413,9 +387,9 @@ export function App() {
           open(recovered);
           await saveDisplay(toStored(recovered.text, recovered.result.display, recovered.result.lineNodeIds));
         } else open(stored);
-        writeDraft(null);
+        writeDraft(scope(), null);
       } else {
-        const first = docFromText(newId(), readPhase0() ?? SAMPLE_OUTLINE);
+        const first = docFromText(newId(), features().sample ? (readPhase0() ?? SAMPLE_OUTLINE) : newDisplayText(new Date().getFullYear()));
         await saveDisplay(toStored(first.text, first.result.display, first.result.lineNodeIds));
         open(first);
       }
@@ -441,8 +415,8 @@ export function App() {
       await saveDisplay(toStored(d.text, d.result.display, d.result.lineNodeIds));
       if (!pending.current) {
         setSave('saved');
-        const draft = readDraft();
-        if (draft && draft.id === d.id && draft.text === d.text) writeDraft(null);
+        const draft = readDraft(scope());
+        if (draft && draft.id === d.id && draft.text === d.text) writeDraft(scope(), null);
       }
       void refreshList();
       syncSoon.current();
@@ -462,7 +436,7 @@ export function App() {
   const scheduleSave = (d: Doc) => {
     if (!persist.current) return;
     editSeq.current++;
-    writeDraft({ id: d.id, text: d.text, at: Date.now() });
+    writeDraft(scope(), { id: d.id, text: d.text, at: Date.now() });
     pending.current = d;
     setSave('saving');
     window.clearTimeout(saveTimer.current);
@@ -492,7 +466,7 @@ export function App() {
     // Never apply an edit to a different display than the one it was made in.
     setHist((h) => (h && h.present.id === next.id ? push(h, next, { coalesceKey }) : h));
     scheduleSave(next);
-    if (persist.current) {
+    if (persist.current && features().safety) {
       updateSafety((s) => noteEdit(s, now));
       // Ask the browser to keep this site's data, once a session, right after a real edit.
       if (!askedToKeep.current) {
@@ -504,7 +478,7 @@ export function App() {
 
   // Notice when a newer version has been published (production builds only).
   useEffect(() => {
-    if (!import.meta.env.PROD) return;
+    if (!import.meta.env.PROD || !features().updates) return;
     let live = true;
     const check = () => void newVersionAvailable().then((yes) => live && yes && setUpdateReady(true));
     const first = window.setTimeout(check, 3000);
@@ -728,7 +702,7 @@ export function App() {
     setFolded((prev) => {
       const next = new Set(prev);
       fn(next);
-      writeFolded(doc.id, next);
+      writeFolded(scope(), doc.id, next);
       return next;
     });
   };
@@ -810,7 +784,7 @@ export function App() {
   const newDisplay = () =>
     whileBusy(async () => {
       await flush();
-      const d = docFromText(newId(), `# New display ${new Date().getFullYear()}\nO01 Outlet\n`);
+      const d = docFromText(newId(), newDisplayText(new Date().getFullYear()));
       if (persist.current) await saveDisplay(toStored(d.text, d.result.display, d.result.lineNodeIds));
       open(d);
       await refreshList();
@@ -828,10 +802,17 @@ export function App() {
   const saveRestorePoint = async () => {
     if (!doc) return;
     await addSnapshot(snapshotOf(doc, 'manual'));
-    showToast('Restore point saved on this device');
+    showToast(`Restore point saved ${words().where}`);
   };
 
-  const restore = (snap: Snapshot) => {
+  const restore = async (listed: Snapshot) => {
+    let snap: Snapshot;
+    try {
+      snap = await loadSnapshot(listed);
+    } catch {
+      showToast('Could not load that restore point. Check the connection and try again.');
+      return;
+    }
     if (!doc) return;
     void addSnapshot(snapshotOf(doc, 'before-restore'));
     const prevIds = snap.lineNodeIds.map((x) => x ?? undefined);
@@ -960,7 +941,7 @@ export function App() {
     const backup = makeBackup(await allDisplays(), new Date(), await exportBackupPhotos());
     const day = new Date().toISOString().slice(0, 10);
     downloadText(JSON.stringify(backup, null, 1), `wiring-sketchpad-backup-${day}.json`, 'application/json');
-    updateSafety((s) => noteBackup(s, Date.now()));
+    if (features().safety) updateSafety((s) => noteBackup(s, Date.now()));
     showToast(`Backup of ${backup.displays.length} display${backup.displays.length === 1 ? '' : 's'} downloaded. Keep it somewhere safe.`);
   };
 
@@ -1018,10 +999,16 @@ export function App() {
       await flush();
       const existing = new Set((await listDisplays()).map((d) => d.id));
       const planned = planImport(existing, backup.displays, newId);
+      // A host may store a photo under its own id: point the plans at whatever id it kept.
+      const photoIds = new Map<string, string>();
       for (const p of backup.photos ?? []) {
-        if (!(await getPhoto(p.id))) await savePhoto({ id: p.id, blob: base64ToBlob(p.base64, p.type), width: p.width, height: p.height, createdAt: Date.now() });
+        if (await getPhoto(p.id)) photoIds.set(p.id, p.id);
+        else photoIds.set(p.id, await savePhoto({ id: p.id, blob: base64ToBlob(p.base64, p.type), width: p.width, height: p.height, createdAt: Date.now() }));
       }
-      for (const rec of planned) await saveDisplay(rec);
+      for (const rec of planned) {
+        const views = rec.display.views?.map((v) => ({ ...v, photoId: photoIds.get(v.photoId) ?? v.photoId }));
+        await saveDisplay(views ? { ...rec, display: { ...rec.display, views } } : rec);
+      }
       await refreshList();
       syncSoon.current();
       if (planned.length) await switchTo(planned[0].id);
@@ -1037,8 +1024,8 @@ export function App() {
     setBusyPhoto(true);
     try {
       const img = await prepareImage(source);
-      const photoId = `ph-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-      if (persist.current) await savePhoto({ id: photoId, blob: img.blob, width: img.width, height: img.height, createdAt: Date.now() });
+      let photoId = `ph-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+      if (persist.current) photoId = await savePhoto({ id: photoId, blob: img.blob, width: img.width, height: img.height, createdAt: Date.now() });
       setPhotoUrls((m) => ({ ...m, [photoId]: URL.createObjectURL(img.blob) }));
       const id = `v-${Date.now().toString(36)}`;
       act((d) => addView(d, { id, name, photoId, width: img.width, height: img.height }));
@@ -1053,7 +1040,7 @@ export function App() {
 
   const addSampleHouse = async () => {
     try {
-      const res = await fetch('./sample-house.svg');
+      const res = await fetch(sampleHouseUrl());
       await addPhoto(await res.blob(), 'Sample house');
     } catch {
       showToast('Could not load the sample house.');
@@ -1219,10 +1206,10 @@ export function App() {
 
   const removeCurrent = async () => {
     if (!doc || !persist.current) return;
-    if (!(await confirmInApp('Delete display', `Delete "${doc.result.display.title}" and its restore points from this browser? This cannot be undone. A JSON backup (⋯ menu) keeps a copy.`, 'Delete display'))) return;
+    if (!(await confirmInApp('Delete display', `Delete "${doc.result.display.title}"? ${words().deleteNote}`, 'Delete display'))) return;
     pending.current = null;
     window.clearTimeout(saveTimer.current);
-    writeDraft(null);
+    writeDraft(scope(), null);
     await deleteDisplay(doc.id);
     const rest = await listDisplays();
     if (rest.length) await switchTo(rest[0].id);
@@ -1230,6 +1217,9 @@ export function App() {
     await refreshList();
     syncSoon.current();
   };
+
+  // Load warnings for the bar badge (unknown watts and the like stay in the Load check sheet).
+  const loadWarnings = useMemo(() => (display && features().loads ? warningCount(loadReport(display)) : 0), [display]);
 
   // ---- Sync with other devices ----
   const docRef = useRef(doc);
@@ -1311,7 +1301,8 @@ export function App() {
   };
 
   if (!doc || !layout || !display || !hist) return <div className="loading">Loading…</div>;
-  document.title = `${display.title} · ${BRAND.name}`;
+  // The host names its own pages (the CRM keeps its own title).
+  if (features().brand) document.title = `${display.title} · ${BRAND.name}`;
 
   const title = display.title;
   // The item or preset being drawn on the photo, for its live preview and light options.
@@ -1432,7 +1423,7 @@ export function App() {
     <div className={`app${phone && mode === 'photo' && intent ? ' photo-focus' : ''}`}>
       <header className="bar">
         <div className="bar-title">
-          <Brand />
+          {features().brand && <Brand />}
           <select aria-label="Display" value={doc.id} onChange={(e) => void switchTo(e.target.value)} disabled={!persist.current}>
             {options.map((d) => (
               <option key={d.id} value={d.id}>
@@ -1447,14 +1438,19 @@ export function App() {
         <div className="bar-actions">
           <span className={`save save-${save}`} role="status">
             {save === 'saved'
-              ? 'Saved on this device'
+              ? words().saved
               : save === 'saving'
                 ? 'Saving…'
                 : save === 'failed'
-                  ? 'Not saved: storage error'
+                  ? words().failed
                   : 'Not saving: storage unavailable'}
           </span>
-          {sync.state && (
+          {loadWarnings > 0 && (
+            <button type="button" className="load-badge" onClick={() => setLoadCheck(true)} aria-label={`Load check: ${loadWarnings} ${loadWarnings === 1 ? 'warning' : 'warnings'}`} title="Load check">
+              ⚡ {loadWarnings}
+            </button>
+          )}
+          {features().sync && sync.state && (
             <button
               type="button"
               className={`sync-dot${sync.status.busy ? ' busy' : sync.status.error ? ' bad' : ''}`}
@@ -1495,6 +1491,11 @@ export function App() {
               <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setShopping({}); }}>
                 Shopping list…
               </button>
+              {features().loads && (
+                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setLoadCheck(true); }}>
+                  Load check…
+                </button>
+              )}
               <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); void exportExcel(); }}>
                 Download as Excel (.xlsx)
               </button>
@@ -1507,24 +1508,26 @@ export function App() {
               <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setDiagramPrint(true); }}>
                 Print the plan diagram…
               </button>
-              <button
-                type="button"
-                role="menuitem"
-                disabled={!persist.current}
-                onClick={(e) => {
-                  closeMenu(e);
-                  void flush().then(refreshList).then(() => setGearOpen(true));
-                }}
-              >
-                Your gear across plans…
-              </button>
+              {features().gear && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={!persist.current}
+                  onClick={(e) => {
+                    closeMenu(e);
+                    void flush().then(refreshList).then(() => setGearOpen(true));
+                  }}
+                >
+                  Your gear across plans…
+                </button>
+              )}
               <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); exportCsv(); }}>
                 Download items as CSV
               </button>
               <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); void exportDevices(); }}>
                 Device list for dashboard (JSON)
               </button>
-              {(server || sync.state) && (
+              {features().sync && (server || sync.state) && (
                 <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); setSyncOpen({}); }}>
                   Sync with other devices…
                 </button>
@@ -1564,12 +1567,12 @@ export function App() {
               if (f) void importExcel(f);
             }}
           />
-          <ThemeButton />
+          {features().themes && <ThemeButton />}
         </div>
       </header>
       {(() => {
         // One notice at a time: an update first, then a backup reminder, then the iPhone tip.
-        if (updateReady)
+        if (updateReady && features().updates)
           return (
             <div className="notice" role="status">
               <span>A new version of the app is ready.</span>
@@ -1582,7 +1585,7 @@ export function App() {
             </div>
           );
         const syncedLately = !!sync.state?.lastSyncAt && Date.now() - sync.state.lastSyncAt < 14 * 24 * 60 * 60 * 1000;
-        if (persist.current && !syncedLately && shouldNudgeBackup(safety, Date.now()))
+        if (features().safety && persist.current && !syncedLately && shouldNudgeBackup(safety, Date.now()))
           return (
             <div className="notice" role="status">
               <span>Your plans are only on this device. Back up so nothing is lost if the browser clears its data.</span>
@@ -1594,7 +1597,7 @@ export function App() {
               </button>
             </div>
           );
-        if (persist.current && shouldShowIosTip(safety, iosTab))
+        if (features().safety && persist.current && shouldShowIosTip(safety, iosTab))
           return (
             <div className="notice" role="status">
               <span>
@@ -1678,6 +1681,7 @@ export function App() {
             onPatch={(id, patch) => act((d) => updateNode(d, id, patch))}
             onPatchMany={(ids, patch) => patchMany(ids, patch, patch.storage ? `Put ${ids.length} item${ids.length === 1 ? '' : 's'} in ${patch.storage}` : undefined)}
             onPrintBins={() => setBinLabels(true)}
+            packing={features().bins}
           />
         </main>
       ) : (
@@ -1689,6 +1693,7 @@ export function App() {
               views={views}
               view={photoView}
               photoUrl={photoView ? photoUrls[photoView.photoId] : undefined}
+              knownLengths={known}
               onPickView={(id) => {
                 setViewId(id);
                 setIntent(undefined);
@@ -1925,6 +1930,17 @@ export function App() {
             })
           }
           onClose={() => setShopping(null)}
+        />
+      )}
+      {loadCheck && features().loads && (
+        <LoadSheet
+          display={display}
+          onPick={(id) => {
+            setLoadCheck(false);
+            if (mode === 'plan') jumpTo(id);
+            else setSelected(id);
+          }}
+          onClose={() => setLoadCheck(false)}
         />
       )}
       {syncOpen && (

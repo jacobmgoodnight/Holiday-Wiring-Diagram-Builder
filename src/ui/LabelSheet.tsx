@@ -1,3 +1,4 @@
+import { PRINT_LABEL_SHEET } from '../printStyles';
 import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 import { clusterList, clusterMembers, clusterTitle } from '../diagram/layout';
 import { toCsv } from '../export/csv';
@@ -166,7 +167,7 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
   useEffect(() => {
     if (!sheet) return;
     const el = document.createElement('style');
-    el.textContent = '@media print { @page { size: letter; margin: 0; } }';
+    el.textContent = PRINT_LABEL_SHEET;
     document.head.appendChild(el);
     return () => el.remove();
   }, [!!sheet]);

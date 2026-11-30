@@ -262,6 +262,10 @@ npm run build    # type-check + static build in dist/
 npm run test:e2e # Playwright smoke tests (desktop + phone) against the built app
 ```
 
+The editor is shared with the Goodnight Glow CRM, which uses this repository's `src/` as it is
+at a pinned commit (PLAN.md, "One editor, two apps"). Storage goes through `src/store/backend.ts`;
+features the CRM does its own way are switches (`features` in the backend).
+
 Pushing to `main` runs tests, builds, and deploys to GitHub Pages (enable Pages with
 **Source: GitHub Actions** first). The build uses a relative base path, so it works under any
 repository name.

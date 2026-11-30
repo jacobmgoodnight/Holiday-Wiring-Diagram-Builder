@@ -681,3 +681,26 @@ Decisions:
 * **D58. Suggestions take a deliberate tap.** A tap on the photo still places a point; only
   the + chip adds a whole edge, and Undo point takes it back in one step. Suggestions can be
   turned off and are off in the tests so their taps stay exact.
+
+## One editor, two apps
+
+The Goodnight Glow CRM (a private business app) had its own copy of this editor since
+2026-11-24. From now on there is one editor, here, and the CRM uses this repository's `src/` as
+it is, at a pinned commit. Nothing about this app changes for its users.
+
+* **D59. One editor, kept here.** The CRM copies `src/` at a commit and checks it never edits
+  those files; its own features (customers, prices, jobs, storage) live in its own code around
+  the editor. A change made here reaches the CRM when it moves its pin forward.
+* **D60. Storage goes through a backend.** The editor calls `store/backend.ts`; this app installs
+  `createDexieBackend()` (`browser/dexieStore.ts`, the same IndexedDB database and keys as
+  before), the CRM installs one over its server. Browser-only code (IndexedDB, downloads, local
+  preferences, unsaved-edit copies) lives in `browser/`, so the core runs anywhere.
+* **D61. Features are switches the host sets.** Sync, backup reminders, the update notice, the
+  brand, gear across plans and Pack (bins) are on here; the CRM turns off the ones it does its
+  own way. The load check (from the CRM) is off here, as Phase 3 decided; turn it on in
+  `createDexieBackend()` if you ever want it.
+* **D62. From the CRM:** lengths measured elsewhere offered when measuring a photo (none here),
+  the sheet's buttons pinned to the bottom on phones, CSP-safe print styles, and photo ids a
+  host may choose. Ratings on cords and splitters ride along on presets, shown only with the load
+  check.
+

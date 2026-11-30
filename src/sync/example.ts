@@ -1,6 +1,6 @@
 import { buildDisplay } from '../outline';
 import { SAMPLE_OUTLINE } from '../sample';
-import type { StoredDisplay } from '../store/db';
+import type { StoredDisplay } from '../store/types';
 
 /**
  * The starter example exactly as the app made it on first run (never edited). A device that

@@ -114,6 +114,10 @@ export interface DisplayNode {
   // Model-only fields (not expressible in the outline; survive text edits).
   notes?: string;
   circuit?: string;
+  /** Cords, plugs, splitters: the most current it is rated to carry (printed on it). */
+  ratedAmps?: number;
+  /** The rating is a typical value from a preset, not read off this one (shown with ~). */
+  ratedAmpsApprox?: boolean;
   location?: string;
   storage?: string;
   /** Outlets: the zip-tie colour for everything plugged into it (when colours are on). */

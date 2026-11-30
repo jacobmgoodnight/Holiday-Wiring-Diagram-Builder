@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildDisplay } from '../outline/build';
-import { type StoredDisplay, toStored } from '../store/db';
+import { type StoredDisplay, toStored } from '../store/types';
 import { type SyncBase, type SyncDoc, displayHash, mergeSync } from './merge';
 
 const rec = (id: string, text: string, at: number): StoredDisplay => {

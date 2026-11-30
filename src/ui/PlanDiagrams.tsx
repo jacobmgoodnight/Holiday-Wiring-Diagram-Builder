@@ -1,3 +1,4 @@
+import { PRINT_DIAGRAM_LANDSCAPE, PRINT_DIAGRAM_PORTRAIT } from '../printStyles';
 import { useEffect, useMemo, useState } from 'react';
 import { type LayoutDirection, clusterList, clusterMembers, layoutDisplay } from '../diagram/layout';
 import { layoutToSvg } from '../diagram/svg';
@@ -62,7 +63,7 @@ export function DiagramPrint({ display, onClose }: PrintProps) {
   // Wide diagrams print best sideways; the browser follows this for the print dialog.
   useEffect(() => {
     const style = document.createElement('style');
-    style.textContent = `@media print { @page { size: ${opts.landscape ? 'landscape' : 'portrait'}; margin: 10mm; } }`;
+    style.textContent = opts.landscape ? PRINT_DIAGRAM_LANDSCAPE : PRINT_DIAGRAM_PORTRAIT;
     document.head.appendChild(style);
     return () => style.remove();
   }, [opts.landscape]);

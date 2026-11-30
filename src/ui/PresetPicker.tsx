@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { PRESETS, type Preset, presetById, searchPresets } from '../presets/presets';
-import { getFavorites, getRecent, toggleFavorite } from '../presets/prefs';
+import { getFavorites, getRecent, toggleFavorite } from '../browser/prefs';
 
 interface Props {
   /** e.g. "Plug into S01 · socket 4" */

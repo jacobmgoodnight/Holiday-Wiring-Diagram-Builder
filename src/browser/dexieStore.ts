@@ -5,47 +5,14 @@
 import Dexie, { type Table } from 'dexie';
 import { snapshotsToPrune } from '../model/season';
 import type { Display } from '../model/types';
+import type { Snapshot, StoredDisplay, StoredPhoto } from '../store/types';
+import type { DisplayBackend } from '../store/backend';
+import { SAMPLE_OUTLINE } from '../sample';
 import type { Preset } from '../presets/presets';
 
-export interface StoredDisplay {
-  id: string;
-  title: string;
-  season: Display['season'];
-  year?: number;
-  /** Outline text as last edited. */
-  text: string;
-  /** Model as last built (holds fields the outline cannot express). */
-  display: Display;
-  /** Line → node id map for `text`, so IDs stay stable across reloads. */
-  lineNodeIds: (string | null)[];
-  updatedAt: number;
-  schema: 1;
-}
+export type { Meta, Snapshot, StoredDisplay, StoredPhoto };
 
-/** A restore point: a complete local copy of one display at a moment. */
-export interface Snapshot {
-  id?: number;
-  displayId: string;
-  at: number;
-  /** 'sync': the other side of an edit made on two devices at once (kept, not pruned). */
-  reason: 'auto' | 'manual' | 'before-restore' | 'sync';
-  title: string;
-  itemCount: number;
-  text: string;
-  display: Display;
-  lineNodeIds: (string | null)[];
-}
-
-/** A photo for the overlay, already shrunk. Stored once and shared by copies of a display. */
-export interface StoredPhoto {
-  id: string;
-  blob: Blob;
-  width: number;
-  height: number;
-  createdAt: number;
-}
-
-export interface Meta {
+interface Meta {
   key: string;
   value: unknown;
 }
@@ -72,24 +39,6 @@ let db: SketchpadDb | null = null;
 function getDb(): SketchpadDb {
   db ??= new SketchpadDb();
   return db;
-}
-
-export function toStored(text: string, display: Display, lineNodeIds: (string | undefined)[], now = Date.now()): StoredDisplay {
-  return {
-    id: display.id,
-    title: display.title,
-    season: display.season,
-    year: display.year,
-    text,
-    display,
-    lineNodeIds: lineNodeIds.map((x) => x ?? null),
-    updatedAt: now,
-    schema: 1,
-  };
-}
-
-export function lineIdsFromStored(rec: StoredDisplay): (string | undefined)[] {
-  return rec.lineNodeIds.map((x) => x ?? undefined);
 }
 
 export async function listDisplays(): Promise<Pick<StoredDisplay, 'id' | 'title' | 'season' | 'year' | 'updatedAt'>[]> {
@@ -153,8 +102,9 @@ export async function allDisplays(): Promise<StoredDisplay[]> {
   return getDb().displays.orderBy('updatedAt').reverse().toArray();
 }
 
-export async function savePhoto(p: StoredPhoto): Promise<void> {
+export async function savePhoto(p: StoredPhoto): Promise<string> {
   await getDb().photos.put(p);
+  return p.id;
 }
 
 export function getPhoto(id: string): Promise<StoredPhoto | undefined> {
@@ -195,3 +145,42 @@ export async function storageAvailable(): Promise<boolean> {
     return false;
   }
 }
+
+/** The standalone app's backend: everything in this browser (IndexedDB). */
+export function createDexieBackend(): DisplayBackend {
+  return {
+    words: {
+      saved: 'Saved on this device',
+      failed: 'Not saved: storage error',
+      deleteNote: 'Its restore points are deleted too, and this cannot be undone here. A JSON backup (⋯ menu) keeps a copy.',
+      where: 'on this device',
+      restoreNote:
+        'Complete copies of this display, kept on this device only. Saved automatically every 10 minutes while you edit (the newest 20 are kept) and whenever you ask. Restoring can be undone.',
+      photosNote: 'Photos are shrunk and kept on this device only. They are included in JSON backups.',
+      presetsNote: 'as a preset on this device.',
+    },
+    scope: '',
+    sampleHouseUrl: './sample-house.svg',
+    features: { themes: true, sample: true, sync: true, safety: true, updates: true, brand: true, gear: true, bins: true, loads: false },
+    storageAvailable,
+    listDisplays,
+    allDisplays,
+    getDisplay,
+    saveDisplay,
+    deleteDisplay,
+    addSnapshot,
+    listSnapshots,
+    getPhoto,
+    savePhoto,
+    allPhotos,
+    listCustomPresets,
+    saveCustomPreset,
+    deleteCustomPreset,
+    getMeta,
+    setMeta,
+    newDisplayText: (year: number) => `# New display ${year}\nO01 Outlet\n`,
+  };
+}
+
+/** The first display a new standalone store starts with. */
+export const STANDALONE_FIRST_TEXT = SAMPLE_OUTLINE;

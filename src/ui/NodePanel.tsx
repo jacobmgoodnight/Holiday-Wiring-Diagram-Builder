@@ -1,3 +1,4 @@
+import { features, words } from '../store/backend';
 import { useState } from 'react';
 import { iconFor } from '../presets/custom';
 import type { NodePatch } from '../model/actions';
@@ -283,6 +284,18 @@ export function NodePanel({ node, below, plugged, onPatch, onKind, onUnplug, onD
           />
           <Field label="Notes (not in the outline)" wide multiline value={node.notes ?? ''} onCommit={(v) => onPatch({ notes: v.trim() || undefined })} />
           <Field label="Watts (optional)" type="number" value={str(node.watts)} onCommit={num('watts')} />
+          {features().loads && node.kind !== 'outlet' && node.kind !== 'load' && (
+            <Field
+              label={node.ratedAmpsApprox ? 'Rated amps (~ typical: check its label)' : 'Rated amps (from its label)'}
+              type="number"
+              value={str(node.ratedAmps)}
+              onCommit={(v) => {
+                const n = numOrUndef(v);
+                // Typed in: read off this one, no longer the preset's typical value.
+                if (n !== null) onPatch({ ratedAmps: n !== undefined && n > 0 ? n : undefined, ratedAmpsApprox: undefined });
+              }}
+            />
+          )}
           {node.kind !== 'outlet' && (
             <Field label="Label text (instead of length or place)" wide value={node.labelText ?? ''} placeholder="Porch to bushes, Bin 3…" onCommit={(v) => onPatch({ labelText: v.trim() || undefined })} />
           )}
@@ -313,7 +326,7 @@ export function NodePanel({ node, below, plugged, onPatch, onKind, onUnplug, onD
           </label>
           <p className="muted small">
             Saves the kind, name{node.lengthFt !== undefined ? ', length' : ''}
-            {node.outputs !== undefined ? ', socket count' : ''} and colour as a preset on this device. Not its
+            {node.outputs !== undefined ? ', socket count' : ''} and colour {words().presetsNote} Not its
             connections or status.
           </p>
           <button type="submit" className="primary">

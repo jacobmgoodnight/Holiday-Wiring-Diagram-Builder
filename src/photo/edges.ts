@@ -1,5 +1,5 @@
 /**
- * Follow edges in the photo (pure, apart from loadEdgeMap): tap two roof corners and the run
+ * Follow edges in the photo (pure; loading a photo's pixels lives in browser/edgesLoader.ts): tap two roof corners and the run
  * follows the roof edge between them. The photo is shrunk, lightly blurred and run through a
  * Sobel filter on each colour (so blue sky over a grey roof of the same brightness still
  * counts); the path between two taps is the cheapest way along strong edges ("live wire"),
@@ -347,32 +347,4 @@ function extend(map: EdgeMap, back: Pt, end: Pt, aim: Pt, maxSteps: number): Pt 
     best = t;
   }
   return best ? [(ex + ux * best) * s, (ey + uy * best) * s] : end;
-}
-
-const cache = new Map<string, Promise<EdgeMap>>();
-
-/** The edge map of a photo, worked out once per photo (about 640 px across). */
-export function loadEdgeMap(photoUrl: string, width: number, height: number): Promise<EdgeMap> {
-  const hit = cache.get(photoUrl);
-  if (hit) return hit;
-  const job = new Promise<EdgeMap>((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      const k = Math.min(1, 640 / Math.max(width, height));
-      const w = Math.max(8, Math.round(width * k));
-      const h = Math.max(8, Math.round(height * k));
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      if (!ctx) return reject(new Error('No canvas'));
-      ctx.drawImage(img, 0, 0, w, h);
-      resolve(edgeMapFromPixels(ctx.getImageData(0, 0, w, h).data, w, h, width / w));
-    };
-    img.onerror = () => reject(new Error('Could not read the photo'));
-    img.src = photoUrl;
-  });
-  cache.set(photoUrl, job);
-  job.catch(() => cache.delete(photoUrl));
-  return job;
 }

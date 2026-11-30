@@ -7,7 +7,7 @@
  *   nothing is lost;
  * - deleted on one side: followed, unless the other side changed it since (then it stays).
  */
-import type { StoredDisplay } from '../store/db';
+import type { StoredDisplay } from '../store/types';
 
 export interface SyncDisplay {
   rec: StoredDisplay;

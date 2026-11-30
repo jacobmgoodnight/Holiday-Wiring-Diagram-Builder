@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { downloadBlob, fileSlug } from '../diagram/exportImage';
+import { downloadBlob, fileSlug } from '../browser/exportImage';
 import type { Display, DisplayNode, Placement, PhotoView } from '../model/types';
 import { Sheet } from '../ui/Sheet';
 import { bulbColors, cablePath, toPx, wiringLines } from './geometry';

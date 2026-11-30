@@ -3,7 +3,7 @@
  * whose ID already exists here comes in as a separate copy.
  */
 import type { Display } from '../model/types';
-import type { StoredDisplay } from '../store/db';
+import type { StoredDisplay } from '../store/types';
 
 export const BACKUP_FORMAT = 'wiring-sketchpad-backup';
 /** v2 adds photos for the overlay. v1 files still import. */
