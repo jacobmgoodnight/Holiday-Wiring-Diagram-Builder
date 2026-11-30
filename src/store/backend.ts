@@ -16,6 +16,8 @@ export interface KnownLength {
   ft: number;
   /** "from above", "sloped, 6/12". */
   note?: string;
+  /** Where it was measured, for the measurement's name: "from above" (the default), "Google Maps". */
+  via?: string;
 }
 
 export interface DisplayBackend {
@@ -79,6 +81,11 @@ export interface DisplayBackend {
      * allows tracing features from it by hand; for a business, check Esri's terms first. Optional.
      */
     aerialEsri?: boolean;
+    /**
+     * In Measure: open Google Maps (satellite) at the house, measure an edge with its own Measure
+     * distance, and type the length in. Optional.
+     */
+    mapsLengths?: boolean;
   };
   storageAvailable(): Promise<boolean>;
   listDisplays(): Promise<DisplaySummary[]>;

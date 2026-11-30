@@ -57,7 +57,8 @@ test('measure from above: find the house, measure an edge, and use it as the pho
   const asked = await offline(page);
   await sampleHouse(page);
   await page.getByRole('button', { name: /Measure|Scale set/ }).first().click();
-  await page.getByRole('button', { name: '🛰 Measure from above' }).click();
+  await page.getByRole('button', { name: /Google Maps/ }).click();
+  await page.getByRole('button', { name: '🛰 Or measure on aerial photos in the app' }).click();
   const screen = page.getByRole('dialog', { name: 'Measure from above' });
   await screen.getByLabel('Street address').fill('1 Test Rd, Anytown, IN 46000');
   await screen.getByRole('button', { name: 'Find', exact: true }).click();
@@ -101,16 +102,18 @@ test('measure from above: find the house, measure an edge, and use it as the pho
   await page.mouse.click(img.x + img.width * 0.17, img.y + img.height * 0.43);
   await page.waitForTimeout(150);
   await page.mouse.click(img.x + img.width * 0.65, img.y + img.height * 0.43);
-  const fromAbove = page.getByRole('group', { name: 'Measured from above' });
+  const fromAbove = page.getByRole('group', { name: 'Measured lengths' });
   await expect(fromAbove).toContainText('Front roofline 75 ft');
   await expect(fromAbove).toContainText('Garage 50 ft');
   await fromAbove.getByRole('button', { name: 'Front roofline 75 ft' }).click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('button', { name: /Scale set/ }).click();
   await expect(page.getByLabel('Measurements')).toContainText('Front roofline (from above) 75 ft');
+  await page.locator('.photo-banner').getByRole('button', { name: 'Cancel' }).click();
 
   // It opens where it was, with its runs; a run can be deleted.
-  await page.getByRole('button', { name: '🛰 Measure from above' }).click();
+  await page.getByLabel('Photo options').click();
+  await page.getByRole('menuitem', { name: '🛰 Measure from above…' }).click();
   await expect(screen.getByLabel('Street address')).toHaveCount(0);
   await screen.getByRole('list', { name: 'Runs measured from above' }).getByRole('button', { name: /Garage/ }).click();
   await screen.getByRole('button', { name: 'Delete run' }).click();
@@ -142,4 +145,32 @@ test('drawing helpers (follow and suggest edges) are off until turned on, and sm
   await expect(page.locator('.suggest-add')).toHaveCount(0);
   await helpers.getByRole('button', { name: 'Suggest edges' }).click();
   await expect(page.getByRole('button', { name: 'Add suggested edge 1', exact: true })).toBeVisible();
+});
+
+test('lengths from Google Maps: open it at the house, type what you measured, and use it as the photo scale', async ({ page }) => {
+  await sampleHouse(page);
+  await page.getByRole('button', { name: /Measure|Scale set/ }).first().click();
+  await page.getByRole('button', { name: /Google Maps/ }).click();
+  const panel = page.getByRole('group', { name: 'Lengths from Google Maps' });
+  const link = panel.getByRole('link', { name: 'Open Google Maps ↗' });
+  await expect(link).toHaveAttribute('href', 'https://www.google.com/maps/@?api=1&map_action=map&basemap=satellite');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await panel.getByLabel('What you measured').fill('Front eave');
+  await panel.getByLabel('Its length in feet').fill('42.3');
+  await panel.getByRole('button', { name: 'Add' }).click();
+  await expect(panel.getByLabel('Lengths you added')).toContainText('Front eave 42.3 ft');
+
+  // Draw along the same edge on the photo and pick it.
+  const img = (await page.locator('.photo-stage img').boundingBox())!;
+  await page.mouse.click(img.x + img.width * 0.17, img.y + img.height * 0.43);
+  await page.waitForTimeout(150);
+  await page.mouse.click(img.x + img.width * 0.65, img.y + img.height * 0.43);
+  await page.getByRole('group', { name: 'Measured lengths' }).getByRole('button', { name: 'Front eave 42.3 ft' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: /Scale set/ }).click();
+  await expect(page.getByLabel('Measurements')).toContainText('Front eave (Google Maps) 42.3 ft');
+  // It is kept with the plan, and can be removed.
+  await page.getByRole('button', { name: /Google Maps/ }).click();
+  await panel.getByRole('button', { name: 'Remove Front eave' }).click();
+  await expect(panel.getByLabel('Lengths you added')).toHaveCount(0);
 });

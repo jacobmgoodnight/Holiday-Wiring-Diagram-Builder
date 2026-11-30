@@ -865,3 +865,11 @@ kbd { font: 600 0.8rem ui-monospace, Menlo, monospace; padding: 1px 6px; border:
 .aerial .muted { font-size: 0.85rem; }
 .aerial-source { min-width: 0; max-width: 62vw; font-size: 0.88rem; }
 .aerial-old { padding: 6px 12px; font-size: 0.85rem; background: #fef3c7; color: #78350f; border-top: 1px solid #fcd34d; }
+.gmaps { flex-basis: 100%; min-width: 0; max-width: 100%; display: flex; flex-direction: column; gap: 6px; padding: 6px 0 2px; }
+.gmaps > * { min-width: 0; }
+.gmaps .snap-note { white-space: normal; }
+.gmaps > button.link { align-self: flex-start; text-align: left; white-space: normal; }
+.gmaps-add { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.gmaps-add input { min-width: 0; min-height: 36px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; }
+.gmaps-add input[aria-label="What you measured"] { flex: 1 1 140px; }
+.gmaps-add input[inputmode="decimal"] { width: 70px; }

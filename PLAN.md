@@ -770,3 +770,23 @@ Decisions:
 * **D67. Show the photo's age rather than guess.** No public source can show a house built after
   its last flight; saying "This photo is from 2022" turns a puzzling empty lot into a clear next
   step.
+
+## Lengths from Google Maps
+
+The simple path, suggested by the owner: measure the roof in Google Maps with its own Measure
+distance, type the length in, and use it as the photo's scale.
+
+* **🗺 Google Maps in Measure** (`src/photo/GoogleLengths.tsx`, host switch
+  `features.mapsLengths`, on here): a link to Google Maps in satellite view (Maps URLs, no key;
+  centred on the house when Measure from above has found it), short how-to, and a name + feet
+  form. The lengths are kept on the display (`display.lengths`, model-only, carried through
+  edits and Copy for next year) and offered with the lengths from above under "Your measured
+  lengths"; a measurement made from one is named "Front eave (Google Maps)".
+* **Measure from above moves to the photo's ⋯ menu** (and a link in the Google Maps panel), so
+  Measure shows one simple option.
+
+Decisions:
+
+* **D68. Google's tool, our numbers.** Google's terms forbid tracing its imagery in another app,
+  but measuring in Google Maps and typing the result is the person's own use of Google's app.
+  So the app links out and takes the number; it never shows Google imagery.

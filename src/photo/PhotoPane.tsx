@@ -8,7 +8,7 @@ import { Sheet } from '../ui/Sheet';
 import type { Target } from '../model/actions';
 import { type Pt, drawnAsLights, drawnAsRun, drawsAsArea, unplaced, hasScale } from './geometry';
 import type { LightOpts } from './LightOptions';
-import { type LightNode, PhotoEditor, type PhotoIntent } from './PhotoEditor';
+import { type LightNode, PhotoEditor, type PhotoEditorProps, type PhotoIntent } from './PhotoEditor';
 import { PictureSheet } from './Picture';
 
 /** Light styles offered by "Draw lights" (built-in presets): along the house, and on bushes. */
@@ -42,6 +42,8 @@ interface Props {
   knownLengths?: KnownLength[];
   /** Open Measure from above (when the host offers it). */
   onMeasureFromAbove?: () => void;
+  /** Lengths measured in Google Maps (when the host offers it). */
+  maps?: PhotoEditorProps['maps'];
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
@@ -258,6 +260,7 @@ export function PhotoPane(props: Props) {
         onRemoveMeasure={props.onRemoveMeasure}
         knownLengths={props.knownLengths}
         onMeasureFromAbove={props.onMeasureFromAbove}
+        maps={props.maps}
         canUndo={props.canUndo}
         canRedo={props.canRedo}
         onUndo={props.onUndo}

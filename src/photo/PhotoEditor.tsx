@@ -2,7 +2,8 @@ import { type PointerEvent as RPointerEvent, useEffect, useMemo, useRef, useStat
 import type { KnownLength } from '../store/backend';
 import { prettyPort, toneOf } from '../diagram/layout';
 import type { Target } from '../model/actions';
-import type { Display, DisplayNode, Measure, Placement, PhotoView } from '../model/types';
+import type { Display, DisplayNode, Measure, MeasuredLength, Placement, PhotoView } from '../model/types';
+import { GoogleLengths } from './GoogleLengths';
 import { measureSpread } from './actions';
 import { spliceable } from '../model/graph';
 import { iconFor } from '../presets/custom';
@@ -109,7 +110,7 @@ export const YARD_REFS: { name: string; ft: number; size: string }[] = [
 /** What a light item looks like: a plan item, or a preset about to become one. */
 export type LightNode = Pick<DisplayNode, 'id' | 'kind' | 'label' | 'category' | 'color' | 'bulbColors' | 'spacingIn' | 'smooth' | 'wireColor'>;
 
-interface Props {
+export interface PhotoEditorProps {
   display: Display;
   view: PhotoView;
   photoUrl?: string;
@@ -131,6 +132,8 @@ interface Props {
   knownLengths?: KnownLength[];
   /** Open Measure from above (when the host offers it). */
   onMeasureFromAbove?: () => void;
+  /** Lengths measured in Google Maps (when the host offers it): the list, its link, add and remove. */
+  maps?: { lengths: MeasuredLength[]; url: string; onAdd: (l: MeasuredLength) => void; onRemove: (index: number) => void };
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
@@ -173,7 +176,7 @@ const SHAPES: [DrawShape, string][] = [
 /** Bulb sizes follow the zoom in steps, so pinching does not redraw every frame. */
 const quantize = (k: number) => Math.pow(1.2, Math.round(Math.log(k) / Math.log(1.2)));
 
-export function PhotoEditor(props: Props) {
+export function PhotoEditor(props: PhotoEditorProps) {
   const { display, view, photoUrl, selectedId, intent, night, wiring, draftBase } = props;
   const box = useRef<HTMLDivElement>(null);
   const [xf, setXf] = useState<Xf>({ x: 0, y: 0, k: 0.3 });
@@ -208,6 +211,8 @@ export function PhotoEditor(props: Props) {
   const [tapPreview, setTapPreview] = useState<{ runId: string; index: number; along: number } | null>(null);
   // Light options while drawing: open on wide screens, a tap away on phones.
   const [showStyle, setShowStyle] = useState(() => typeof window === 'undefined' || window.innerWidth >= 720);
+  /** Measure: the Google Maps lengths panel. */
+  const [gmaps, setGmaps] = useState(false);
 
   // ---- Fit the photo into the box.
   const fit = () => {
@@ -230,6 +235,7 @@ export function PhotoEditor(props: Props) {
     setShapeMode('free');
     setShapeTaps([]);
     setRefName(undefined);
+    setGmaps(false);
     // New lights start with the look last chosen for that kind, so the house stays matching.
     setOpts(
       intent?.type === 'draw' && draftBase
@@ -1138,8 +1144,8 @@ export function PhotoEditor(props: Props) {
                     ))}
                   </span>
                   {!!props.knownLengths?.length && (
-                    <span className="measure-refs" role="group" aria-label="Measured from above">
-                      <span className="measure-refs-title">Measured from above: draw your line along the same edge</span>
+                    <span className="measure-refs" role="group" aria-label="Measured lengths">
+                      <span className="measure-refs-title">Your measured lengths: draw your line along the same edge</span>
                       {props.knownLengths.map((k) => (
                         <button
                           key={`${k.name}-${k.ft}`}
@@ -1148,7 +1154,7 @@ export function PhotoEditor(props: Props) {
                           title={k.note}
                           onClick={() => {
                             setFeet(String(k.ft));
-                            setRefName(`${k.name} (from above)`);
+                            setRefName(`${k.name} (${k.via ?? 'from above'})`);
                           }}
                         >
                           {k.name} {k.ft} ft
@@ -1158,6 +1164,7 @@ export function PhotoEditor(props: Props) {
                   )}
                 </form>
               ) : (
+                <>
                 <span>
                   {view.measures?.length
                     ? 'Add another to check the scale: tap both ends of something else you know.'
@@ -1170,15 +1177,40 @@ export function PhotoEditor(props: Props) {
                     distances (a sidewalk square near you, the front walk by the door) and pick “In the yard”: things nearer
                     the camera look bigger, and the yard scale follows that.
                   </details>
-                  {props.onMeasureFromAbove && (
+                  {props.maps ? (
                     <>
                       {' '}
-                      <button type="button" className="from-above" onClick={props.onMeasureFromAbove} title="Measure long roof edges on an aerial photo, for a steadier scale">
-                        🛰 Measure from above
+                      <button
+                        type="button"
+                        className="from-above"
+                        aria-expanded={gmaps}
+                        onClick={() => setGmaps((v) => !v)}
+                        title="Measure a long roof edge in Google Maps and type it in, for a steadier scale"
+                      >
+                        🗺 Google Maps {gmaps ? '▴' : '▾'}
                       </button>
                     </>
+                  ) : (
+                    props.onMeasureFromAbove && (
+                      <>
+                        {' '}
+                        <button type="button" className="from-above" onClick={props.onMeasureFromAbove} title="Measure long roof edges on an aerial photo, for a steadier scale">
+                          🛰 Measure from above
+                        </button>
+                      </>
+                    )
                   )}
                 </span>
+                {props.maps && gmaps && (
+                  <GoogleLengths
+                    lengths={props.maps.lengths}
+                    mapsUrl={props.maps.url}
+                    onAdd={props.maps.onAdd}
+                    onRemove={props.maps.onRemove}
+                    onMeasureFromAbove={props.onMeasureFromAbove}
+                  />
+                )}
+                </>
               )}
             </>
           )}
