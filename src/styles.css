@@ -863,3 +863,5 @@ kbd { font: 600 0.8rem ui-monospace, Menlo, monospace; padding: 1px 6px; border:
 .aerial-error { color: var(--err); }
 .aerial-note { font-size: 0.75rem; margin: 8px 0 0; }
 .aerial .muted { font-size: 0.85rem; }
+.aerial-source { min-width: 0; max-width: 62vw; font-size: 0.88rem; }
+.aerial-old { padding: 6px 12px; font-size: 0.85rem; background: #fef3c7; color: #78350f; border-top: 1px solid #fcd34d; }

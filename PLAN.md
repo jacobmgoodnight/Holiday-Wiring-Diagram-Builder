@@ -740,3 +740,33 @@ Decisions:
   location and sends nothing.
 * **D65. A feature that reaches out says so.** "Nothing leaves your device" now names the two
   exceptions you start yourself: sync and Measure from above.
+
+## Photos new enough for new neighborhoods
+
+Measure from above showed bare lots in newer neighborhoods. The State flies each third of
+Indiana every 3 years, and its "Current" set is each area's latest flight (2022 to 2025);
+much of Hancock County is from 2022. USGS (NAIP 2022 here, cached to zoom 16) is older still.
+
+* **Every set that covers the house, with its date** (`browser/aerialDates.ts`): the State's
+  catalogs answer which photos cover a spot, and their names carry the year
+  (`in2022_02971650_06`, `IN2024_…`); Esri's date service (`World_Imagery_Metadata_<year>_r<n>`,
+  newest found from its list) gives the date and source ("Vantor, July 2025"). The picker lists
+  each set with its date; the newest is opened (`pickSource`: newest year, the sharper set on a
+  tie; Esri when its date can't be read but the State's photo is two or more years old). Esri's
+  date service is sometimes slow or errs, so it is asked twice and never gates the choice.
+* **Indiana counties 2024** (`Indiana_County_Collect_2024_Imagery`, 3-inch) where a county had
+  a flight between the State's.
+* **Esri World Imagery** in Plug & Glow (`features.aerialEsri`): in Hancock County it is Vantor
+  satellite from July to October 2025, about 1 ft a pixel, opened at zoom 19 where it is sharp
+  (`houseZoom`).
+* An old photo says so, with the fallback: tape the front wall and type the length in Measure.
+
+Decisions:
+
+* **D66. Esri in this app only, by the owner's choice.** Esri grants the right to trace features
+  from World Imagery by hand; the tiles come from the keyless `server.arcgisonline.com` service
+  (Esri calls it mature and points apps to its keyed service: move to a key if it is retired).
+  The Goodnight Glow CRM keeps public imagery only (a business may need an Esri account).
+* **D67. Show the photo's age rather than guess.** No public source can show a house built after
+  its last flight; saying "This photo is from 2022" turns a puzzling empty lot into a clear next
+  step.
