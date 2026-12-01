@@ -38,6 +38,13 @@ data model, phases and the decisions that need your review.
   and redo on the photo. Add a photo of your house (or the sample house), draw light runs
   along the roofline, drop items where they go, and press 🌙 Night to preview. Measure a
   known length once and every run shows its feet and bulb count.
+  * **🌙 Night** is a preview of the finished display: a blue-hour sky over a darkened photo,
+    each strand's light spilling onto the eaves and walls below it, bushes and nets glowing,
+    pools of light under path stakes, inflatables and lit props glowing; no tags, cables or
+    connectors. 📸 Save picture uses the same look.
+  * **On a phone** the photo stays tidy: strand tags show just the ID (tap a strand for its
+    feet and bulbs, or zoom in), a cord too short says "C06 ⚠", and the plug key folds to a
+    small "?" after a few seconds.
   * **+ Plug in** on a selected item puts the new item on the photo with its cord drawn
     from that item. Something added with **+ Add item** asks what it plugs into right away.
     Cables take the colour of the cord in between (and name it, "C01"); they attach at the

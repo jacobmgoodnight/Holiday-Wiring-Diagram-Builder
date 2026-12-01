@@ -372,7 +372,13 @@ button.danger { color: var(--err); }
 .photo-box.armed { cursor: crosshair; }
 .photo-stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .photo-stage img { display: block; pointer-events: none; transition: filter 0.25s; }
-.photo.night .photo-stage img { filter: brightness(0.3) saturate(0.7) contrast(1.1); }
+/* Night: a blue-hour grade (the sky deep blue, the ground near black) rather than plain dimming;
+   the lights' glows add light on top (screen blending). */
+.photo.night .photo-stage img { filter: saturate(0.6) contrast(1.08); }
+.night-sky { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgb(0 0 0 / 0) 50%, rgb(0 0 0 / 0.35) 100%),
+    linear-gradient(180deg, rgb(52 66 120) 0%, rgb(44 52 88) 45%, rgb(34 36 50) 100%); }
 .photo-svg { position: absolute; left: 0; top: 0; overflow: visible; }
 .photo-missing { width: 100%; height: 100%; display: grid; place-items: center; color: #cbd5e1; font-size: 40px; }
 .marker { cursor: pointer; }
@@ -892,3 +898,6 @@ kbd { font: 600 0.8rem ui-monospace, Menlo, monospace; padding: 1px 6px; border:
   .plug-legend, .photo-box:not(:has(.bulb-note)) .plug-legend { top: 52px; flex-wrap: nowrap; gap: 8px; font-size: 0.74rem; }
   .plug-legend .wide-only { display: none; }
 }
+.plug-legend-chip { position: absolute; left: 8px; top: 40px; z-index: 2; width: 30px; height: 30px; min-height: 30px; padding: 0; border-radius: 50%; background: rgb(255 255 255 / 0.92); color: #0f172a; font-weight: 700; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); }
+.photo-box:not(:has(.bulb-note)) .plug-legend-chip { top: 8px; }
+@media (max-width: 720px) { .plug-legend-chip, .photo-box:not(:has(.bulb-note)) .plug-legend-chip { top: 52px; } }

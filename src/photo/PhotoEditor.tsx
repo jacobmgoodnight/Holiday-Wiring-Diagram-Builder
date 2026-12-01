@@ -198,7 +198,9 @@ const SHAPES: [DrawShape, string][] = [
 const quantize = (k: number) => Math.pow(1.2, Math.round(Math.log(k) / Math.log(1.2)));
 
 export function PhotoEditor(props: PhotoEditorProps) {
-  const { display, view, photoUrl, selectedId, intent, night, wiring, draftBase } = props;
+  const { display, view, photoUrl, selectedId, intent, night, draftBase } = props;
+  // Night is a preview: the lights only, no cables, tags or connectors.
+  const wiring = props.wiring && !night;
   const box = useRef<HTMLDivElement>(null);
   const [xf, setXf] = useState<Xf>({ x: 0, y: 0, k: 0.3 });
   const xfRef = useRef(xf);
@@ -232,8 +234,12 @@ export function PhotoEditor(props: PhotoEditorProps) {
   const [tapPreview, setTapPreview] = useState<{ runId: string; index: number; along: number } | null>(null);
   /** A run's plug being dragged: where it is now, and what it would plug into there. */
   const [plugGhost, setPlugGhost] = useState<{ runId: string; at: Pt; target?: PlugTarget } | null>(null);
-  /** The key to plugs and females, while Wiring is on (dismissable, remembered). */
-  const [legend, setLegend] = useState(readLegend);
+  /**
+   * The key to plugs and females, while Wiring is on: open for a few seconds when it first
+   * shows, then folded to a small "?" (✕ folds it, remembered).
+   */
+  const [legendOpen, setLegendOpen] = useState(readLegend);
+  const legendFolded = useRef(false);
   // Light options while drawing: open on wide screens, a tap away on phones.
   const [showStyle, setShowStyle] = useState(() => typeof window === 'undefined' || window.innerWidth >= 720);
   /** Measure: the Google Maps lengths panel. */
@@ -665,6 +671,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
   // Plugs and females to show: on every run while Wiring is on or while plugging in or drawing,
   // otherwise on the selected run.
   const sockets = useMemo(() => {
+    if (night && !intent) return [];
     const all = intent?.type === 'move' || intent?.type === 'connect' || intent?.type === 'draw' || (wiring && !intent);
     const only = intent?.type === 'splice' ? intent.nodeId : !intent ? selectedId : undefined;
     const out: { runId: string; spots: NonNullable<ReturnType<typeof runSocketSpots>>; plug?: [Pt, Pt]; joined?: boolean }[] = [];
@@ -687,7 +694,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
       if (spot && Math.hypot(spot.at[0] - r.plug[0][0], spot.at[1] - r.plug[0][1]) <= near) r.joined = true;
     }
     return out;
-  }, [live, view, intent, selectedId, wiring]);
+  }, [live, view, intent, selectedId, wiring, night]);
   const joinedRuns = useMemo(() => new Set(sockets.filter((r) => r.joined).map((r) => r.runId)), [sockets]);
   // The selected run: its path (for the arrows showing which way power flows) and its connectors (labelled).
   const selectedShape = useMemo(() => {
@@ -702,11 +709,11 @@ export function PhotoEditor(props: PhotoEditorProps) {
     if (intent) return [];
     const r = 17 / xf.k;
     return placed.flatMap(({ node, placement }) => {
-      if (placement.kind !== 'point' || !hasPlug(node) || (!wiring && node.id !== selectedId)) return [];
+      if (placement.kind !== 'point' || !hasPlug(node) || night || (!wiring && node.id !== selectedId)) return [];
       const c = toPx([placement.x, placement.y], view);
       return [{ id: node.id, center: c, at: [c[0] + 0.95 * r, c[1] + 0.95 * r] as Pt, loose: !powerParent(live, node.id) }];
     });
-  }, [placed, intent, wiring, selectedId, view, live, xf.k]);
+  }, [placed, intent, wiring, selectedId, view, live, xf.k, night]);
   const freeBadges = useMemo(() => {
     if (intent && intent.type !== 'move') return [];
     if (!intent && !wiring) return [];
@@ -719,9 +726,21 @@ export function PhotoEditor(props: PhotoEditorProps) {
   /** Where a dragged plug starts: a run's first point, or an item's plug. */
   const plugFrom = (id: string): Pt | undefined => sockets.find((r) => r.runId === id)?.plug?.[0] ?? itemPlugs.find((p) => p.id === id)?.at;
   const photoBulbs = useMemo(() => bulbTally(display, view.id), [display, view.id]);
+  const keyShown = wiring && !intent && (sockets.length > 0 || itemPlugs.length > 0);
+  useEffect(() => {
+    if (!keyShown || !legendOpen || legendFolded.current) return;
+    const t = window.setTimeout(() => {
+      legendFolded.current = true;
+      setLegendOpen(false);
+    }, 7000);
+    return () => window.clearTimeout(t);
+  }, [keyShown, legendOpen]);
 
   const k = xf.k;
   const u = 1 / k; // one screen pixel in photo pixels
+  // A small photo on a phone: short tags (the ID; the selected one says more) and smaller connectors.
+  const compact = (box.current?.clientWidth ?? 1000) < 720 && view.width * k < 1100;
+  const cu = compact ? u * 0.8 : u;
   const ub = 1 / quantize(k);
   const markerR = 17 * u;
   const drawPx = draft.map((p) => toPx(p, view));
@@ -801,6 +820,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
       >
         <div className="photo-stage" style={{ transform: `translate(${xf.x}px, ${xf.y}px) scale(${k})`, width: view.width, height: view.height }}>
           {photoUrl ? <img src={photoUrl} alt="" width={view.width} height={view.height} draggable={false} /> : <div className="photo-missing">Loading photo…</div>}
+          {night && <div className="night-sky" aria-hidden="true" />}
           <svg className="photo-svg" width={view.width} height={view.height} viewBox={`0 0 ${view.width} ${view.height}`}>
             <BulbDefs colors={colors} />
 
@@ -809,6 +829,8 @@ export function PhotoEditor(props: PhotoEditorProps) {
                 <Lights
                   key={node.id}
                   {...lightsProps(node, placement)}
+                  hideLabel={night}
+                  compact={compact}
                   selected={node.id === selectedId}
                   editable={node.id === selectedId && !intent}
                   dim={!!movingId && (node.id === movingId || !!props.blocked?.has(node.id))}
@@ -828,7 +850,9 @@ export function PhotoEditor(props: PhotoEditorProps) {
               const len = l.lengthFt !== undefined && hot ? `~${Math.round(l.lengthFt)} ft` : '';
               // A cord that no longer reaches says so, always.
               const via = l.short
-                ? `${l.via.join(', ')} · ${l.short.have} ft, needs ~${l.short.need}`
+                ? compact && !hot
+                  ? `${l.via.join(', ')} ⚠`
+                  : `${l.via.join(', ')} · ${l.short.have} ft, needs ~${l.short.need}`
                 : [l.via.join(', '), len].filter(Boolean).join(' · ');
               const tag = l.via[0];
               return (
@@ -883,6 +907,8 @@ export function PhotoEditor(props: PhotoEditorProps) {
                 <Lights
                   key={node.id}
                   {...lightsProps(node, placement)}
+                  hideLabel={night}
+                  compact={compact}
                   selected={node.id === selectedId}
                   editable={node.id === selectedId && !intent}
                   dim={!!movingId && (node.id === movingId || !!props.blocked?.has(node.id))}
@@ -898,6 +924,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
                   at={toPx([placement.x, placement.y], view)}
                   r={markerR}
                   u={u}
+                  night={night}
                   selected={node.id === selectedId}
                   target={(!!movingId && node.id !== movingId && !props.blocked?.has(node.id)) || node.id === plugTarget}
                   dim={!!movingId && (node.id === movingId || !!props.blocked?.has(node.id))}
@@ -917,7 +944,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
                     key={`plug-${runId}`}
                     at={plug[0]}
                     next={plug[1]}
-                    u={u}
+                    u={cu}
                     big={runId === selectedId}
                     label={intent ? `Plug end of ${runId}` : `Plug end of ${runId}: drag it onto what it plugs into, or tap`}
                     onDown={(e) => plugDown(e, runId)}
@@ -934,7 +961,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
                 key={`item-plug-${p.id}`}
                 at={p.at}
                 next={p.center}
-                u={u * 0.85}
+                u={cu * 0.85}
                 loose={p.loose}
                 label={`Plug of ${p.id}${p.loose ? ' (not plugged in)' : ''}: drag it onto what it plugs into, or tap`}
                 onDown={(e) => plugDown(e, p.id)}
@@ -954,7 +981,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
                   <Socket
                     key={`${runId}-${sp.port}`}
                     at={at}
-                    u={u}
+                    u={cu}
                     open={!sp.childId}
                     joined={!!sp.childId && joinedRuns.has(sp.childId)}
                     big={runId === selectedId}
@@ -1107,7 +1134,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
             <span className="loupe-cross" />
           </div>
         )}
-        {photoBulbs.runs > 0 && (!intent || intent.type === 'draw') && (
+        {photoBulbs.runs > 0 && !night && (!intent || intent.type === 'draw') && (
           <div className="bulb-note" role="status" aria-label="Bulbs on this photo">
             💡{' '}
             {photoBulbs.bulbs > 0
@@ -1115,7 +1142,20 @@ export function PhotoEditor(props: PhotoEditorProps) {
               : 'Measure the photo to count bulbs'}
           </div>
         )}
-        {wiring && !intent && legend && (sockets.length > 0 || itemPlugs.length > 0) && (
+        {keyShown && !legendOpen && (
+          <button
+            type="button"
+            className="plug-legend-chip"
+            aria-label="Show the plug key"
+            title="What the plug and female shapes mean"
+            onPointerDown={(e) => e.stopPropagation()}
+            onPointerUp={(e) => e.stopPropagation()}
+            onClick={() => setLegendOpen(true)}
+          >
+            ?
+          </button>
+        )}
+        {keyShown && legendOpen && (
           <div className="plug-legend" role="note" aria-label="Plug key" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
             <span>
               <svg width="30" height="20" viewBox="-15 -10 30 20" aria-hidden="true">
@@ -1141,7 +1181,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
               className="link"
               aria-label="Hide the plug key"
               onClick={() => {
-                setLegend(false);
+                setLegendOpen(false);
                 try {
                   localStorage.setItem(LEGEND_KEY, '0');
                 } catch {
@@ -1560,6 +1600,15 @@ export function BulbDefs({ colors }: { colors: string[] }) {
         <path d="M0,-0.3 C-0.42,-0.55 -0.4,-1.45 0,-1.9 C0.4,-1.45 0.42,-0.55 0,-0.3 Z" stroke="none" />
         <line x1={0} y1={-0.42} x2={0} y2={0.1} strokeWidth={0.44} />
       </g>
+      <radialGradient id="item-glow">
+        <stop offset="0" stopColor="#fff4d6" stopOpacity={0.85} />
+        <stop offset="0.35" stopColor="#ffd98a" stopOpacity={0.35} />
+        <stop offset="1" stopColor="#ffb84d" stopOpacity={0} />
+      </radialGradient>
+      <radialGradient id="ground-pool">
+        <stop offset="0" stopColor="#fff1c9" stopOpacity={0.55} />
+        <stop offset="1" stopColor="#ffd98a" stopOpacity={0} />
+      </radialGradient>
       {colors.map((c, i) => (
         <g key={c}>
           <radialGradient id={`bc${i}-lit`} cx="50%" cy="62%" r="62%">
@@ -1583,6 +1632,8 @@ interface MarkerProps {
   at: Pt;
   r: number;
   u: number;
+  /** Night preview: an item that lights up (an inflatable, a lit prop) glows; no badge or ID. */
+  night?: boolean;
   selected: boolean;
   target: boolean;
   dim: boolean;
@@ -1591,9 +1642,31 @@ interface MarkerProps {
   onUp: (e: RPointerEvent) => void;
 }
 
-export function Marker({ node, at, r, u, selected, target, dim, onDown, onMove, onUp }: MarkerProps) {
+export function Marker({ node, at, r, u, night, selected, target, dim, onDown, onMove, onUp }: MarkerProps) {
   const c = TONE_COLORS[toneOf(node)];
   const labelW = (node.id.length * 8 + 12) * u;
+  if (night) {
+    // Lit things (inflatables, props, lights) glow warm; power gear (outlets, cords, splitters) fades away.
+    const lit = node.kind === 'load';
+    return (
+      <g
+        className={`marker night${selected ? ' selected' : ''}`}
+        transform={`translate(${at[0]} ${at[1]})`}
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        role="button"
+        aria-label={`${node.id} ${node.label} on photo`}
+      >
+        <circle r={r * 1.5} fill="transparent" />
+        {lit && <circle r={r * 3.2} fill="url(#item-glow)" style={{ mixBlendMode: 'screen' }} />}
+        {selected && <circle r={r} fill="none" stroke="#f59e0b" strokeWidth={3 * u} />}
+        <text y={6 * u} fontSize={18 * u} textAnchor="middle" opacity={lit ? 1 : 0.35}>
+          {iconFor(node)}
+        </text>
+      </g>
+    );
+  }
   return (
     <g
       className={`marker${selected ? ' selected' : ''}${target ? ' target' : ''}${dim ? ' dim' : ''}`}
@@ -1639,6 +1712,8 @@ interface LightsProps {
   draft?: boolean;
   /** No ID and length label (saved pictures). */
   hideLabel?: boolean;
+  /** A small photo: the tag says just the ID (unless selected). */
+  compact?: boolean;
   onDown?: (e: RPointerEvent, vertex?: number) => void;
   onMove?: (e: RPointerEvent) => void;
   onUp?: (e: RPointerEvent) => void;
@@ -1652,7 +1727,7 @@ const DROPS = [6, 10, 14, 8, 12, 7, 11];
  * Real sizes and spacing once the photo has a scale, but never too small to see.
  */
 export function Lights(props: LightsProps) {
-  const { node, placement, view, u, ub, night, grad, selected, editable, dim, target, draft, hideLabel, onDown, onMove, onUp } = props;
+  const { node, placement, view, u, ub, night, grad, selected, editable, dim, target, draft, hideLabel, compact, onDown, onMove, onUp } = props;
   const area = placement.kind === 'area';
   const style = runStyle(node);
   // A mega tree keeps its three points (top, base left, base right); other bushes are rounded.
@@ -1706,7 +1781,7 @@ export function Lights(props: LightsProps) {
       info = ` · ~${Math.round(ft)} ft${style !== 'plain' ? ` · ${bulbCount(ft, spacingInOf(node))} bulbs` : ''}`;
     }
   }
-  const label = `${draft ? 'New' : node.id}${info}`;
+  const label = `${draft ? 'New' : node.id}${compact && !selected && !draft ? '' : info}`;
   const labelW = (label.length * 7.4 + 12) * u;
   const [lx, ly] = shape[0] ?? [0, 0];
   const lift = shapeKind === 'c9' && !area ? 2.4 * w + (style === 'pathway' ? Math.max(6 * inch, 2.2 * w) : 0) : 0;
@@ -1735,7 +1810,7 @@ export function Lights(props: LightsProps) {
         ) : (
           <polyline points={bulbs.map((p) => p.join(',')).join(' ')} fill="none" stroke={wire} strokeWidth={wireW * 0.8} opacity={0.8} />
         )}
-        {night && bulbs.map((p, i) => halo(p, i, w * 0.9))}
+        {night && <g style={{ mixBlendMode: 'screen' }}>{bulbs.map((p, i) => halo(p, i, w * 0.9))}</g>}
         {bulbs.map((p, i) => bulb(p, i, shapeKind === 'mini' ? rot(i) : 0))}
       </>
     );
@@ -1746,7 +1821,14 @@ export function Lights(props: LightsProps) {
         {bulbs.map((p, i) => (
           <line key={`s${i}`} x1={p[0]} y1={p[1]} x2={p[0]} y2={p[1] - stakeH} stroke={wire} strokeWidth={Math.max(0.35 * inch, 1.2 * ub)} strokeLinecap="round" />
         ))}
-        {night && bulbs.map((p, i) => halo([p[0], p[1] - stakeH], i, w * 1.2))}
+        {night && (
+          <g style={{ mixBlendMode: 'screen' }}>
+            {bulbs.map((p, i) => (
+              <ellipse key={`pool${i}`} cx={p[0]} cy={p[1]} rx={w * 3.2} ry={w * 1.1} fill="url(#ground-pool)" />
+            ))}
+          </g>
+        )}
+        {night && <g style={{ mixBlendMode: 'screen' }}>{bulbs.map((p, i) => halo([p[0], p[1] - stakeH], i, w * 1.2))}</g>}
         {bulbs.map((p, i) => bulb([p[0], p[1] - stakeH], i))}
       </>
     );
@@ -1762,7 +1844,7 @@ export function Lights(props: LightsProps) {
         {drops.map((d, i) => (
           <line key={`d${i}`} x1={d.p[0]} y1={d.p[1]} x2={d.p[0]} y2={d.p[1] + d.len} stroke={wire} strokeWidth={wireW * 0.7} />
         ))}
-        {night && drops.flatMap((d, i) => d.on.map((q, j) => halo(q, i * 7 + j, -w * 0.9)))}
+        {night && <g style={{ mixBlendMode: 'screen' }}>{drops.flatMap((d, i) => d.on.map((q, j) => halo(q, i * 7 + j, -w * 0.9)))}</g>}
         {drops.flatMap((d, i) => d.on.map((q, j) => bulb(q, i * 7 + j, 180)))}
       </>
     );
@@ -1770,7 +1852,7 @@ export function Lights(props: LightsProps) {
     const rot = (i: number) => (shapeKind === 'mini' ? (((i * 37) % 3) - 1) * 24 : 0);
     body = (
       <>
-        {night && bulbs.map((p, i) => halo(p, i, shapeKind === 'c9' ? w * 1.2 : shapeKind === 'pixel' ? 0 : w * 0.9))}
+        {night && <g style={{ mixBlendMode: 'screen' }}>{bulbs.map((p, i) => halo(p, i, shapeKind === 'c9' ? w * 1.2 : shapeKind === 'pixel' ? 0 : w * 0.9))}</g>}
         {bulbs.map((p, i) => bulb(p, i, rot(i)))}
       </>
     );
@@ -1781,6 +1863,9 @@ export function Lights(props: LightsProps) {
   // Several colours blend into a warm white glow; one colour glows in that colour.
   const washColor = colors.length > 1 ? '#fff0cc' : colors[0];
   const pad = 8 * w;
+  // Light falling on the house below a roofline or eave run (not stakes in the lawn or bushes).
+  const spill = wash && !area && !cord && style !== 'pathway';
+  const spillPad = 30 * w;
 
   return (
     <g
@@ -1800,16 +1885,35 @@ export function Lights(props: LightsProps) {
         ))}
       <g pointerEvents="none" opacity={draft ? 0.85 : undefined}>
         {wash && (
-          <>
+          // Glows add light to the dark photo (screen blending), as real light does.
+          <g style={{ mixBlendMode: 'screen' }}>
             <filter id={`wash-${fid}`} filterUnits="userSpaceOnUse" x={b.x0 - pad} y={b.y0 - pad} width={b.x1 - b.x0 + pad * 2} height={b.y1 - b.y0 + pad * 2}>
               <feGaussianBlur stdDeviation={w * 2.2} />
             </filter>
-            {area ? (
-              <path d={ringD} fill={washColor} opacity={0.2} filter={`url(#wash-${fid})`} />
-            ) : (
-              <polyline points={line} fill="none" stroke={washColor} strokeWidth={w * 5} strokeLinecap="round" strokeLinejoin="round" opacity={0.26} filter={`url(#wash-${fid})`} transform={`translate(0 ${-lift / 2})`} />
+            {spill && (
+              <filter id={`spill-${fid}`} filterUnits="userSpaceOnUse" x={b.x0 - spillPad} y={b.y0 - spillPad} width={b.x1 - b.x0 + spillPad * 2} height={b.y1 - b.y0 + spillPad * 2}>
+                <feGaussianBlur stdDeviation={w * 6} />
+              </filter>
             )}
-          </>
+            {spill && (
+              <polyline
+                points={line}
+                fill="none"
+                stroke={washColor}
+                strokeWidth={w * 14}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                opacity={0.3}
+                filter={`url(#spill-${fid})`}
+                transform={`translate(0 ${w * 5})`}
+              />
+            )}
+            {area ? (
+              <path d={ringD} fill={washColor} opacity={0.3} filter={`url(#wash-${fid})`} />
+            ) : (
+              <polyline points={line} fill="none" stroke={washColor} strokeWidth={w * 5} strokeLinecap="round" strokeLinejoin="round" opacity={0.4} filter={`url(#wash-${fid})`} transform={`translate(0 ${-lift / 2})`} />
+            )}
+          </g>
         )}
         {(selected || target) && (area ? <path d={ringD} fill="none" stroke={selected ? '#f59e0b' : '#2563eb'} strokeWidth={3 * u} strokeDasharray={target && !selected ? `${6 * u} ${4 * u}` : undefined} /> : <polyline points={line} fill="none" stroke={selected ? '#f59e0b' : '#2563eb'} strokeWidth={(wireW / u + 5) * u} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} strokeDasharray={target && !selected ? `${6 * u} ${4 * u}` : undefined} />)}
         {area ? (

@@ -856,3 +856,26 @@ Decisions:
   count; bushes and mega trees are bought by the net or strand. Shown in the photo's corner
   (that photo; "Measure the photo to count bulbs" until it can) and in the counts line (the
   plan).
+
+## A tidier phone photo and a realistic night
+
+* **Compact on small photos** (the photo box under 720 px wide and the photo under ~1100 px
+  on screen): strand tags show the ID only (the selected strand, or zooming in, shows feet and
+  bulbs), a short cord's tag is "C06 ⚠", connectors are drawn 80% size.
+* **The plug key** opens for 7 seconds when it first shows, then folds to a small "?" that
+  reopens it; ✕ folds it (remembered).
+* **🌙 Night is a preview**: cables, tags, connectors, item plugs, free counts, the key and the
+  bulb note are hidden. The photo gets a blue-hour grade (a sky-to-ground tint multiplied in,
+  darker edges, less colour) instead of plain dimming. Glows blend as light (`mix-blend-mode:
+  screen`): each strand's near glow, a wider spill a few bulb-widths below it onto the eaves
+  and wall (rooflines and eaves, not stakes or bushes), bulb halos, pools of light on the
+  ground under path stakes, and a warm glow around inflatables and lit props (power gear
+  fades). The saved picture uses the same grade on its canvas and adds the lights with the
+  `screen` operation.
+
+Decisions:
+
+* **D71. Night shows the display, not the plan.** Planning marks (IDs, cables, connectors)
+  stay in the day view; night is for seeing how it will look and sharing it.
+* **D72. Less text on phones, more on demand.** The ID is enough to find a strand; its numbers
+  are one tap (or a zoom) away.
