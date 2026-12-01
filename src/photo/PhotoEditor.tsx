@@ -5,7 +5,7 @@ import { type Target, subtreeIds } from '../model/actions';
 import type { Display, DisplayNode, Measure, MeasuredLength, Placement, PhotoView } from '../model/types';
 import { GoogleLengths } from './GoogleLengths';
 import { measureSpread } from './actions';
-import { powerParent, spliceable } from '../model/graph';
+import { powerParent, spliceable, unusedSockets } from '../model/graph';
 import { iconFor } from '../presets/custom';
 import { TONE_COLORS } from '../diagram/svg';
 import {
@@ -44,6 +44,7 @@ import { loadEdgeMap } from '../browser/edgesLoader';
 import { type RoofSegment, roofSegments, segmentToAdd } from './roofline';
 import { type DrawShape, MEGA_TREE_STRANDS, SHAPE_HINT, SHAPE_TAPS, megaTreeStrands, shapePoints } from './shapes';
 import { installSteps } from '../export/installSteps';
+import { bulbTally } from '../export/takeoff';
 
 const FOLLOW_KEY = 'wiring-sketchpad.followEdges';
 const readFollow = () => {
@@ -71,8 +72,14 @@ const remember = (key: string, on: boolean) => {
   }
 };
 
-/** What a dragged plug would plug into: an outlet or splitter, or a female on a run. */
-type PlugTarget = { id: string; port?: string; at: Pt; name: string };
+/** What a dragged plug would plug into: an outlet or splitter, or a female on a run. `full`: a splitter with no free outlet. */
+type PlugTarget = { id: string; port?: string; at: Pt; name: string; full?: boolean };
+
+/** Items with a plug of their own on the photo (an outlet is the wall; a tote holds things). */
+const hasPlug = (n: DisplayNode) => n.kind !== 'outlet' && n.kind !== 'enclosure';
+
+/** Free outlets on a splitter, smart plug or cord, when it says how many it has. */
+const freeOutlets = (d: Display, n: DisplayNode) => (n.outputs !== undefined && n.kind !== 'load' ? unusedSockets(d, n.id) : undefined);
 const LEGEND_KEY = 'wiring-sketchpad.plugLegend';
 const readLegend = () => {
   try {
@@ -591,7 +598,9 @@ export function PhotoEditor(props: PhotoEditorProps) {
       const pl = n.placements?.[view.id];
       if (pl?.kind === 'point' && n.kind !== 'load') {
         const at = toPx([pl.x, pl.y], view);
-        consider({ id: n.id, at, name: n.id }, Math.hypot(at[0] - p[0], at[1] - p[1]), 28 / k);
+        const free = freeOutlets(display, n);
+        const name = free === undefined || free === 0 ? n.id : `${n.id} · ${free} free`;
+        consider({ id: n.id, at, name, full: free === 0 }, Math.hypot(at[0] - p[0], at[1] - p[1]), 28 / k);
       } else if (pl?.kind === 'path') {
         for (const sp of runSocketSpots(display, n.id, view) ?? []) {
           if (sp.childId) continue;
@@ -633,7 +642,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
       return;
     }
     const t = plugTargetAt(g.runId, toImage(e.clientX, e.clientY));
-    if (t) props.onPlugInto(g.runId, t.id, t.port);
+    if (t && !t.full) props.onPlugInto(g.runId, t.id, t.port);
   };
 
   // ---- Data to draw (a drag in progress shows where it will land, cables included).
@@ -687,6 +696,29 @@ export function PhotoEditor(props: PhotoEditorProps) {
     return n && pl?.kind === 'path' ? shapePx(pl, view, n.smooth) : undefined;
   }, [live, selectedId, view]);
   const selectedConn = !intent && selectedId ? sockets.find((r) => r.runId === selectedId) : undefined;
+  // Items placed as points (inflatables, props, splitters, timers): a plug beside each, to drag
+  // onto what it plugs into (amber when not plugged in yet); splitters say how many outlets are free.
+  const itemPlugs = useMemo(() => {
+    if (intent) return [];
+    const r = 17 / xf.k;
+    return placed.flatMap(({ node, placement }) => {
+      if (placement.kind !== 'point' || !hasPlug(node) || (!wiring && node.id !== selectedId)) return [];
+      const c = toPx([placement.x, placement.y], view);
+      return [{ id: node.id, center: c, at: [c[0] + 0.95 * r, c[1] + 0.95 * r] as Pt, loose: !powerParent(live, node.id) }];
+    });
+  }, [placed, intent, wiring, selectedId, view, live, xf.k]);
+  const freeBadges = useMemo(() => {
+    if (intent && intent.type !== 'move') return [];
+    if (!intent && !wiring) return [];
+    return placed.flatMap(({ node, placement }) => {
+      if (placement.kind !== 'point' || node.id === (intent?.type === 'move' ? intent.nodeId : undefined)) return [];
+      const free = freeOutlets(live, node);
+      return free === undefined ? [] : [{ id: node.id, at: toPx([placement.x, placement.y], view), free }];
+    });
+  }, [placed, intent, wiring, view, live]);
+  /** Where a dragged plug starts: a run's first point, or an item's plug. */
+  const plugFrom = (id: string): Pt | undefined => sockets.find((r) => r.runId === id)?.plug?.[0] ?? itemPlugs.find((p) => p.id === id)?.at;
+  const photoBulbs = useMemo(() => bulbTally(display, view.id), [display, view.id]);
 
   const k = xf.k;
   const u = 1 / k; // one screen pixel in photo pixels
@@ -894,6 +926,22 @@ export function PhotoEditor(props: PhotoEditorProps) {
                   />
                 ),
             )}
+            {freeBadges.map((b) => (
+              <ConnLabel key={`free-${b.id}`} at={[b.at[0], b.at[1] - 8 / k]} u={u} text={b.free > 0 ? `${b.free} free` : 'full'} open={b.free > 0} />
+            ))}
+            {itemPlugs.map((p) => (
+              <MalePlug
+                key={`item-plug-${p.id}`}
+                at={p.at}
+                next={p.center}
+                u={u * 0.85}
+                loose={p.loose}
+                label={`Plug of ${p.id}${p.loose ? ' (not plugged in)' : ''}: drag it onto what it plugs into, or tap`}
+                onDown={(e) => plugDown(e, p.id)}
+                onMove={plugMove}
+                onUp={plugUp}
+              />
+            ))}
             {sockets.map(({ runId, spots }) =>
               spots.map((sp) => {
                 const moving = tapPreview && tapPreview.runId === runId && tapPreview.index === sp.index;
@@ -937,20 +985,29 @@ export function PhotoEditor(props: PhotoEditorProps) {
             )}
             {plugGhost &&
               (() => {
-                const from = sockets.find((r) => r.runId === plugGhost.runId)?.plug?.[0] ?? plugGhost.at;
+                const from = plugFrom(plugGhost.runId) ?? plugGhost.at;
                 const t = plugGhost.target;
                 // How far the plug is from it, once the photo has a scale (a cord is added past a few feet).
                 const ft = t && hasScale(view) ? Math.round(gapFt(from, t.at, view)) : 0;
                 return (
                   <g pointerEvents="none" className="plug-ghost">
                     <line x1={from[0]} y1={from[1]} x2={plugGhost.at[0]} y2={plugGhost.at[1]} stroke="#f59e0b" strokeWidth={2.5 * u} strokeDasharray={`${6 * u} ${4 * u}`} />
-                    {t && <circle cx={t.at[0]} cy={t.at[1]} r={17 * u} fill="rgb(22 163 74 / 0.2)" stroke="#16a34a" strokeWidth={3 * u} />}
+                    {t && (
+                      <circle
+                        cx={t.at[0]}
+                        cy={t.at[1]}
+                        r={(t.port ? 17 : 24) * u}
+                        fill={t.full ? 'rgb(220 38 38 / 0.18)' : 'rgb(22 163 74 / 0.2)'}
+                        stroke={t.full ? '#dc2626' : '#16a34a'}
+                        strokeWidth={3 * u}
+                      />
+                    )}
                     <MalePlug at={plugGhost.at} next={from} u={u} big label="" />
                     <ConnLabel
                       at={t ? t.at : plugGhost.at}
                       u={u}
-                      text={t ? `Plug into ${t.name}${ft >= 2 ? ` · ~${ft} ft away` : ''}` : 'Drop on an outlet or open female'}
-                      open={!!t}
+                      text={t ? (t.full ? `${t.name} is full` : `Plug into ${t.name}${ft >= 2 ? ` · ~${ft} ft away` : ''}`) : 'Drop on an outlet, splitter or open female'}
+                      open={!!t && !t.full}
                     />
                   </g>
                 );
@@ -1050,19 +1107,27 @@ export function PhotoEditor(props: PhotoEditorProps) {
             <span className="loupe-cross" />
           </div>
         )}
-        {wiring && !intent && legend && sockets.length > 0 && (
+        {photoBulbs.runs > 0 && (!intent || intent.type === 'draw') && (
+          <div className="bulb-note" role="status" aria-label="Bulbs on this photo">
+            💡{' '}
+            {photoBulbs.bulbs > 0
+              ? `${photoBulbs.approx ? '~' : ''}${photoBulbs.bulbs.toLocaleString()} bulbs${photoBulbs.counted < photoBulbs.runs ? ` · ${photoBulbs.runs - photoBulbs.counted} not measured` : ''}`
+              : 'Measure the photo to count bulbs'}
+          </div>
+        )}
+        {wiring && !intent && legend && (sockets.length > 0 || itemPlugs.length > 0) && (
           <div className="plug-legend" role="note" aria-label="Plug key" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
             <span>
               <svg width="30" height="20" viewBox="-15 -10 30 20" aria-hidden="true">
                 <MalePlug at={[-2, 0]} next={[-12, 0]} u={1} label="" />
               </svg>
-              Plug (male)
+              Plug<span className="wide-only"> (male)</span>
             </span>
             <span>
               <svg width="30" height="20" viewBox="-15 -10 30 20" aria-hidden="true">
                 <Socket at={[0, 0]} u={1} open hot={false} label="" />
               </svg>
-              Open female
+              Open<span className="wide-only"> female</span>
             </span>
             <span>
               <svg width="30" height="20" viewBox="-15 -10 30 20" aria-hidden="true">
@@ -1070,7 +1135,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
               </svg>
               In use
             </span>
-            <span className="muted">Drag a plug onto what it plugs into</span>
+            <span className="muted wide-only">Drag a plug onto what it plugs into{itemPlugs.some((p) => p.loose) ? '; amber = not plugged in yet' : ''}</span>
             <button
               type="button"
               className="link"
@@ -1814,6 +1879,8 @@ function MalePlug(props: {
   label: string;
   /** The selected run's: drawn a little bigger. */
   big?: boolean;
+  /** Not plugged into anything yet: an amber ring. */
+  loose?: boolean;
   onDown?: (e: RPointerEvent) => void;
   onMove?: (e: RPointerEvent) => void;
   onUp?: (e: RPointerEvent) => void;
@@ -1836,6 +1903,7 @@ function MalePlug(props: {
       onPointerUp={props.onUp}
     >
       {live && <circle r={22 * u} fill="transparent" />}
+      {props.loose && <circle r={13 * s} fill="rgb(245 158 11 / 0.25)" stroke="#f59e0b" strokeWidth={2.2 * s} />}
       {/* The body, outlined in white so it reads on any photo; two prongs out the front. */}
       <rect x={-9 * s} y={-6.5 * s} width={13 * s} height={13 * s} rx={3 * s} fill="#111827" stroke="#ffffff" strokeWidth={2 * s} />
       <rect x={4 * s} y={-4.6 * s} width={7.5 * s} height={2.6 * s} rx={1 * s} fill="#e5e7eb" stroke="#111827" strokeWidth={0.8 * s} />

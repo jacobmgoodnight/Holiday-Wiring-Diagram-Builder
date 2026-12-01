@@ -95,3 +95,70 @@ test('drag a strand\'s plug onto an open female to plug it in; tap a plug to cho
   await expect(page.locator('.photo-banner')).toContainText('Tap what L01 plugs into');
   await expect(page.locator('.socket.pulse').first()).toBeAttached();
 });
+
+test('Halloween: items and splitters plug in by dragging their plugs; a splitter shows its free outlets and refuses when full', async ({ page }) => {
+  await page.goto('./');
+  await newDisplay(page);
+  await page.getByLabel('More display actions').click();
+  await page.getByRole('menuitem', { name: 'Edit as text…' }).click();
+  await page.getByRole('textbox', { name: 'Outline' }).fill(
+    '# Halloween 2026\nO01 Porch outlet\n  C01 orange cord 25ft\n    S01 3-way splitter\nL01 Inflatable pumpkin\nL02 Inflatable ghost\nL03 Skeleton prop\nL04 Fog machine\n',
+  );
+  await page.getByRole('dialog', { name: 'Edit as text' }).getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Photo', exact: true }).click();
+  await page.getByRole('button', { name: 'Try it with a sample house' }).click();
+  await expect(page.locator('.photo-stage img')).toBeVisible();
+  await page.waitForTimeout(300);
+  for (const [id, x, y] of [['O01', 580, 700], ['S01', 760, 860], ['L01', 300, 860], ['L02', 1000, 900], ['L03', 450, 930], ['L04', 1250, 880]] as const) {
+    await page.getByRole('button', { name: /Place from plan/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: new RegExp(id) }).first().click();
+    await tap(page, x, y);
+    const later = page.locator('.photo-banner').getByRole('button', { name: 'Later' });
+    if (await later.isVisible().catch(() => false)) await later.click();
+  }
+  const deselect = page.getByRole('region', { name: /^Selected / }).getByRole('button', { name: 'Deselect' });
+  if (await deselect.isVisible().catch(() => false)) await deselect.click();
+  await expect(page.getByRole('button', { name: /^Plug of L01 \(not plugged in\)/ })).toBeVisible();
+  await expect(page.locator('.conn-label', { hasText: 'free' })).toHaveText('3 free');
+
+  const drag = async (id: string, onto: string) => {
+    const plug = (await page.getByRole('button', { name: new RegExp(`^Plug of ${id}`) }).boundingBox())!;
+    const target = (await page.getByRole('button', { name: new RegExp(`^${onto} .* on photo$`) }).boundingBox())!;
+    await page.mouse.move(plug.x + plug.width / 2, plug.y + plug.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 6 });
+    const said = await page.locator('.plug-ghost .conn-label').textContent();
+    await page.mouse.up();
+    return said;
+  };
+  expect(await drag('L01', 'S01')).toBe('Plug into S01 · 3 free');
+  await expect(page.locator('.toast')).toContainText('Plugged L01 into S01');
+  await expect(page.locator('.conn-label', { hasText: 'free' })).toHaveText('2 free');
+  await expect(page.getByRole('button', { name: /^Plug of L01:/ })).toBeVisible(); // no longer "not plugged in"
+  await drag('L02', 'S01');
+  await expect(page.locator('.conn-label', { hasText: 'free' })).toHaveText('1 free');
+  await drag('L03', 'S01');
+  await expect(page.locator('.conn-label').filter({ hasText: /^full$/ })).toBeVisible();
+  // A fourth: S01 is full, so it doesn't take it.
+  expect(await drag('L04', 'S01')).toBe('S01 is full');
+  await expect(page.getByRole('button', { name: /^Plug of L04 \(not plugged in\)/ })).toBeVisible();
+  // Tapping a plug asks what it plugs into instead.
+  await page.getByRole('button', { name: /^Plug of L04/ }).click();
+  await expect(page.locator('.photo-banner')).toContainText('Tap what L04 plugs into');
+});
+
+test('the number of bulbs: on the photo, and in the counts once there are lengths', async ({ page, isMobile }) => {
+  await strands(page);
+  const note = page.getByRole('status', { name: 'Bulbs on this photo' });
+  await expect(note).toHaveText('💡 Measure the photo to count bulbs');
+  // Measure the 16 ft garage door: the strands get lengths, so bulbs can be counted.
+  await page.getByRole('button', { name: /Measure|Scale set/ }).first().click();
+  await tap(page, 1040, 760);
+  await tap(page, 1340, 760);
+  await page.getByRole('button', { name: 'Double garage door 16 ft' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(note).toHaveText(/^💡 ~\d+ bulbs$/);
+  const n = Number(/~(\d+)/.exec((await note.textContent())!)![1]);
+  expect(n).toBeGreaterThan(60); // three C9 strands, 12" apart
+  if (!isMobile) await expect(page.locator('.counts')).toContainText(`💡 ~${n} bulbs`);
+});

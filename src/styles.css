@@ -881,7 +881,14 @@ kbd { font: 600 0.8rem ui-monospace, Menlo, monospace; padding: 1px 6px; border:
 .socket.pulse .socket-ring { animation: socket-pulse 1.3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes socket-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.45); opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .socket.pulse .socket-ring { animation: none; } }
-.plug-legend { position: absolute; left: 8px; bottom: 8px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; max-width: calc(100% - 16px); padding: 4px 6px 4px 10px; background: rgb(255 255 255 / 0.92); color: #0f172a; border-radius: 10px; font-size: 0.78rem; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); }
+.plug-legend { position: absolute; left: 8px; top: 40px; z-index: 2; pointer-events: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; max-width: calc(100% - 16px); padding: 4px 6px 4px 10px; background: rgb(255 255 255 / 0.92); color: #0f172a; border-radius: 10px; font-size: 0.78rem; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); }
 .plug-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .plug-legend .muted { color: #475569; }
-.plug-legend button.link { min-height: 28px; min-width: 28px; color: #475569; text-decoration: none; }
+.plug-legend button.link { min-height: 28px; min-width: 28px; color: #475569; text-decoration: none; pointer-events: auto; }
+.photo-box:not(:has(.bulb-note)) .plug-legend { top: 8px; }
+.bulb-note { position: absolute; left: 8px; top: 8px; z-index: 2; padding: 3px 10px; border-radius: 999px; background: rgb(255 255 255 / 0.92); color: #0f172a; font-size: 0.8rem; font-weight: 600; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); pointer-events: none; }
+@media (max-width: 720px) {
+  /* Phones: one short row under the photo's Undo and Fit buttons. */
+  .plug-legend, .photo-box:not(:has(.bulb-note)) .plug-legend { top: 52px; flex-wrap: nowrap; gap: 8px; font-size: 0.74rem; }
+  .plug-legend .wide-only { display: none; }
+}
