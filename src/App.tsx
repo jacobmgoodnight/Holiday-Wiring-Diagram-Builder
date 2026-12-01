@@ -30,6 +30,7 @@ import { isIosBrowserTab, keepStorage, noteBackup, noteEdit, readSafety, shouldN
 import { newVersionAvailable } from './browser/update';
 import { syncFromModel } from './outline/sync';
 import { retitle } from './outline/title';
+import { bulbTally } from './export/takeoff';
 import { iconFor, presetFromNode, presetText, suggest } from './presets/custom';
 import { PRESETS, type Preset, presetById } from './presets/presets';
 import { noteUsed } from './browser/prefs';
@@ -1330,6 +1331,9 @@ export function App() {
   const exportSvg = () => downloadSvg(layoutToSvg(fullLayout(), title), title);
   const exportPng = () => downloadPng(layoutToSvg(fullLayout(), title), title).catch((e: Error) => showToast(e.message));
   const stats = displayStats(display);
+  // Bulbs on the light strands, counted like the shopping list (from lengths typed or measured).
+  const bulbs = bulbTally(display);
+  const bulbNote = bulbs.bulbs > 0 ? ` · 💡 ${bulbs.approx ? '~' : ''}${bulbs.bulbs.toLocaleString()} bulbs` : '';
   const highlight = selected ? doc.result.lineNodeIds.indexOf(selected) : -1;
   const options = list.some((d) => d.id === doc.id) ? list : [{ id: doc.id, title }, ...list];
   const selNode = selected ? display.nodes[selected] : undefined;
@@ -1446,6 +1450,7 @@ export function App() {
           </select>
           <span className="counts">
             {stats.nodes} items · {stats.powerLinks} power · {stats.signalLinks} signal
+            {bulbNote}
           </span>
         </div>
         <div className="bar-actions">
@@ -1887,6 +1892,7 @@ export function App() {
                 <h2>{title}</h2>
                 <p className="muted small">
                   {stats.nodes} items · {stats.powerLinks} plugged in · {stats.signalLinks} signal links
+                  {bulbNote}
                 </p>
                 <ul className="tips">
                   <li>

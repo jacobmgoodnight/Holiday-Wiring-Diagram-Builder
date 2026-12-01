@@ -840,3 +840,19 @@ Decisions:
   photo stays readable.
 * **D70. Drag the plug.** Plugging in is what you do with the real plug, so the photo lets you
   do that; the step-by-step way (tap, then tap the target) stays for anyone who prefers it.
+
+## Halloween plugging and a bulb count
+
+* **Items placed as points** (inflatables, props, splitters, timers, cords) get the same plug,
+  beside the marker, amber-ringed while not plugged in; drag it onto what it plugs into, or tap
+  it to choose. Outlets (the wall) and totes have none. Splitters, smart plugs and cords that
+  say how many outputs they have show "2 free" / "full" (with Wiring on, and while choosing
+  where something plugs in); a full one rings red ("S01 is full") and doesn't take the plug,
+  where Move… would let it go over. Halloween plans are mostly these, not strands.
+* **The plug key** moved to the top of the photo (the lawn, where Halloween items stand, is at
+  the bottom) and lets taps through except its ✕; on phones it is one short row.
+* **💡 Bulbs** (`bulbTally` in `src/export/takeoff.ts`): strands only, from each strand's length
+  (typed, or measured on a photo) at its spacing, times its quantity, the shopping list's own
+  count; bushes and mega trees are bought by the net or strand. Shown in the photo's corner
+  (that photo; "Measure the photo to count bulbs" until it can) and in the counts line (the
+  plan).

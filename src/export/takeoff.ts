@@ -94,6 +94,32 @@ const fmtFt = (ft: number, approx: boolean) => `${approx ? '~' : ''}${Math.round
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
+/**
+ * Bulbs on the light strands (the whole plan, or one photo's), counted like the shopping list:
+ * from each strand's length (typed, or measured on a photo) and its spacing. Bushes and mega
+ * trees are bought by the net or strand, so they are not in it. `runs` is how many strands
+ * there are; `counted` how many had a length.
+ */
+export function bulbTally(display: Display, viewId?: string): { bulbs: number; runs: number; counted: number; approx: boolean } {
+  const only = viewId ? photoItems(display, viewId) : undefined;
+  const onBush = (n: DisplayNode) => Object.values(n.placements ?? {}).some((p) => p.kind === 'area');
+  let bulbs = 0;
+  let runs = 0;
+  let counted = 0;
+  let approx = false;
+  for (const n of Object.values(display.nodes)) {
+    if (only && !only.has(n.id)) continue;
+    if (n.kind !== 'load' || !drawnAsLights(n) || onBush(n)) continue;
+    runs++;
+    const len = lengthOf(display, n, viewId);
+    if (!len) continue;
+    counted++;
+    approx ||= len.approx;
+    bulbs += bulbCount(len.ft, spacingInOf(n)) * (n.qty ?? 1);
+  }
+  return { bulbs, runs, counted, approx };
+}
+
 export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSection[] {
   // Outline order, outlet by outlet, so IDs read naturally.
   const nodes = clusterMembers(display)

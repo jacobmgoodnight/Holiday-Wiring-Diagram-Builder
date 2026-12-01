@@ -91,6 +91,13 @@ data model, phases and the decisions that need your review.
     (end to end) they show as one joined connector. A key in the corner explains them (✕ hides
     it). The selected strand labels its ends ("plug", "open", "→ L02") and small arrows show
     which way power flows.
+  * **Items too** (inflatables, props, splitters, timers: Halloween is mostly these): each has
+    a small plug beside it, ringed amber while it isn't plugged into anything. Drag it onto an
+    outlet, a splitter or an extension cord. Splitters, smart plugs and cords show how many
+    outlets are free ("2 free", "full"), and a full one says so instead of taking the plug.
+  * **💡 Bulbs**: the photo's corner shows how many bulbs are on it, and the counts at the top
+    the whole plan's, from each strand's length (typed, or measured on the photo) and spacing,
+    the same count as the shopping list.
   * **Drag a plug** onto an outlet, a splitter or an open female to plug that strand in (the
     target rings green and says "Plug into L02 end", with the distance once the photo is
     measured; a cord is added if it doesn't reach). **Tap a plug** to choose what it plugs into
