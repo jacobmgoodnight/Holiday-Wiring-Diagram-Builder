@@ -1788,6 +1788,10 @@ export function App() {
                 openPicker({ parent: it.parentId, port: it.port });
               }}
               onSocketTap={(runId, port) => setIntent({ type: 'connect', parentId: runId, port })}
+              onStartPlug={(id) => {
+                setSelected(id);
+                setIntent({ type: 'move', nodeId: id });
+              }}
               onSplice={spliceAt}
               onMoveTap={slideFemale}
               onRemoveFemale={dropFemale}

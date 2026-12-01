@@ -1,17 +1,18 @@
 import { type PointerEvent as RPointerEvent, useEffect, useMemo, useRef, useState } from 'react';
 import type { KnownLength } from '../store/backend';
 import { prettyPort, toneOf } from '../diagram/layout';
-import type { Target } from '../model/actions';
+import { type Target, subtreeIds } from '../model/actions';
 import type { Display, DisplayNode, Measure, MeasuredLength, Placement, PhotoView } from '../model/types';
 import { GoogleLengths } from './GoogleLengths';
 import { measureSpread } from './actions';
-import { spliceable } from '../model/graph';
+import { powerParent, spliceable } from '../model/graph';
 import { iconFor } from '../presets/custom';
 import { TONE_COLORS } from '../diagram/svg';
 import {
   scaleOnFor,
   lengthFtAlong,
   hasScale,
+  gapFt,
   drawnAsLights,
   type Pt,
   areaBulbs,
@@ -67,6 +68,17 @@ const remember = (key: string, on: boolean) => {
     localStorage.setItem(key, on ? '1' : '0');
   } catch {
     // private mode: this visit only
+  }
+};
+
+/** What a dragged plug would plug into: an outlet or splitter, or a female on a run. */
+type PlugTarget = { id: string; port?: string; at: Pt; name: string };
+const LEGEND_KEY = 'wiring-sketchpad.plugLegend';
+const readLegend = () => {
+  try {
+    return localStorage.getItem(LEGEND_KEY) !== '0';
+  } catch {
+    return true;
   }
 };
 
@@ -147,6 +159,8 @@ export interface PhotoEditorProps {
   onConnectNew: (intent: Extract<PhotoIntent, { type: 'connect' }>) => void;
   /** A female on a run was tapped (nothing else going on). */
   onSocketTap: (runId: string, port: string) => void;
+  /** A run's plug tapped: choose what it plugs into (as Move…). */
+  onStartPlug?: (runId: string) => void;
   onSplice: (runId: string, along: number) => void;
   onMoveTap: (runId: string, index: number, along: number) => void;
   onRemoveFemale: (runId: string, index: number) => void;
@@ -209,6 +223,10 @@ export function PhotoEditor(props: PhotoEditorProps) {
   const [snap, setSnap] = useState<{ parent: string; port: string } | undefined>();
   /** An inline female being slid along its run. */
   const [tapPreview, setTapPreview] = useState<{ runId: string; index: number; along: number } | null>(null);
+  /** A run's plug being dragged: where it is now, and what it would plug into there. */
+  const [plugGhost, setPlugGhost] = useState<{ runId: string; at: Pt; target?: PlugTarget } | null>(null);
+  /** The key to plugs and females, while Wiring is on (dismissable, remembered). */
+  const [legend, setLegend] = useState(readLegend);
   // Light options while drawing: open on wide screens, a tap away on phones.
   const [showStyle, setShowStyle] = useState(() => typeof window === 'undefined' || window.innerWidth >= 720);
   /** Measure: the Google Maps lengths panel. */
@@ -558,6 +576,66 @@ export function PhotoEditor(props: PhotoEditorProps) {
     setTapPreview(null);
   };
 
+  // ---- A run's plug (male end): drag it onto an outlet, splitter or open female to plug it in;
+  // a tap asks what it plugs into.
+  const plugDrag = useRef<{ runId: string; start: Pt; moved: boolean } | null>(null);
+  const plugTargetAt = (runId: string, p: Pt): PlugTarget | undefined => {
+    const k = xfRef.current.k;
+    const blocked = subtreeIds(display, runId); // itself, and what it powers
+    let best: { t: PlugTarget; d: number } | undefined;
+    const consider = (t: PlugTarget, d: number, max: number) => {
+      if (d <= max && (!best || d < best.d)) best = { t, d };
+    };
+    for (const n of Object.values(display.nodes)) {
+      if (blocked.has(n.id)) continue;
+      const pl = n.placements?.[view.id];
+      if (pl?.kind === 'point' && n.kind !== 'load') {
+        const at = toPx([pl.x, pl.y], view);
+        consider({ id: n.id, at, name: n.id }, Math.hypot(at[0] - p[0], at[1] - p[1]), 28 / k);
+      } else if (pl?.kind === 'path') {
+        for (const sp of runSocketSpots(display, n.id, view) ?? []) {
+          if (sp.childId) continue;
+          consider({ id: n.id, port: sp.port, at: sp.at, name: `${n.id} ${prettyPort(sp.port)}` }, Math.hypot(sp.at[0] - p[0], sp.at[1] - p[1]), 24 / k);
+        }
+        if (spliceable(n)) {
+          // A zip cord: a new female goes in where it is plugged.
+          const near = nearestOnPolyline(shapePx(pl, view, n.smooth)!, p);
+          consider({ id: n.id, at: near.at, name: `${n.id} (new female)` }, Math.hypot(near.at[0] - p[0], near.at[1] - p[1]), 16 / k);
+        }
+      }
+    }
+    return best?.t;
+  };
+  const plugDown = (e: RPointerEvent, runId: string) => {
+    if (intent) return; // while placing, drawing or plugging in, taps go to the photo
+    e.stopPropagation();
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    plugDrag.current = { runId, start: [e.clientX, e.clientY], moved: false };
+  };
+  const plugMove = (e: RPointerEvent) => {
+    const g = plugDrag.current;
+    if (!g) return;
+    if (!g.moved && Math.hypot(e.clientX - g.start[0], e.clientY - g.start[1]) <= TAP_SLOP) return;
+    g.moved = true;
+    e.stopPropagation();
+    const at = toImage(e.clientX, e.clientY);
+    setPlugGhost({ runId: g.runId, at, target: plugTargetAt(g.runId, at) });
+  };
+  const plugUp = (e: RPointerEvent) => {
+    const g = plugDrag.current;
+    plugDrag.current = null;
+    if (!g) return;
+    e.stopPropagation();
+    setPlugGhost(null);
+    if (!g.moved) {
+      if (props.onStartPlug) props.onStartPlug(g.runId);
+      else props.onSelect(g.runId);
+      return;
+    }
+    const t = plugTargetAt(g.runId, toImage(e.clientX, e.clientY));
+    if (t) props.onPlugInto(g.runId, t.id, t.port);
+  };
+
   // ---- Data to draw (a drag in progress shows where it will land, cables included).
   const live = useMemo(() => {
     if (!preview || !display.nodes[preview.nodeId]) return display;
@@ -575,14 +653,14 @@ export function PhotoEditor(props: PhotoEditorProps) {
     return out.sort((a, b) => layer(a.placement) - layer(b.placement) || Number(a.node.id === selectedId) - Number(b.node.id === selectedId));
   }, [live, view.id, selectedId]);
   const lines = useMemo(() => (wiring ? wiringLines(live, view) : []), [live, view, wiring]);
-  // Females to show: on the selected run, on zip cords while Wiring is on, and on every run
-  // while plugging in or drawing.
+  // Plugs and females to show: on every run while Wiring is on or while plugging in or drawing,
+  // otherwise on the selected run.
   const sockets = useMemo(() => {
-    const all = intent?.type === 'move' || intent?.type === 'connect' || intent?.type === 'draw';
+    const all = intent?.type === 'move' || intent?.type === 'connect' || intent?.type === 'draw' || (wiring && !intent);
     const only = intent?.type === 'splice' ? intent.nodeId : !intent ? selectedId : undefined;
-    const out: { runId: string; spots: NonNullable<ReturnType<typeof runSocketSpots>>; plug?: [Pt, Pt] }[] = [];
+    const out: { runId: string; spots: NonNullable<ReturnType<typeof runSocketSpots>>; plug?: [Pt, Pt]; joined?: boolean }[] = [];
     for (const n of Object.values(live.nodes)) {
-      if (!all && n.id !== only && !(wiring && !intent && n.kind === 'cord')) continue;
+      if (!all && n.id !== only) continue;
       const spots = runSocketSpots(live, n.id, view) ?? [];
       const pl = n.placements?.[view.id];
       // The plug (male) end of a run: its first point, pointing away from the run.
@@ -590,8 +668,25 @@ export function PhotoEditor(props: PhotoEditorProps) {
       const plug: [Pt, Pt] | undefined = shape && shape.length > 1 ? [shape[0], shape[1]] : undefined;
       if (spots.length || plug) out.push({ runId: n.id, spots, plug });
     }
+    // A strand plugged into the female where it starts (end to end) shows one joined connector
+    // there, not its plug drawn over the female.
+    const near = 0.012 * Math.max(view.width, view.height);
+    for (const r of out) {
+      const parent = r.plug && powerParent(live, r.runId);
+      if (!parent || !r.plug) continue;
+      const spot = (out.find((o) => o.runId === parent.from)?.spots ?? runSocketSpots(live, parent.from, view) ?? []).find((sp) => sp.childId === r.runId);
+      if (spot && Math.hypot(spot.at[0] - r.plug[0][0], spot.at[1] - r.plug[0][1]) <= near) r.joined = true;
+    }
     return out;
   }, [live, view, intent, selectedId, wiring]);
+  const joinedRuns = useMemo(() => new Set(sockets.filter((r) => r.joined).map((r) => r.runId)), [sockets]);
+  // The selected run: its path (for the arrows showing which way power flows) and its connectors (labelled).
+  const selectedShape = useMemo(() => {
+    const n = selectedId ? live.nodes[selectedId] : undefined;
+    const pl = n?.placements?.[view.id];
+    return n && pl?.kind === 'path' ? shapePx(pl, view, n.smooth) : undefined;
+  }, [live, selectedId, view]);
+  const selectedConn = !intent && selectedId ? sockets.find((r) => r.runId === selectedId) : undefined;
 
   const k = xf.k;
   const u = 1 / k; // one screen pixel in photo pixels
@@ -781,7 +876,24 @@ export function PhotoEditor(props: PhotoEditorProps) {
               ) : null,
             )}
 
-            {sockets.map(({ runId, plug }) => plug && <MalePlug key={`plug-${runId}`} at={plug[0]} next={plug[1]} u={u} label={`Plug end of ${runId}`} />)}
+            {selectedShape && !intent && <FlowArrows pts={selectedShape} u={u} />}
+            {sockets.map(
+              ({ runId, plug, joined }) =>
+                plug &&
+                !joined && (
+                  <MalePlug
+                    key={`plug-${runId}`}
+                    at={plug[0]}
+                    next={plug[1]}
+                    u={u}
+                    big={runId === selectedId}
+                    label={intent ? `Plug end of ${runId}` : `Plug end of ${runId}: drag it onto what it plugs into, or tap`}
+                    onDown={(e) => plugDown(e, runId)}
+                    onMove={plugMove}
+                    onUp={plugUp}
+                  />
+                ),
+            )}
             {sockets.map(({ runId, spots }) =>
               spots.map((sp) => {
                 const moving = tapPreview && tapPreview.runId === runId && tapPreview.index === sp.index;
@@ -796,6 +908,9 @@ export function PhotoEditor(props: PhotoEditorProps) {
                     at={at}
                     u={u}
                     open={!sp.childId}
+                    joined={!!sp.childId && joinedRuns.has(sp.childId)}
+                    big={runId === selectedId}
+                    pulse={!sp.childId && (intent?.type === 'move' || intent?.type === 'connect' || (intent?.type === 'draw' && !draft.length))}
                     hot={hot || (snap?.parent === runId && snap.port === sp.port)}
                     label={sp.childId ? `${runId} ${name}: ${sp.childId} plugs in here` : `Open female ${name} on ${runId}`}
                     onDown={(e) => sockDown(e, runId, sp)}
@@ -806,6 +921,40 @@ export function PhotoEditor(props: PhotoEditorProps) {
               }),
             )}
 
+            {selectedConn && (
+              <g pointerEvents="none">
+                {selectedConn.plug &&
+                  (selectedConn.joined ? (
+                    // Joined end to end: below the connector, clear of the run's own name tag.
+                    <ConnLabel at={selectedConn.plug[0]} below u={u} text={`plug · in ${powerParent(live, selectedConn.runId)?.from ?? ''}`} />
+                  ) : (
+                    <ConnLabel at={selectedConn.plug[0]} away={selectedConn.plug[1]} u={u} text="plug" />
+                  ))}
+                {selectedConn.spots.map((sp) => (
+                  <ConnLabel key={sp.port} at={sp.at} u={u} text={sp.childId ? `→ ${sp.childId}` : 'open'} open={!sp.childId} />
+                ))}
+              </g>
+            )}
+            {plugGhost &&
+              (() => {
+                const from = sockets.find((r) => r.runId === plugGhost.runId)?.plug?.[0] ?? plugGhost.at;
+                const t = plugGhost.target;
+                // How far the plug is from it, once the photo has a scale (a cord is added past a few feet).
+                const ft = t && hasScale(view) ? Math.round(gapFt(from, t.at, view)) : 0;
+                return (
+                  <g pointerEvents="none" className="plug-ghost">
+                    <line x1={from[0]} y1={from[1]} x2={plugGhost.at[0]} y2={plugGhost.at[1]} stroke="#f59e0b" strokeWidth={2.5 * u} strokeDasharray={`${6 * u} ${4 * u}`} />
+                    {t && <circle cx={t.at[0]} cy={t.at[1]} r={17 * u} fill="rgb(22 163 74 / 0.2)" stroke="#16a34a" strokeWidth={3 * u} />}
+                    <MalePlug at={plugGhost.at} next={from} u={u} big label="" />
+                    <ConnLabel
+                      at={t ? t.at : plugGhost.at}
+                      u={u}
+                      text={t ? `Plug into ${t.name}${ft >= 2 ? ` · ~${ft} ft away` : ''}` : 'Drop on an outlet or open female'}
+                      open={!!t}
+                    />
+                  </g>
+                );
+              })()}
             {suggestions.map((sg, i) => {
               const mid: Pt = [(sg.a[0] + sg.b[0]) / 2, (sg.a[1] + sg.b[1]) / 2];
               return (
@@ -899,6 +1048,44 @@ export function PhotoEditor(props: PhotoEditorProps) {
               }}
             />
             <span className="loupe-cross" />
+          </div>
+        )}
+        {wiring && !intent && legend && sockets.length > 0 && (
+          <div className="plug-legend" role="note" aria-label="Plug key" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
+            <span>
+              <svg width="30" height="20" viewBox="-15 -10 30 20" aria-hidden="true">
+                <MalePlug at={[-2, 0]} next={[-12, 0]} u={1} label="" />
+              </svg>
+              Plug (male)
+            </span>
+            <span>
+              <svg width="30" height="20" viewBox="-15 -10 30 20" aria-hidden="true">
+                <Socket at={[0, 0]} u={1} open hot={false} label="" />
+              </svg>
+              Open female
+            </span>
+            <span>
+              <svg width="30" height="20" viewBox="-15 -10 30 20" aria-hidden="true">
+                <Socket at={[0, 0]} u={1} open={false} hot={false} label="" />
+              </svg>
+              In use
+            </span>
+            <span className="muted">Drag a plug onto what it plugs into</span>
+            <button
+              type="button"
+              className="link"
+              aria-label="Hide the plug key"
+              onClick={() => {
+                setLegend(false);
+                try {
+                  localStorage.setItem(LEGEND_KEY, '0');
+                } catch {
+                  // private mode: this visit only
+                }
+              }}
+            >
+              ✕
+            </button>
           </div>
         )}
         <div className="photo-tools" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
@@ -1620,28 +1807,144 @@ function FixBadge({ at, u }: { at: Pt; u: number }) {
 }
 
 /** The plug (male) end of a run: a plug body with two prongs pointing away from the run. */
-function MalePlug({ at, next, u, label }: { at: Pt; next: Pt; u: number; label: string }) {
+function MalePlug(props: {
+  at: Pt;
+  next: Pt;
+  u: number;
+  label: string;
+  /** The selected run's: drawn a little bigger. */
+  big?: boolean;
+  onDown?: (e: RPointerEvent) => void;
+  onMove?: (e: RPointerEvent) => void;
+  onUp?: (e: RPointerEvent) => void;
+}) {
+  const { at, next, u, label, big } = props;
+  // Pointing away from the run, as the plug hangs off the end of the strand.
   const angle = (Math.atan2(at[1] - next[1], at[0] - next[0]) * 180) / Math.PI;
+  const s = (big ? 1.3 : 1) * u;
+  const live = !!props.onDown;
   return (
-    <g className="male-plug" transform={`translate(${at[0]} ${at[1]}) rotate(${angle})`} pointerEvents="none" role="img" aria-label={label}>
-      <rect x={-6 * u} y={-5 * u} width={10 * u} height={10 * u} rx={2.5 * u} fill="#1f2937" stroke="#ffffff" strokeWidth={1.2 * u} />
-      <line x1={4 * u} y1={-2.4 * u} x2={9.5 * u} y2={-2.4 * u} stroke="#d1d5db" strokeWidth={1.8 * u} strokeLinecap="round" />
-      <line x1={4 * u} y1={2.4 * u} x2={9.5 * u} y2={2.4 * u} stroke="#d1d5db" strokeWidth={1.8 * u} strokeLinecap="round" />
+    <g
+      className={`male-plug${live ? ' grab' : ''}`}
+      transform={`translate(${at[0]} ${at[1]}) rotate(${angle})`}
+      pointerEvents={live ? undefined : 'none'}
+      role={live ? 'button' : label ? 'img' : undefined}
+      aria-label={label || undefined}
+      aria-hidden={label ? undefined : true}
+      onPointerDown={props.onDown}
+      onPointerMove={props.onMove}
+      onPointerUp={props.onUp}
+    >
+      {live && <circle r={22 * u} fill="transparent" />}
+      {/* The body, outlined in white so it reads on any photo; two prongs out the front. */}
+      <rect x={-9 * s} y={-6.5 * s} width={13 * s} height={13 * s} rx={3 * s} fill="#111827" stroke="#ffffff" strokeWidth={2 * s} />
+      <rect x={4 * s} y={-4.6 * s} width={7.5 * s} height={2.6 * s} rx={1 * s} fill="#e5e7eb" stroke="#111827" strokeWidth={0.8 * s} />
+      <rect x={4 * s} y={2 * s} width={7.5 * s} height={2.6 * s} rx={1 * s} fill="#e5e7eb" stroke="#111827" strokeWidth={0.8 * s} />
     </g>
   );
 }
 
-/** A female connector on a run: white when open, filled when something is plugged in. */
-function Socket(props: { at: Pt; u: number; open: boolean; hot: boolean; label: string; onDown: (e: RPointerEvent) => void; onMove: (e: RPointerEvent) => void; onUp: (e: RPointerEvent) => void }) {
-  const { at, u, open, hot, label } = props;
-  const w = 15 * u;
-  const h = 10 * u;
+/**
+ * A female connector on a run: white with a green ring when open (something can plug in), dark
+ * green when in use; "joined" when the next strand's plug sits in it, end to end.
+ */
+function Socket(props: {
+  at: Pt;
+  u: number;
+  open: boolean;
+  hot: boolean;
+  label: string;
+  joined?: boolean;
+  big?: boolean;
+  /** Open, while choosing what plugs in where: it pulses. */
+  pulse?: boolean;
+  onDown?: (e: RPointerEvent) => void;
+  onMove?: (e: RPointerEvent) => void;
+  onUp?: (e: RPointerEvent) => void;
+}) {
+  const { at, u, open, hot, label, joined, big, pulse } = props;
+  const s = (big ? 1.3 : 1) * u;
+  const w = 18 * s;
+  const h = 13 * s;
+  const live = !!props.onDown;
   return (
-    <g className={`socket${open ? ' open' : ''}${hot ? ' hot' : ''}`} transform={`translate(${at[0]} ${at[1]})`} role="button" aria-label={label} onPointerDown={props.onDown} onPointerMove={props.onMove} onPointerUp={props.onUp}>
-      <circle r={16 * u} fill="transparent" />
-      <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={3 * u} fill={open ? '#ffffff' : '#1f4d2b'} stroke={hot ? '#2563eb' : '#0f172a'} strokeWidth={(hot ? 2.5 : 1.5) * u} />
-      <line x1={-2.6 * u} y1={-2.4 * u} x2={-2.6 * u} y2={2.4 * u} stroke={open ? '#0f172a' : '#ffffff'} strokeWidth={1.5 * u} strokeLinecap="round" />
-      <line x1={2.6 * u} y1={-2.4 * u} x2={2.6 * u} y2={2.4 * u} stroke={open ? '#0f172a' : '#ffffff'} strokeWidth={1.5 * u} strokeLinecap="round" />
+    <g
+      className={`socket${open ? ' open' : ''}${hot ? ' hot' : ''}${pulse ? ' pulse' : ''}${joined ? ' joined' : ''}`}
+      transform={`translate(${at[0]} ${at[1]})`}
+      role={live ? 'button' : undefined}
+      aria-label={live ? label : undefined}
+      aria-hidden={live ? undefined : true}
+      pointerEvents={live ? undefined : 'none'}
+      onPointerDown={props.onDown}
+      onPointerMove={props.onMove}
+      onPointerUp={props.onUp}
+    >
+      {live && <circle r={18 * u} fill="transparent" />}
+      {open && <circle className="socket-ring" r={12.5 * s} fill="none" stroke="#16a34a" strokeWidth={2.5 * s} />}
+      {joined && <rect x={-w / 2 - 8 * s} y={-5.5 * s} width={9 * s} height={11 * s} rx={2.5 * s} fill="#111827" stroke="#ffffff" strokeWidth={1.6 * s} />}
+      <rect
+        x={-w / 2}
+        y={-h / 2}
+        width={w}
+        height={h}
+        rx={3.5 * s}
+        fill={open ? '#ffffff' : '#14532d'}
+        stroke={hot ? '#2563eb' : open ? '#0f172a' : '#ffffff'}
+        strokeWidth={(hot ? 3 : 1.8) * s}
+      />
+      <rect x={-4.6 * s} y={-3.2 * s} width={2.4 * s} height={6.4 * s} rx={1 * s} fill={open ? '#0f172a' : '#bbf7d0'} />
+      <rect x={2.2 * s} y={-3.2 * s} width={2.4 * s} height={6.4 * s} rx={1 * s} fill={open ? '#0f172a' : '#bbf7d0'} />
+    </g>
+  );
+}
+
+/** Small arrows along the selected run, from its plug toward its end: the way power flows. */
+function FlowArrows({ pts, u }: { pts: Pt[]; u: number }) {
+  const step = 64 * u;
+  const out: { at: Pt; ang: number }[] = [];
+  let next = step * 0.6;
+  let walked = 0;
+  for (let i = 1; i < pts.length && out.length < 80; i++) {
+    const a = pts[i - 1];
+    const b = pts[i];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const ang = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
+    while (next <= walked + len && out.length < 80) {
+      const t = (next - walked) / (len || 1);
+      out.push({ at: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], ang });
+      next += step;
+    }
+    walked += len;
+  }
+  const d = `M${-3 * u},${-4 * u} L${2 * u},0 L${-3 * u},${4 * u}`;
+  return (
+    <g className="flow-arrows" pointerEvents="none" aria-hidden="true">
+      {out.map((c, i) => (
+        <g key={i} transform={`translate(${c.at[0]} ${c.at[1] - 9 * u}) rotate(${c.ang})`}>
+          <path d={d} fill="none" stroke="rgba(0,0,0,0.55)" strokeWidth={3.6 * u} strokeLinecap="round" strokeLinejoin="round" />
+          <path d={d} fill="none" stroke="#fde68a" strokeWidth={1.8 * u} strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** A small tag beside a connector: away from the run for a plug, above for a female. */
+function ConnLabel({ at, away, below, u, text, open }: { at: Pt; away?: Pt; below?: boolean; u: number; text: string; open?: boolean }) {
+  let dx = 0;
+  let dy = (below ? 22 : -20) * u;
+  if (away) {
+    const d = Math.hypot(at[0] - away[0], at[1] - away[1]) || 1;
+    dx = ((at[0] - away[0]) / d) * 26 * u;
+    dy = ((at[1] - away[1]) / d) * 26 * u - 6 * u;
+  }
+  const w = (text.length * 6.3 + 14) * u;
+  return (
+    <g transform={`translate(${at[0] + dx} ${at[1] + dy})`} className="conn-label">
+      <rect x={-w / 2} y={-8.5 * u} width={w} height={17 * u} rx={8.5 * u} fill={open ? '#dcfce7' : 'rgba(255,255,255,0.95)'} stroke={open ? '#16a34a' : '#0f172a'} strokeWidth={u} />
+      <text y={4 * u} fontSize={11 * u} textAnchor="middle" fontWeight={700} fill={open ? '#14532d' : '#0f172a'}>
+        {text}
+      </text>
     </g>
   );
 }

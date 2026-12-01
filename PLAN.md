@@ -814,3 +814,29 @@ in the photo's Measure panel. Now **🗺 Google Maps ↗** sits next to *Find th
 Google Maps in satellite view on the spot the map shows when tapped (`googleMapsUrl`, the same
 link as the panel), and the add-a-length section is named for it: **Measured in Google Maps or
 with a tape? Add it here**, with the same link and the short how-to.
+
+## Plugs and females you can see
+
+Which end of a strand is male and which female wasn't obvious on the photo, and plugging in
+went through buttons. Now (`src/photo/PhotoEditor.tsx`):
+
+* **Connectors drawn to read on any photo**: the plug (male) is a dark body with a white
+  outline and two prongs pointing off the end; a female is white with a green ring when open,
+  dark green when in use. With Wiring on, every strand shows them (before, only the selected
+  one and zip cords). A strand plugged into the female where it starts shows one **joined**
+  connector, not its plug over the female. A dismissable key explains the three.
+* **The selected strand** labels its ends ("plug", "open", "→ L02", "plug · in L01") and shows
+  small arrows the way power flows, plug to end.
+* **Direct plugging**: drag a strand's plug onto an outlet, splitter, open female, or a zip
+  cord (a new female goes in there); targets exclude the strand and everything it powers. The
+  target rings green with "Plug into L02 end · ~14 ft away". Dropping uses the same action as
+  Move… (and adds a cord when it doesn't reach); tapping the plug starts Move…. Open females
+  pulse while choosing where something plugs in.
+
+Decisions:
+
+* **D69. Show the ends, don't explain them.** Shapes that look like the real thing (prongs vs
+  slots) plus one key beat a paragraph of help; labels appear only on the selected strand so the
+  photo stays readable.
+* **D70. Drag the plug.** Plugging in is what you do with the real plug, so the photo lets you
+  do that; the step-by-step way (tap, then tap the target) stays for anyone who prefers it.

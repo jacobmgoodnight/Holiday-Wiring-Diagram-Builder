@@ -85,8 +85,17 @@ data model, phases and the decisions that need your review.
     helps install.
   * New lights start with the **look you last chose** for that kind (C9s stay red if you
     made them red); "Use this look on all" in an item's details makes them all match.
-  * **⇄ Swap plug and end** flips which end of a run is the plug (male) end; the plug shows
-    as a small plug icon on the selected run.
+  * **Plugs and females** (Wiring on): every strand shows its **plug (male)** end, a dark plug
+    with prongs pointing off the end, and its **females**: white with a green ring when open,
+    dark green when something is plugged in. Where one strand plugs straight into the next
+    (end to end) they show as one joined connector. A key in the corner explains them (✕ hides
+    it). The selected strand labels its ends ("plug", "open", "→ L02") and small arrows show
+    which way power flows.
+  * **Drag a plug** onto an outlet, a splitter or an open female to plug that strand in (the
+    target rings green and says "Plug into L02 end", with the distance once the photo is
+    measured; a cord is added if it doesn't reach). **Tap a plug** to choose what it plugs into
+    instead. While you choose, open females pulse.
+  * **⇄ Swap plug and end** flips which end of a run is the plug (male) end.
   * **C9 roofline run vs C9 stringer**: pre-made strings come with bulbs and plugs; a
     stringer is wire with sockets, cut to length, with bulbs, plugs and females bought
     separately. The shopping list counts strings for one and a spool, bulbs by colour and

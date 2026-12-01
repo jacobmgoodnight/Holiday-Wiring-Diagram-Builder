@@ -53,6 +53,8 @@ interface Props {
   onConnect: (intent: Extract<PhotoIntent, { type: 'connect' }>, childId: string) => void;
   onConnectNew: (intent: Extract<PhotoIntent, { type: 'connect' }>) => void;
   onSocketTap: (runId: string, port: string) => void;
+  /** A run's plug tapped: choose what it plugs into. */
+  onStartPlug?: (runId: string) => void;
   onSplice: (runId: string, along: number) => void;
   onMoveTap: (runId: string, index: number, along: number) => void;
   onRemoveFemale: (runId: string, index: number) => void;
@@ -270,6 +272,7 @@ export function PhotoPane(props: Props) {
         onConnect={props.onConnect}
         onConnectNew={props.onConnectNew}
         onSocketTap={props.onSocketTap}
+        onStartPlug={props.onStartPlug}
         onSplice={props.onSplice}
         onMoveTap={props.onMoveTap}
         onRemoveFemale={props.onRemoveFemale}
