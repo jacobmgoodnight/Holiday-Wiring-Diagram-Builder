@@ -917,3 +917,18 @@ Decisions:
   filters or blend modes on screen.
 * **D74. Fold, don't remove.** Every menu option stays one or two taps away.
 
+## Night kept basic
+
+* Night crashed Chrome on iPhone (it reloaded with "Can't open this page"), most likely from
+  memory: the strand glow layers were photo-sized and promoted to their own layers
+  (`will-change`), each blurred. Night is now just the sky (the small stretched canvas) and
+  each bulb's own halo, with the dusk-to-night slider. Gone: the strand near glow and spill,
+  pools of light under path stakes, the glow around inflatables and props, and all
+  `will-change`. The saved picture matches (no SVG blur either). The halo strength follows the
+  slider through `--glow` on each halo, not on groups.
+
+Decisions:
+
+* **D75. Night is the sky and the bulbs.** Effects that cost memory or a GPU layer the size
+  of the photo stay out; this replaces the strand glow in D73.
+
