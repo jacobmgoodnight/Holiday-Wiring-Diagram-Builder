@@ -83,6 +83,8 @@ export interface LayoutOptions {
   direction?: LayoutDirection;
   /** Watts and amps on the cards (the CRM's load check); the standalone app leaves them off. */
   watts?: boolean;
+  /** More for a card's second line (Plug & Glow: a strand's feet and bulbs from the photo). */
+  note?: (node: DisplayNode) => string | undefined;
 }
 
 export const NODE_W = 210;
@@ -158,9 +160,9 @@ export function metaOf(node: DisplayNode, watts = true): string | undefined {
   return parts.length ? parts.join(' · ') : undefined;
 }
 
-function itemBox(node: DisplayNode, watts?: boolean): Pick<LayoutNode, 'lines' | 'meta' | 'w' | 'h'> {
+function itemBox(node: DisplayNode, options: LayoutOptions): Pick<LayoutNode, 'lines' | 'meta' | 'w' | 'h'> {
   const lines = wrap(`${node.id} ${node.label || '(no name)'}`);
-  const meta = metaOf(node, watts ?? true);
+  const meta = [metaOf(node, options.watts ?? true), options.note?.(node)].filter(Boolean).join(' · ') || undefined;
   return { lines, meta, w: NODE_W, h: PAD_Y * 2 + lines.length * LINE_H + (meta ? META_H : 0) };
 }
 
@@ -244,7 +246,7 @@ export function layoutDisplay(display: Display, options: LayoutOptions = {}): La
 
     for (const id of cluster.members) {
       const node = display.nodes[id];
-      boxes.set(id, { id, type: 'item', nodeId: id, label: node.label, cluster: cluster.id, x: 0, y: 0, tone: toneOf(node), ...itemBox(node, options.watts) });
+      boxes.set(id, { id, type: 'item', nodeId: id, label: node.label, cluster: cluster.id, x: 0, y: 0, tone: toneOf(node), ...itemBox(node, options) });
     }
     for (const id of cluster.members) {
       const box = boxes.get(id)!;
