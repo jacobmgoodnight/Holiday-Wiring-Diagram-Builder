@@ -45,6 +45,7 @@ import { type RoofSegment, roofSegments, segmentToAdd } from './roofline';
 import { type DrawShape, MEGA_TREE_STRANDS, SHAPE_HINT, SHAPE_TAPS, megaTreeStrands, shapePoints } from './shapes';
 import { installSteps } from '../export/installSteps';
 import { bulbTally } from '../export/takeoff';
+import { DEFAULT_NIGHT_LEVEL, nightLook } from './night';
 
 const FOLLOW_KEY = 'wiring-sketchpad.followEdges';
 const readFollow = () => {
@@ -71,6 +72,12 @@ const remember = (key: string, on: boolean) => {
     // private mode: this visit only
   }
 };
+
+/** The night look at a level, as CSS variables on the photo (the sky, the colour, the glow). */
+function nightStyle(level: number): React.CSSProperties {
+  const n = nightLook(level);
+  return { '--sky-top': n.top, '--sky-mid': n.mid, '--sky-bottom': n.bottom, '--sky-edge': n.edge, '--night-sat': n.saturate, '--glow': n.glow } as React.CSSProperties;
+}
 
 /** What a dragged plug would plug into: an outlet or splitter, or a female on a run. `full`: a splitter with no free outlet. */
 type PlugTarget = { id: string; port?: string; at: Pt; name: string; full?: boolean };
@@ -176,6 +183,9 @@ export interface PhotoEditorProps {
   /** Items that cannot be plug targets for the moving item. */
   blocked?: Set<string>;
   night: boolean;
+  /** How dark the night preview is: 0 dusk to 1 night. */
+  nightLevel?: number;
+  onNightLevel?: (level: number) => void;
   wiring: boolean;
   fitKey: string;
 }
@@ -802,7 +812,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
   const lightsProps = (node: LightNode, placement: Placement) => ({ node, placement, view, u, ub, night, grad });
 
   return (
-    <div className={`photo${night ? ' night' : ''}`}>
+    <div className={`photo${night ? ' night' : ''}`} style={night ? nightStyle(props.nightLevel ?? DEFAULT_NIGHT_LEVEL) : undefined}>
       <div
         className={`photo-box${intent ? ' armed' : ''}`}
         ref={box}
@@ -1133,6 +1143,20 @@ export function PhotoEditor(props: PhotoEditorProps) {
             />
             <span className="loupe-cross" />
           </div>
+        )}
+        {night && props.onNightLevel && !intent && (
+          <label className="night-level" title="How dark: dusk to night" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
+            <span aria-hidden="true">🌆</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round((props.nightLevel ?? DEFAULT_NIGHT_LEVEL) * 100)}
+              aria-label="How dark: dusk to night"
+              onChange={(e) => props.onNightLevel!(Number(e.target.value) / 100)}
+            />
+            <span aria-hidden="true">🌙</span>
+          </label>
         )}
         {photoBulbs.runs > 0 && !night && (!intent || intent.type === 'draw') && (
           <div className="bulb-note" role="status" aria-label="Bulbs on this photo">
@@ -1659,7 +1683,7 @@ export function Marker({ node, at, r, u, night, selected, target, dim, onDown, o
         aria-label={`${node.id} ${node.label} on photo`}
       >
         <circle r={r * 1.5} fill="transparent" />
-        {lit && <circle r={r * 3.2} fill="url(#item-glow)" style={{ mixBlendMode: 'screen' }} />}
+        {lit && <circle className="glow" r={r * 3.2} fill="url(#item-glow)" style={{ mixBlendMode: 'screen' }} />}
         {selected && <circle r={r} fill="none" stroke="#f59e0b" strokeWidth={3 * u} />}
         <text y={6 * u} fontSize={18 * u} textAnchor="middle" opacity={lit ? 1 : 0.35}>
           {iconFor(node)}
@@ -1810,7 +1834,7 @@ export function Lights(props: LightsProps) {
         ) : (
           <polyline points={bulbs.map((p) => p.join(',')).join(' ')} fill="none" stroke={wire} strokeWidth={wireW * 0.8} opacity={0.8} />
         )}
-        {night && <g style={{ mixBlendMode: 'screen' }}>{bulbs.map((p, i) => halo(p, i, w * 0.9))}</g>}
+        {night && <g className="glow" style={{ mixBlendMode: 'screen' }}>{bulbs.map((p, i) => halo(p, i, w * 0.9))}</g>}
         {bulbs.map((p, i) => bulb(p, i, shapeKind === 'mini' ? rot(i) : 0))}
       </>
     );
@@ -1822,13 +1846,13 @@ export function Lights(props: LightsProps) {
           <line key={`s${i}`} x1={p[0]} y1={p[1]} x2={p[0]} y2={p[1] - stakeH} stroke={wire} strokeWidth={Math.max(0.35 * inch, 1.2 * ub)} strokeLinecap="round" />
         ))}
         {night && (
-          <g style={{ mixBlendMode: 'screen' }}>
+          <g className="glow" style={{ mixBlendMode: 'screen' }}>
             {bulbs.map((p, i) => (
               <ellipse key={`pool${i}`} cx={p[0]} cy={p[1]} rx={w * 3.2} ry={w * 1.1} fill="url(#ground-pool)" />
             ))}
           </g>
         )}
-        {night && <g style={{ mixBlendMode: 'screen' }}>{bulbs.map((p, i) => halo([p[0], p[1] - stakeH], i, w * 1.2))}</g>}
+        {night && <g className="glow" style={{ mixBlendMode: 'screen' }}>{bulbs.map((p, i) => halo([p[0], p[1] - stakeH], i, w * 1.2))}</g>}
         {bulbs.map((p, i) => bulb([p[0], p[1] - stakeH], i))}
       </>
     );
@@ -1844,7 +1868,7 @@ export function Lights(props: LightsProps) {
         {drops.map((d, i) => (
           <line key={`d${i}`} x1={d.p[0]} y1={d.p[1]} x2={d.p[0]} y2={d.p[1] + d.len} stroke={wire} strokeWidth={wireW * 0.7} />
         ))}
-        {night && <g style={{ mixBlendMode: 'screen' }}>{drops.flatMap((d, i) => d.on.map((q, j) => halo(q, i * 7 + j, -w * 0.9)))}</g>}
+        {night && <g className="glow" style={{ mixBlendMode: 'screen' }}>{drops.flatMap((d, i) => d.on.map((q, j) => halo(q, i * 7 + j, -w * 0.9)))}</g>}
         {drops.flatMap((d, i) => d.on.map((q, j) => bulb(q, i * 7 + j, 180)))}
       </>
     );
@@ -1852,7 +1876,7 @@ export function Lights(props: LightsProps) {
     const rot = (i: number) => (shapeKind === 'mini' ? (((i * 37) % 3) - 1) * 24 : 0);
     body = (
       <>
-        {night && <g style={{ mixBlendMode: 'screen' }}>{bulbs.map((p, i) => halo(p, i, shapeKind === 'c9' ? w * 1.2 : shapeKind === 'pixel' ? 0 : w * 0.9))}</g>}
+        {night && <g className="glow" style={{ mixBlendMode: 'screen' }}>{bulbs.map((p, i) => halo(p, i, shapeKind === 'c9' ? w * 1.2 : shapeKind === 'pixel' ? 0 : w * 0.9))}</g>}
         {bulbs.map((p, i) => bulb(p, i, rot(i)))}
       </>
     );
@@ -1886,7 +1910,7 @@ export function Lights(props: LightsProps) {
       <g pointerEvents="none" opacity={draft ? 0.85 : undefined}>
         {wash && (
           // Glows add light to the dark photo (screen blending), as real light does.
-          <g style={{ mixBlendMode: 'screen' }}>
+          <g className="glow" style={{ mixBlendMode: 'screen' }}>
             <filter id={`wash-${fid}`} filterUnits="userSpaceOnUse" x={b.x0 - pad} y={b.y0 - pad} width={b.x1 - b.x0 + pad * 2} height={b.y1 - b.y0 + pad * 2}>
               <feGaussianBlur stdDeviation={w * 2.2} />
             </filter>
