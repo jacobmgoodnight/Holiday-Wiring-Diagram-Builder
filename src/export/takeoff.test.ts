@@ -3,7 +3,7 @@ import { updateNode } from '../model/actions';
 import type { PhotoView } from '../model/types';
 import { buildDisplay } from '../outline/build';
 import { addView, setPlacement } from '../photo/actions';
-import { photoItems, takeoff, takeoffRows, takeoffText } from './takeoff';
+import { photoItems, photoNote, takeoff, takeoffRows, takeoffText } from './takeoff';
 
 const text = `# Test
 O01 Porch outlet
@@ -118,3 +118,17 @@ describe('mega tree', () => {
     ]);
   });
 });
+
+describe('plan cards from the photos', () => {
+  it("adds a strand's feet from the photo and its bulbs, and what is on no photo yet", () => {
+    const d = plan();
+    expect(photoNote(d, d.nodes.L02)).toEqual({ text: '~20 ft · 21 bulbs', missing: false }); // 20 ft measured on the photo
+    expect(photoNote(d, d.nodes.L01)).toEqual({ text: '41 bulbs · 📷 not on a photo', missing: true }); // 40 ft typed
+    expect(photoNote(d, d.nodes.L06)).toEqual({ text: undefined, missing: false }); // a bush: bought by the net
+    expect(photoNote(d, d.nodes.C01)).toEqual({ text: undefined, missing: false }); // cords are drawn as cables
+    expect(photoNote(d, d.nodes.O01).missing).toBe(true);
+    const noPhotos = buildDisplay(text, { id: 'n' }).display;
+    expect(photoNote(noPhotos, noPhotos.nodes.O01)).toEqual({ text: undefined, missing: false });
+  });
+});
+

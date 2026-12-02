@@ -45,7 +45,8 @@ import { type RoofSegment, roofSegments, segmentToAdd } from './roofline';
 import { type DrawShape, MEGA_TREE_STRANDS, SHAPE_HINT, SHAPE_TAPS, megaTreeStrands, shapePoints } from './shapes';
 import { installSteps } from '../export/installSteps';
 import { bulbTally } from '../export/takeoff';
-import { DEFAULT_NIGHT_LEVEL, nightVars, paintNightSky } from './night';
+import { paintNightSky } from '../browser/night';
+import { DEFAULT_NIGHT_LEVEL, nightVars } from './night';
 
 const FOLLOW_KEY = 'wiring-sketchpad.followEdges';
 const readFollow = () => {

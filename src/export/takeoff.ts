@@ -120,6 +120,27 @@ export function bulbTally(display: Display, viewId?: string): { bulbs: number; r
   return { bulbs, runs, counted, approx };
 }
 
+/**
+ * What a plan card adds from the photos: a strand's feet measured on a photo (when none is
+ * typed) and its bulbs, like the shopping list; and, once the plan has a photo, whether an
+ * outlet or a light or prop is on none of them yet.
+ */
+export function photoNote(display: Display, node: DisplayNode): { text?: string; missing: boolean } {
+  const views = display.views ?? [];
+  const missing = views.length > 0 && !node.retired && (node.kind === 'outlet' || node.kind === 'load') && !views.some((v) => node.placements?.[v.id]);
+  const parts: string[] = [];
+  const onBush = Object.values(node.placements ?? {}).some((p) => p.kind === 'area');
+  if (node.kind === 'load' && drawnAsLights(node) && !onBush) {
+    const len = lengthOf(display, node);
+    if (len) {
+      if (node.lengthFt === undefined) parts.push(fmtFt(len.ft, true));
+      parts.push(plural(bulbCount(len.ft, spacingInOf(node)) * (node.qty ?? 1), 'bulb'));
+    }
+  }
+  if (missing) parts.push('📷 not on a photo');
+  return { text: parts.join(' · ') || undefined, missing };
+}
+
 export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSection[] {
   // Outline order, outlet by outlet, so IDs read naturally.
   const nodes = clusterMembers(display)

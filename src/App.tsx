@@ -30,7 +30,7 @@ import { isIosBrowserTab, keepStorage, noteBackup, noteEdit, readSafety, shouldN
 import { newVersionAvailable } from './browser/update';
 import { syncFromModel } from './outline/sync';
 import { retitle } from './outline/title';
-import { bulbTally } from './export/takeoff';
+import { bulbTally, photoNote } from './export/takeoff';
 import { iconFor, presetFromNode, presetText, suggest } from './presets/custom';
 import { PRESETS, type Preset, presetById } from './presets/presets';
 import { noteUsed } from './browser/prefs';
@@ -302,6 +302,8 @@ export function App() {
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const loadingPhotos = useRef(new Set<string>());
   const [tag, setTag] = useState('');
+  /** Plan: highlight what is not on a photo yet. */
+  const [missingOnly, setMissingOnly] = useState(false);
   const [dialog, setDialog] = useState<null | 'restore' | 'copy' | 'changes'>(null);
   const [changes, setChanges] = useState<{ source: string | null; list: Change[] | null } | null>(null);
   const lastAuto = useRef(new Map<string, number>());
@@ -352,6 +354,7 @@ export function App() {
     setPicker(null);
     setDialog(null);
     setTag('');
+    setMissingOnly(false);
     setIntent(undefined);
     setViewId(undefined);
     setRenaming(undefined);
@@ -701,7 +704,10 @@ export function App() {
   const clusters = useMemo(() => (display ? clusterList(display) : []), [display]);
   const activeView = view !== OVERALL && !clusters.some((c) => c.id === view) ? OVERALL : view;
   const layout = useMemo(
-    () => (display ? layoutDisplay(display, { focus: activeView === OVERALL ? null : activeView, collapsed: folded, direction, watts: features().loads }) : null),
+    () =>
+      display
+        ? layoutDisplay(display, { focus: activeView === OVERALL ? null : activeView, collapsed: folded, direction, watts: features().loads, note: (n) => photoNote(display, n).text })
+        : null,
     [display, activeView, folded, direction],
   );
   const subtreeOf = useCallback((id: string) => (display ? subtreeIds(display, id) : new Set<string>()), [display]);
@@ -1338,7 +1344,14 @@ export function App() {
   const options = list.some((d) => d.id === doc.id) ? list : [{ id: doc.id, title }, ...list];
   const selNode = selected ? display.nodes[selected] : undefined;
   const allTags = [...new Set(Object.values(display.nodes).flatMap((n) => n.tags))].sort();
-  const dimmed = tag ? new Set(Object.values(display.nodes).filter((n) => !n.tags.includes(tag)).map((n) => n.id)) : undefined;
+  // Plan: what is not on a photo yet (outlets, lights and props), to highlight.
+  const notOnPhoto = Object.values(display.nodes).filter((n) => photoNote(display, n).missing);
+  const showMissing = missingOnly && notOnPhoto.length > 0;
+  const dimmed = showMissing
+    ? new Set(Object.values(display.nodes).filter((n) => !photoNote(display, n).missing).map((n) => n.id))
+    : tag
+      ? new Set(Object.values(display.nodes).filter((n) => !n.tags.includes(tag)).map((n) => n.id))
+      : undefined;
   const selBarShown = !!selNode && !moving && !intent && mode !== 'install';
   const selParent = selNode ? homeLink(display, selNode.id) : undefined;
   const selBar = selNode && selBarShown && (
@@ -1668,6 +1681,17 @@ export function App() {
                 {c.title}
               </button>
             ))}
+            {notOnPhoto.length > 0 && (
+              <button
+                type="button"
+                className={showMissing ? 'chip on' : 'chip'}
+                aria-pressed={showMissing}
+                onClick={() => setMissingOnly((v) => !v)}
+                title="Outlets, lights and props not drawn or placed on any photo yet: tap to highlight them"
+              >
+                📷 {notOnPhoto.length} not on a photo
+              </button>
+            )}
             {allTags.length > 0 && (
               <select className="tag-filter" aria-label="Highlight tag" value={tag} onChange={(e) => setTag(e.target.value)}>
                 <option value="">All tags</option>

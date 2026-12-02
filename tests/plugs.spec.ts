@@ -219,6 +219,16 @@ test('night is a preview: the lights glow on a darkened photo, with no tags, con
 test('the plan links back to the photo: a drawn item has "📷 On photo"', async ({ page, isMobile }) => {
   await strands(page);
   await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  // Everything is on the photo: no "not on a photo" yet. Add an inflatable in the plan: now there is.
+  await expect(page.getByRole('button', { name: /not on a photo/ })).toHaveCount(0);
+  await page.locator('.react-flow__node-item').filter({ hasText: 'O01' }).first().click();
+  await page.getByRole('region', { name: 'Selected O01' }).getByRole('button', { name: '+ Plug in' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Add Inflatable', exact: true }).first().click();
+  const missing = page.getByRole('button', { name: '📷 1 not on a photo' });
+  await missing.click();
+  await expect(missing).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.react-flow__node-item').filter({ hasText: 'Inflatable' }).first()).toContainText('📷 not on a photo');
+  await missing.click();
   await page.locator('.react-flow__node-item').filter({ hasText: 'L01' }).first().click();
   const bar = page.getByRole('region', { name: 'Selected L01' });
   await expect(bar).toBeVisible();

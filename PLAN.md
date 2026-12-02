@@ -943,3 +943,21 @@ Decisions:
 
 * **D76. Lines move on purpose only.** A pan or zoom can start anywhere on the photo.
 
+## The plan shows what the photos know
+
+* `photoNote` (`src/export/takeoff.ts`, pure): a strand's feet from a photo when none is typed
+  and its bulbs (as the shopping list counts them; bushes are bought by the net, so none), and,
+  once the plan has a photo, whether an outlet, light or prop is on no photo yet (cords and
+  splitters are drawn as cables, so they never are). The diagram takes it through
+  `LayoutOptions.note`, after the card's own details. A **📷 N not on a photo** chip in the
+  Plan bar highlights those items (dims the rest); it resets with the plan.
+
+Decisions:
+
+* **D77. The plan is the checklist.** What still needs a place on the photo is visible where
+  the wiring is planned.
+* The night level's storage and the sky painter moved to `src/browser/night.ts`: the CRM checks
+  the core against its server runtime (no `localStorage`, no canvas). Plug & Glow now runs the
+  same check in its build (`tsconfig.core.json`, with `types/core.d.ts` for `structuredClone`
+  and `Blob`), so browser-only code in the core fails here first.
+

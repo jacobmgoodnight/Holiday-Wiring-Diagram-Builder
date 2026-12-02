@@ -266,7 +266,10 @@ data model, phases and the decisions that need your review.
   Every card has a round **+** on its edge to plug something into it; a corner key says
   which colour is which (power, lights and props, controllers, new this year); cards show
   feet, counts and status, not watts. A selected item drawn on a photo has **📷 On photo**,
-  which opens that photo with it selected.
+  which opens that photo with it selected. Strand cards show their feet measured on the photo
+  and their bulbs (~42 ft · 43 bulbs); once the plan has a photo, outlets, lights and props on
+  no photo yet say "📷 not on a photo", and a **📷 N not on a photo** chip above the plan
+  highlights them.
 * After the first visit it works offline, and can be added to the iPhone home screen.
 
 ## Excel
