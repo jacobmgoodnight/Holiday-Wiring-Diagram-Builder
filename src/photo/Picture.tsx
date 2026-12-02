@@ -65,7 +65,7 @@ export function MockupSvg({ display, view, night, items, cables, numbers }: { di
       {items &&
         placed.map(({ node, placement }) =>
           placement.kind === 'point' ? (
-            <Marker key={node.id} node={node} at={toPx([placement.x, placement.y], view)} r={17 * u} u={u} selected={false} target={false} dim={false} onDown={none} onMove={none} onUp={none} />
+            <Marker key={node.id} node={node} at={toPx([placement.x, placement.y], view)} r={17 * u} u={u} night={night} selected={false} target={false} dim={false} onDown={none} onMove={none} onUp={none} />
           ) : null,
         )}
       {numbers &&
@@ -128,12 +128,29 @@ export async function renderPicture(display: Display, view: PhotoView, photoUrl:
     canvas.height = view.height;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('This browser cannot make pictures');
+    if (opts.night && 'filter' in ctx) ctx.filter = 'saturate(0.6) contrast(1.08)';
     ctx.drawImage(photo, 0, 0, view.width, view.height);
+    ctx.filter = 'none';
     if (opts.night) {
-      ctx.fillStyle = 'rgba(4, 8, 22, 0.7)';
+      // The same blue-hour grade as on screen: a sky-to-ground tint multiplied in, darker edges.
+      ctx.globalCompositeOperation = 'multiply';
+      const sky = ctx.createLinearGradient(0, 0, 0, view.height);
+      sky.addColorStop(0, 'rgb(52, 66, 120)');
+      sky.addColorStop(0.45, 'rgb(44, 52, 88)');
+      sky.addColorStop(1, 'rgb(34, 36, 50)');
+      ctx.fillStyle = sky;
       ctx.fillRect(0, 0, view.width, view.height);
+      const r = Math.max(view.width, view.height) * 0.75;
+      const edge = ctx.createRadialGradient(view.width / 2, view.height * 0.42, r * 0.5, view.width / 2, view.height * 0.42, r);
+      edge.addColorStop(0, 'rgba(255,255,255,1)');
+      edge.addColorStop(1, 'rgba(166,166,166,1)');
+      ctx.fillStyle = edge;
+      ctx.fillRect(0, 0, view.width, view.height);
+      // The lights add light, as on screen.
+      ctx.globalCompositeOperation = 'screen';
     }
     ctx.drawImage(overlay, 0, 0, view.width, view.height);
+    ctx.globalCompositeOperation = 'source-over';
     return await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not make the picture'))), 'image/jpeg', 0.92));
   } finally {
     URL.revokeObjectURL(overlayUrl);
