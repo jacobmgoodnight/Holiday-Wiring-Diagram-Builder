@@ -5,7 +5,7 @@ import { downloadBlob, fileSlug } from '../browser/exportImage';
 import type { Display, DisplayNode, Placement, PhotoView } from '../model/types';
 import { Sheet } from '../ui/Sheet';
 import { bulbColors, cablePath, toPx, wiringLines } from './geometry';
-import { BulbDefs, Lights, Marker, NightGlow } from './PhotoEditor';
+import { BulbDefs, Lights, Marker } from './PhotoEditor';
 import { DEFAULT_NIGHT_LEVEL, paintNightSky } from './night';
 
 export interface PictureOptions {
@@ -54,7 +54,6 @@ export function MockupSvg({ display, view, night, items, cables, numbers }: { di
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width={view.width} height={view.height} viewBox={`0 0 ${view.width} ${view.height}`}>
       <BulbDefs colors={colors} />
-      {night && <NightGlow items={placed} view={view} ub={u} svg />}
       {placed.filter((x) => x.placement.kind === 'area').map((x) => lights(x.node, x.placement))}
       {lines.map((l) => {
         const d = cablePath(l.from, l.to);

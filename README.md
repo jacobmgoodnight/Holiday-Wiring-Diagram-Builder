@@ -38,13 +38,11 @@ data model, phases and the decisions that need your review.
   and redo on the photo. Add a photo of your house (or the sample house), draw light runs
   along the roofline, drop items where they go, and press 🌙 Night to preview. Measure a
   known length once and every run shows its feet and bulb count.
-  * **🌙 Night** is a preview of the finished display: a blue-hour sky over a darkened photo,
-    each strand's light spilling onto the eaves and walls below it, bushes and nets glowing,
-    pools of light under path stakes, inflatables and lit props glowing; no tags, cables or
-    connectors. A **🌆 ━━●━━ 🌙** slider on the photo goes from dusk (the sky still blue, the
-    house easy to see) to full night (the lights carry the picture); it is remembered on this
-    device. 📸 Save picture uses the same look and darkness. It is built to stay smooth on a
-    phone while panning, zooming and sliding.
+  * **🌙 Night** is a preview of the finished display: a blue-hour sky over the photo and
+    every bulb glowing; no tags, cables or connectors. A **🌆 ━━●━━ 🌙** slider on the photo
+    goes from dusk (the sky still blue, the house easy to see) to full night (the lights carry
+    the picture); it is remembered on this device. 📸 Save picture uses the same look and
+    darkness. It is kept simple on purpose, so phones stay smooth.
   * **The photo stays tidy** (phone or computer): strand tags show just the ID (tap a strand
     for its feet and bulbs, or zoom well in), a cord too short says "C06 ⚠", and the plug key
     folds to a small "?" after a few seconds.
