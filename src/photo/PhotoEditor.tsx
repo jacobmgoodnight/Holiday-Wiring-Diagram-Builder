@@ -431,7 +431,15 @@ export function PhotoEditor(props: PhotoEditorProps) {
     ptrs.current.delete(e.pointerId);
     if (ptrs.current.size) return;
     gesture.current = null;
+    const line = drag.current?.passive ? drag.current : null;
+    if (line) drag.current = null;
     if (!g || g.moved) return;
+    if (line) {
+      // A tap on a light line: as a tap on any item (select it, plug into it, tick it…).
+      drag.current = line;
+      endDrag(e);
+      return;
+    }
     tapAt(toImage(e.clientX, e.clientY));
   };
   const onWheel = (e: React.WheelEvent) => {
@@ -519,15 +527,23 @@ export function PhotoEditor(props: PhotoEditorProps) {
   };
 
   // ---- Marker and vertex drags (commit on release; a tap selects).
-  const drag = useRef<{ id: string; start: Pt; base: Placement; vertex?: number; moved: boolean } | null>(null);
+  // A whole light line or bush never moves by dragging (too easy to do by accident while
+  // panning or zooming on a phone): a press on it pans and pinches like the photo, and a tap
+  // selects it. Its points move one at a time once selected, or "Redraw on photo".
+  const drag = useRef<{ id: string; start: Pt; base: Placement; vertex?: number; moved: boolean; passive?: boolean } | null>(null);
   const startDrag = (e: RPointerEvent, nodeId: string, base: Placement, vertex?: number) => {
+    if (base.kind !== 'point' && vertex === undefined) {
+      // Let the photo have the gesture; its pointer-up decides whether this was a tap.
+      drag.current = { id: nodeId, start: [e.clientX, e.clientY], base, moved: false, passive: true };
+      return;
+    }
     e.stopPropagation();
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     drag.current = { id: nodeId, start: [e.clientX, e.clientY], base, vertex, moved: false };
   };
   const moveDrag = (e: RPointerEvent) => {
     const d = drag.current;
-    if (!d) return;
+    if (!d || d.passive) return;
     const dx = (e.clientX - d.start[0]) / xfRef.current.k;
     const dy = (e.clientY - d.start[1]) / xfRef.current.k;
     if (!d.moved && Math.hypot(e.clientX - d.start[0], e.clientY - d.start[1]) <= TAP_SLOP) return;
