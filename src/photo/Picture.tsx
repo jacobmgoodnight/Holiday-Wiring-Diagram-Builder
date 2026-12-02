@@ -6,7 +6,8 @@ import type { Display, DisplayNode, Placement, PhotoView } from '../model/types'
 import { Sheet } from '../ui/Sheet';
 import { bulbColors, cablePath, toPx, wiringLines } from './geometry';
 import { BulbDefs, Lights, Marker } from './PhotoEditor';
-import { DEFAULT_NIGHT_LEVEL, paintNightSky } from './night';
+import { paintNightSky } from '../browser/night';
+import { DEFAULT_NIGHT_LEVEL } from './night';
 
 export interface PictureOptions {
   night: boolean;

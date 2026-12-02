@@ -956,4 +956,8 @@ Decisions:
 
 * **D77. The plan is the checklist.** What still needs a place on the photo is visible where
   the wiring is planned.
+* The night level's storage and the sky painter moved to `src/browser/night.ts`: the CRM checks
+  the core against its server runtime (no `localStorage`, no canvas). Plug & Glow now runs the
+  same check in its build (`tsconfig.core.json`, with `types/core.d.ts` for `structuredClone`
+  and `Blob`), so browser-only code in the core fails here first.
 

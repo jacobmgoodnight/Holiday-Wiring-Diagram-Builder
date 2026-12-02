@@ -10,7 +10,7 @@ import { type Pt, drawnAsLights, drawnAsRun, drawsAsArea, unplaced, hasScale } f
 import type { LightOpts } from './LightOptions';
 import { type LightNode, PhotoEditor, type PhotoEditorProps, type PhotoIntent } from './PhotoEditor';
 import { PictureSheet } from './Picture';
-import { readNightLevel, saveNightLevel } from './night';
+import { readNightLevel, saveNightLevel } from '../browser/night';
 
 /** Light styles offered by "Draw lights" (built-in presets): along the house, and on bushes. */
 const RUN_PRESETS = ['c9', 'c9stringer', 'mini', 'icicle', 'pathway'];

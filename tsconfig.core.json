@@ -1,0 +1,12 @@
+{
+  // The pure core, without browser types (as the Goodnight Glow CRM checks it, against its
+  // server runtime): browser-only code belongs in src/browser, src/sync, src/ui or a .tsx file.
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.core.tsbuildinfo",
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src", "types/core.d.ts"],
+  "exclude": ["src/browser", "src/sync", "src/ui", "src/**/*.tsx", "src/**/*.test.ts", "src/photo/image.ts"]
+}
