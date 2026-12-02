@@ -1,6 +1,6 @@
 import { readFileSync, statSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { expectText, newDisplay, openDetails } from './helpers';
+import { expectText, newDisplay, openDetails, menuItem } from './helpers';
 
 /** Screen point for a spot on the sample house (1600 × 1000 drawing). */
 async function at(page: Page, x: number, y: number): Promise<[number, number]> {
@@ -101,8 +101,7 @@ test('photo and placements survive a reload; a backup carries the photo', async 
   await expect(page.getByRole('button', { name: 'O01 Outlet on photo' })).toBeVisible();
 
   const dl = page.waitForEvent('download');
-  await page.getByLabel('More display actions').click();
-  await page.getByRole('menuitem', { name: 'Back up all displays (JSON)' }).click();
+  await menuItem(page, 'Back up all displays (JSON)');
   const backup = JSON.parse(readFileSync((await (await dl).path())!, 'utf8'));
   expect(backup.version).toBe(2);
   expect(backup.photos.length).toBeGreaterThan(0);
@@ -256,8 +255,7 @@ test('save the photo with its lights as a picture, and get a shopping list with 
   await page.keyboard.press('Escape');
 
   // The shopping list: feet from the measured photo, bulbs at 12 in.
-  await page.getByLabel('More display actions').click();
-  await page.getByRole('menuitem', { name: 'Shopping list…' }).click();
+  await menuItem(page, 'Shopping list…');
   const list = page.getByRole('dialog', { name: 'Shopping list' });
   const lights = list.getByRole('region', { name: 'Lights along the house' });
   await expect(lights).toContainText('C9/C7 light strings · Warm white · 12″ apart');

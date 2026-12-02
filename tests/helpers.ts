@@ -3,10 +3,17 @@ import { type Page, expect } from '@playwright/test';
 /** The outline text box (only on screen while "Edit as text" is open). */
 export const outline = (page: Page) => page.getByRole('textbox', { name: 'Outline' });
 
+/** ⋯ → an item, opening the group it is folded into first when it is in one. */
+export async function menuItem(page: Page, name: string) {
+  await page.getByLabel('More display actions').click();
+  const item = page.getByRole('menuitem', { name });
+  if (!(await item.isVisible())) await page.locator('.menu-list .menu-group').filter({ has: page.getByRole('menuitem', { name, includeHidden: true }) }).locator('summary').click();
+  await item.click();
+}
+
 export async function openText(page: Page) {
   if (await outline(page).isVisible()) return;
-  await page.getByLabel('More display actions').click();
-  await page.getByRole('menuitem', { name: 'Edit as text…' }).click();
+  await menuItem(page, 'Edit as text…');
   await expect(outline(page)).toBeVisible();
 }
 

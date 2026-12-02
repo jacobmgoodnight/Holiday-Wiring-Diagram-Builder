@@ -1,4 +1,4 @@
-import { type PointerEvent as RPointerEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type PointerEvent as RPointerEvent, forwardRef, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KnownLength } from '../store/backend';
 import { prettyPort, toneOf } from '../diagram/layout';
 import { type Target, subtreeIds } from '../model/actions';
@@ -45,7 +45,7 @@ import { type RoofSegment, roofSegments, segmentToAdd } from './roofline';
 import { type DrawShape, MEGA_TREE_STRANDS, SHAPE_HINT, SHAPE_TAPS, megaTreeStrands, shapePoints } from './shapes';
 import { installSteps } from '../export/installSteps';
 import { bulbTally } from '../export/takeoff';
-import { DEFAULT_NIGHT_LEVEL, nightLook } from './night';
+import { DEFAULT_NIGHT_LEVEL, nightVars, paintNightSky } from './night';
 
 const FOLLOW_KEY = 'wiring-sketchpad.followEdges';
 const readFollow = () => {
@@ -75,8 +75,7 @@ const remember = (key: string, on: boolean) => {
 
 /** The night look at a level, as CSS variables on the photo (the sky, the colour, the glow). */
 function nightStyle(level: number): React.CSSProperties {
-  const n = nightLook(level);
-  return { '--sky-top': n.top, '--sky-mid': n.mid, '--sky-bottom': n.bottom, '--sky-edge': n.edge, '--night-sat': n.saturate, '--glow': n.glow } as React.CSSProperties;
+  return nightVars(level) as React.CSSProperties;
 }
 
 /** What a dragged plug would plug into: an outlet or splitter, or a female on a run. `full`: a splitter with no free outlet. */
@@ -252,6 +251,19 @@ export function PhotoEditor(props: PhotoEditorProps) {
   const legendFolded = useRef(false);
   // Light options while drawing: open on wide screens, a tap away on phones.
   const [showStyle, setShowStyle] = useState(() => typeof window === 'undefined' || window.innerWidth >= 720);
+  /** The photo (for the night look's CSS variables) and the dusk-to-night slider. */
+  const photoRoot = useRef<HTMLDivElement>(null);
+  const darkInput = useRef<HTMLInputElement>(null);
+  const skyCanvas = useRef<HTMLCanvasElement>(null);
+  const onNightLevel = props.onNightLevel;
+  // Let go of the slider (or a key changes it): keep the level.
+  useEffect(() => {
+    const el = darkInput.current;
+    if (!el || !onNightLevel) return;
+    const keep = () => onNightLevel(Number(el.value) / 100);
+    el.addEventListener('change', keep);
+    return () => el.removeEventListener('change', keep);
+  });
   /** Measure: the Google Maps lengths panel. */
   const [gmaps, setGmaps] = useState(false);
 
@@ -748,8 +760,9 @@ export function PhotoEditor(props: PhotoEditorProps) {
 
   const k = xf.k;
   const u = 1 / k; // one screen pixel in photo pixels
-  // A small photo on a phone: short tags (the ID; the selected one says more) and smaller connectors.
-  const compact = (box.current?.clientWidth ?? 1000) < 720 && view.width * k < 1100;
+  // Short tags (the ID; the selected one says more) and smaller connectors, on a phone or a
+  // computer, until zoomed well in.
+  const compact = view.width * k < ((box.current?.clientWidth ?? 1000) < 720 ? 1100 : 1700);
   const cu = compact ? u * 0.8 : u;
   const ub = 1 / quantize(k);
   const markerR = 17 * u;
@@ -812,7 +825,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
   const lightsProps = (node: LightNode, placement: Placement) => ({ node, placement, view, u, ub, night, grad });
 
   return (
-    <div className={`photo${night ? ' night' : ''}`} style={night ? nightStyle(props.nightLevel ?? DEFAULT_NIGHT_LEVEL) : undefined}>
+    <div ref={photoRoot} className={`photo${night ? ' night' : ''}`} style={night ? nightStyle(props.nightLevel ?? DEFAULT_NIGHT_LEVEL) : undefined}>
       <div
         className={`photo-box${intent ? ' armed' : ''}`}
         ref={box}
@@ -830,7 +843,8 @@ export function PhotoEditor(props: PhotoEditorProps) {
       >
         <div className="photo-stage" style={{ transform: `translate(${xf.x}px, ${xf.y}px) scale(${k})`, width: view.width, height: view.height }}>
           {photoUrl ? <img src={photoUrl} alt="" width={view.width} height={view.height} draggable={false} /> : <div className="photo-missing">Loading photo…</div>}
-          {night && <div className="night-sky" aria-hidden="true" />}
+          {night && <NightSky ref={skyCanvas} view={view} level={props.nightLevel ?? DEFAULT_NIGHT_LEVEL} />}
+          {night && <NightGlow items={placed} view={view} ub={ub} />}
           <svg className="photo-svg" width={view.width} height={view.height} viewBox={`0 0 ${view.width} ${view.height}`}>
             <BulbDefs colors={colors} />
 
@@ -1148,12 +1162,25 @@ export function PhotoEditor(props: PhotoEditorProps) {
           <label className="night-level" title="How dark: dusk to night" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
             <span aria-hidden="true">🌆</span>
             <input
+              ref={darkInput}
+              key={Math.round((props.nightLevel ?? DEFAULT_NIGHT_LEVEL) * 100)}
               type="range"
               min={0}
               max={100}
-              value={Math.round((props.nightLevel ?? DEFAULT_NIGHT_LEVEL) * 100)}
+              defaultValue={Math.round((props.nightLevel ?? DEFAULT_NIGHT_LEVEL) * 100)}
               aria-label="How dark: dusk to night"
-              onChange={(e) => props.onNightLevel!(Number(e.target.value) / 100)}
+              onInput={(e) => {
+                // While sliding: only the sky and the glow's strength change (no redraw of the lights).
+                const level = Number(e.currentTarget.value) / 100;
+                const el = photoRoot.current;
+                if (el) for (const [k, v] of Object.entries(nightVars(level))) el.style.setProperty(k, v);
+                const sky = skyCanvas.current;
+                const ctx = sky?.getContext('2d');
+                if (sky && ctx) {
+                  ctx.clearRect(0, 0, sky.width, sky.height);
+                  paintNightSky(ctx, sky.width, sky.height, level);
+                }
+              }}
             />
             <span aria-hidden="true">🌙</span>
           </label>
@@ -1683,7 +1710,7 @@ export function Marker({ node, at, r, u, night, selected, target, dim, onDown, o
         aria-label={`${node.id} ${node.label} on photo`}
       >
         <circle r={r * 1.5} fill="transparent" />
-        {lit && <circle className="glow" r={r * 3.2} fill="url(#item-glow)" style={{ mixBlendMode: 'screen' }} />}
+        {lit && <circle className="glow" r={r * 3.2} fill="url(#item-glow)" />}
         {selected && <circle r={r} fill="none" stroke="#f59e0b" strokeWidth={3 * u} />}
         <text y={6 * u} fontSize={18 * u} textAnchor="middle" opacity={lit ? 1 : 0.35}>
           {iconFor(node)}
@@ -1762,6 +1789,7 @@ export function Lights(props: LightsProps) {
   );
   const colors = bulbColors(node);
   const wire = wireColorOf(node);
+  const pale = wire === wireColorOf({ color: 'white' });
   // House or yard scale; in the yard, sized where it stands (a bush's base, a run's middle).
   const on = scaleOnFor(view, node as Pick<DisplayNode, 'scaleOn'>, placement);
   const yRef = shape.length ? (area ? Math.max(...shape.map((p) => p[1])) : shape.reduce((a, p) => a + p[1], 0) / shape.length) : view.height / 2;
@@ -1834,7 +1862,7 @@ export function Lights(props: LightsProps) {
         ) : (
           <polyline points={bulbs.map((p) => p.join(',')).join(' ')} fill="none" stroke={wire} strokeWidth={wireW * 0.8} opacity={0.8} />
         )}
-        {night && <g className="glow" style={{ mixBlendMode: 'screen' }}>{bulbs.map((p, i) => halo(p, i, w * 0.9))}</g>}
+        {night && <g className="glow">{bulbs.map((p, i) => halo(p, i, w * 0.9))}</g>}
         {bulbs.map((p, i) => bulb(p, i, shapeKind === 'mini' ? rot(i) : 0))}
       </>
     );
@@ -1846,13 +1874,13 @@ export function Lights(props: LightsProps) {
           <line key={`s${i}`} x1={p[0]} y1={p[1]} x2={p[0]} y2={p[1] - stakeH} stroke={wire} strokeWidth={Math.max(0.35 * inch, 1.2 * ub)} strokeLinecap="round" />
         ))}
         {night && (
-          <g className="glow" style={{ mixBlendMode: 'screen' }}>
+          <g className="glow">
             {bulbs.map((p, i) => (
               <ellipse key={`pool${i}`} cx={p[0]} cy={p[1]} rx={w * 3.2} ry={w * 1.1} fill="url(#ground-pool)" />
             ))}
           </g>
         )}
-        {night && <g className="glow" style={{ mixBlendMode: 'screen' }}>{bulbs.map((p, i) => halo([p[0], p[1] - stakeH], i, w * 1.2))}</g>}
+        {night && <g className="glow">{bulbs.map((p, i) => halo([p[0], p[1] - stakeH], i, w * 1.2))}</g>}
         {bulbs.map((p, i) => bulb([p[0], p[1] - stakeH], i))}
       </>
     );
@@ -1868,7 +1896,7 @@ export function Lights(props: LightsProps) {
         {drops.map((d, i) => (
           <line key={`d${i}`} x1={d.p[0]} y1={d.p[1]} x2={d.p[0]} y2={d.p[1] + d.len} stroke={wire} strokeWidth={wireW * 0.7} />
         ))}
-        {night && <g className="glow" style={{ mixBlendMode: 'screen' }}>{drops.flatMap((d, i) => d.on.map((q, j) => halo(q, i * 7 + j, -w * 0.9)))}</g>}
+        {night && <g className="glow">{drops.flatMap((d, i) => d.on.map((q, j) => halo(q, i * 7 + j, -w * 0.9)))}</g>}
         {drops.flatMap((d, i) => d.on.map((q, j) => bulb(q, i * 7 + j, 180)))}
       </>
     );
@@ -1876,20 +1904,14 @@ export function Lights(props: LightsProps) {
     const rot = (i: number) => (shapeKind === 'mini' ? (((i * 37) % 3) - 1) * 24 : 0);
     body = (
       <>
-        {night && <g className="glow" style={{ mixBlendMode: 'screen' }}>{bulbs.map((p, i) => halo(p, i, shapeKind === 'c9' ? w * 1.2 : shapeKind === 'pixel' ? 0 : w * 0.9))}</g>}
+        {night && <g className="glow">{bulbs.map((p, i) => halo(p, i, shapeKind === 'c9' ? w * 1.2 : shapeKind === 'pixel' ? 0 : w * 0.9))}</g>}
         {bulbs.map((p, i) => bulb(p, i, rot(i)))}
       </>
     );
   }
 
   const ringD = area && shape.length ? `M${line.replace(/ /g, ' L')} Z` : '';
-  const wash = night && style !== 'plain' && shape.length > 1;
-  // Several colours blend into a warm white glow; one colour glows in that colour.
-  const washColor = colors.length > 1 ? '#fff0cc' : colors[0];
-  const pad = 8 * w;
-  // Light falling on the house below a roofline or eave run (not stakes in the lawn or bushes).
-  const spill = wash && !area && !cord && style !== 'pathway';
-  const spillPad = 30 * w;
+
 
   return (
     <g
@@ -1908,42 +1930,15 @@ export function Lights(props: LightsProps) {
           <polyline points={line} fill="none" stroke="transparent" strokeWidth={22 * u} onPointerDown={(e) => onDown?.(e)} />
         ))}
       <g pointerEvents="none" opacity={draft ? 0.85 : undefined}>
-        {wash && (
-          // Glows add light to the dark photo (screen blending), as real light does.
-          <g className="glow" style={{ mixBlendMode: 'screen' }}>
-            <filter id={`wash-${fid}`} filterUnits="userSpaceOnUse" x={b.x0 - pad} y={b.y0 - pad} width={b.x1 - b.x0 + pad * 2} height={b.y1 - b.y0 + pad * 2}>
-              <feGaussianBlur stdDeviation={w * 2.2} />
-            </filter>
-            {spill && (
-              <filter id={`spill-${fid}`} filterUnits="userSpaceOnUse" x={b.x0 - spillPad} y={b.y0 - spillPad} width={b.x1 - b.x0 + spillPad * 2} height={b.y1 - b.y0 + spillPad * 2}>
-                <feGaussianBlur stdDeviation={w * 6} />
-              </filter>
-            )}
-            {spill && (
-              <polyline
-                points={line}
-                fill="none"
-                stroke={washColor}
-                strokeWidth={w * 14}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                opacity={0.3}
-                filter={`url(#spill-${fid})`}
-                transform={`translate(0 ${w * 5})`}
-              />
-            )}
-            {area ? (
-              <path d={ringD} fill={washColor} opacity={0.3} filter={`url(#wash-${fid})`} />
-            ) : (
-              <polyline points={line} fill="none" stroke={washColor} strokeWidth={w * 5} strokeLinecap="round" strokeLinejoin="round" opacity={0.4} filter={`url(#wash-${fid})`} transform={`translate(0 ${-lift / 2})`} />
-            )}
-          </g>
-        )}
         {(selected || target) && (area ? <path d={ringD} fill="none" stroke={selected ? '#f59e0b' : '#2563eb'} strokeWidth={3 * u} strokeDasharray={target && !selected ? `${6 * u} ${4 * u}` : undefined} /> : <polyline points={line} fill="none" stroke={selected ? '#f59e0b' : '#2563eb'} strokeWidth={(wireW / u + 5) * u} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} strokeDasharray={target && !selected ? `${6 * u} ${4 * u}` : undefined} />)}
         {area ? (
           <path d={ringD} fill="none" stroke={wire} strokeWidth={wireW * 0.8} opacity={net ? 0.9 : 0.35} />
         ) : (
-          <polyline points={line} fill="none" stroke={wire} strokeWidth={wireW} strokeLinecap="round" strokeLinejoin="round" />
+          <>
+            {/* White wire (white zip cord, white-wire strings) keeps a thin dark edge, so it shows on pale trim. */}
+            {pale && <polyline points={line} fill="none" stroke="rgba(15,23,42,0.55)" strokeWidth={wireW + 1.6 * u} strokeLinecap="round" strokeLinejoin="round" />}
+            <polyline points={line} fill="none" stroke={wire} strokeWidth={wireW} strokeLinecap="round" strokeLinejoin="round" />
+          </>
         )}
         {style === 'plain' && !area && !cord && <polyline points={line} fill="none" stroke={colors[0]} strokeWidth={5 * u} strokeDasharray={`${2 * u} ${6 * u}`} strokeLinecap="round" />}
         {body}
@@ -2093,6 +2088,97 @@ function Socket(props: {
     </g>
   );
 }
+
+/**
+ * The night glow of every strand (and bush) on the photo: a near glow along each strand and, for
+ * rooflines and eaves, light spilling onto the wall below; drawn sharp and blurred as one layer.
+ * On screen that is a CSS blur on two layers (fast on phones, and kept while panning); in a
+ * saved picture, an SVG blur (drawn once).
+ */
+/** The night shade: a small canvas stretched over the photo (see paintNightSky). */
+const NightSky = forwardRef<HTMLCanvasElement, { view: PhotoView; level: number }>(function NightSky({ view, level }, ref) {
+  const own = useRef<HTMLCanvasElement | null>(null);
+  const w = 256;
+  const h = Math.max(16, Math.round((w * view.height) / Math.max(1, view.width)));
+  useLayoutEffect(() => {
+    const ctx = own.current?.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, w, h);
+    paintNightSky(ctx, w, h, level);
+  }, [w, h, level]);
+  return (
+    <canvas
+      ref={(el) => {
+        own.current = el;
+        if (typeof ref === 'function') ref(el);
+        else if (ref) ref.current = el;
+      }}
+      className="night-sky"
+      width={w}
+      height={h}
+      aria-hidden="true"
+    />
+  );
+});
+
+/** The lights' glow at night: soft light around each run and a spill of light below it (the same while panning: memoized). */
+export const NightGlow = memo(function NightGlow({ items, view, ub, svg }: { items: { node: LightNode; placement: Placement }[]; view: PhotoView; ub: number; svg?: boolean }) {
+  const near: React.ReactNode[] = [];
+  const spill: React.ReactNode[] = [];
+  for (const { node, placement } of items) {
+    if (placement.kind === 'point' || node.kind === 'cord') continue;
+    const style = runStyle(node);
+    if (style === 'plain') continue;
+    const area = placement.kind === 'area';
+    const fan = area && areaStyle(node) === 'fan';
+    const shape = fan && placement.kind === 'area' ? placement.points.map((q) => toPx(q, view)) : (shapePx(placement, view, node.smooth) ?? []);
+    if (shape.length < 2) continue;
+    const on = scaleOnFor(view, node as Pick<DisplayNode, 'scaleOn'>, placement);
+    const yRef = area ? Math.max(...shape.map((p) => p[1])) : shape.reduce((a, p) => a + p[1], 0) / shape.length;
+    const inch = footPx(view, yRef, on) / 12;
+    const c9 = style === 'c9' || style === 'pathway';
+    const w = c9 ? Math.max(1.4 * inch, 5.5 * ub) : Math.max(0.4 * inch, 2.8 * ub);
+    const lift = c9 && !area ? 2.4 * w + (style === 'pathway' ? Math.max(6 * inch, 2.2 * w) : 0) : 0;
+    const colors = bulbColors(node);
+    // Several colours blend into a warm white glow; one colour glows in that colour.
+    const color = colors.length > 1 ? '#fff0cc' : colors[0];
+    const pts = shape.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+    if (area) {
+      near.push(<path key={node.id} d={`M${pts.replace(/ /g, ' L')} Z`} fill={color} opacity={0.42} />);
+      continue;
+    }
+    near.push(<polyline key={node.id} points={pts} fill="none" stroke={color} strokeWidth={w * 3.2} strokeLinecap="round" strokeLinejoin="round" opacity={0.55} transform={`translate(0 ${-lift / 2})`} />);
+    if (style !== 'pathway')
+      spill.push(<polyline key={node.id} points={pts} fill="none" stroke={color} strokeWidth={w * 11} strokeLinecap="butt" strokeLinejoin="round" opacity={0.3} transform={`translate(0 ${w * 7})`} />);
+  }
+  if (!near.length && !spill.length) return null;
+  const nearBlur = Math.max(3, 0.006 * view.width);
+  const spillBlur = Math.max(8, 0.02 * view.width);
+  if (svg)
+    return (
+      <g className="glow">
+        <filter id="glow-near" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation={nearBlur} />
+        </filter>
+        <filter id="glow-spill" x="-20%" y="-20%" width="140%" height="160%">
+          <feGaussianBlur stdDeviation={spillBlur} />
+        </filter>
+        <g filter="url(#glow-spill)">{spill}</g>
+        <g filter="url(#glow-near)">{near}</g>
+      </g>
+    );
+  const layer = (blur: number, children: React.ReactNode[], name: string) => (
+    <svg className={`glow glow-layer ${name}`} width={view.width} height={view.height} viewBox={`0 0 ${view.width} ${view.height}`} style={{ filter: `blur(${blur.toFixed(1)}px)` }} aria-hidden="true">
+      {children}
+    </svg>
+  );
+  return (
+    <>
+      {spill.length > 0 && layer(spillBlur, spill, 'spill')}
+      {layer(nearBlur, near, 'near')}
+    </>
+  );
+});
 
 /** Small arrows along the selected run, from its plug toward its end: the way power flows. */
 function FlowArrows({ pts, u }: { pts: Pt[]; u: number }) {

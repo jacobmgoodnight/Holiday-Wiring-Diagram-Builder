@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectText, newDisplay } from './helpers';
+import { expectText, newDisplay, menuItem } from './helpers';
 
 test('New asks for a name; any plan can be renamed from the ⋯ menu', async ({ page }) => {
   await page.goto('./');
@@ -16,8 +16,7 @@ test('New asks for a name; any plan can be renamed from the ⋯ menu', async ({ 
   await expectText(page, { contains: '# Front yard 2026\n' });
 
   // Rename it later from the ⋯ menu.
-  await page.getByLabel('More display actions').click();
-  await page.getByRole('menuitem', { name: 'Rename this plan…' }).click();
+  await menuItem(page, 'Rename this plan…');
   const renaming = page.getByRole('dialog', { name: 'Rename this plan' });
   await expect(renaming.getByLabel('Plan name')).toHaveValue('Front yard 2026');
   await renaming.getByLabel('Plan name').fill('Christmas 2026');
@@ -28,8 +27,7 @@ test('New asks for a name; any plan can be renamed from the ⋯ menu', async ({ 
 
   // "Later" keeps the default name; Cancel changes nothing.
   await newDisplay(page);
-  await page.getByLabel('More display actions').click();
-  await page.getByRole('menuitem', { name: 'Rename this plan…' }).click();
+  await menuItem(page, 'Rename this plan…');
   await page.getByRole('dialog', { name: 'Rename this plan' }).getByLabel('Plan name').fill('Nope');
   await page.getByRole('dialog', { name: 'Rename this plan' }).getByRole('button', { name: 'Cancel' }).click();
   await expect(plans).not.toContainText('Nope');

@@ -1,5 +1,5 @@
 import { type BrowserContext, type Page, type Route, expect, test } from '@playwright/test';
-import { expectText, newDisplay, setText } from './helpers';
+import { expectText, newDisplay, setText, menuItem } from './helpers';
 
 /**
  * Sync between two devices against a stand-in for the server: the same few functions as
@@ -71,8 +71,7 @@ async function useFakeServer(target: Page | BrowserContext, server: ReturnType<t
 }
 
 async function openSync(page: Page) {
-  await page.getByLabel('More display actions').click();
-  await page.getByRole('menuitem', { name: 'Sync with other devices…' }).click();
+  await menuItem(page, 'Sync with other devices…');
   const sheet = page.getByRole('dialog', { name: 'Sync with your other devices' });
   await expect(sheet).toBeVisible();
   return sheet;

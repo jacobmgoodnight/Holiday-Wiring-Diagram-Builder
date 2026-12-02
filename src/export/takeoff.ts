@@ -225,7 +225,9 @@ export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSec
       continue;
     }
     if (n.kind === 'cord' && isRun(n)) {
-      const item = n.subtype === 'spt' ? 'SPT-1 zip cord' : 'Multi-outlet extension cord';
+      // Zip cord comes in green, white…: each colour is bought on its own spool.
+      const shade = n.color && n.color !== 'green' ? ` (${n.color})` : '';
+      const item = n.subtype === 'spt' ? `SPT-1 zip cord${shade}` : 'Multi-outlet extension cord';
       const g: ZipGroup = zip.get(item) ?? { ft: 0, approx: false, inline: 0, ends: 0, missing: [], ids: [] };
       const len = lengthOf(display, n, opts.viewId);
       if (len) {

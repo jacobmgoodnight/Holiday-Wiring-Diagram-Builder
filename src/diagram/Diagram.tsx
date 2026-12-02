@@ -544,10 +544,28 @@ function DiagramInner(props: DiagramProps) {
               pannable
               zoomable
               ariaLabel="Overview map"
+              style={{ width: 150, height: 100 }}
               nodeColor={(n) => (n.type === 'item' ? TONE_COLORS[(n as ItemNode).data.ln.tone].stroke : 'transparent')}
               nodeStrokeColor={(n) => (n.type === 'cluster' ? 'var(--cluster-line)' : 'transparent')}
               className="minimap"
             />
+          )}
+          {layout.nodes.length > 0 && !movingId && (
+            <Panel position="bottom-left" className="dg-key" aria-label="Colours">
+              {(
+                [
+                  ['power', 'Power'],
+                  ['load', 'Lights and props'],
+                  ['media', 'Controllers'],
+                  ['new', 'New this year'],
+                ] as const
+              ).map(([tone, name]) => (
+                <span key={tone} className="dg-key-item">
+                  <i className={`tone-${tone}`} aria-hidden="true" />
+                  {name}
+                </span>
+              ))}
+            </Panel>
           )}
           {movingId && (
             <Panel position="bottom-center" className="move-banner" role="status">

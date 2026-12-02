@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { expectText, newDisplay, setText } from './helpers';
+import { expectText, newDisplay, setText, menuItem } from './helpers';
 
 const halloween = readFileSync(new URL('../fixtures/halloween-2026.outline.txt', import.meta.url), 'utf8');
 const christmas = readFileSync(new URL('../fixtures/christmas-2026.outline.txt', import.meta.url), 'utf8');
@@ -12,10 +12,7 @@ async function load(page: Page, text: string) {
   await page.waitForTimeout(1100); // end the typing burst: later edits are their own undo steps
 }
 
-const menu = async (page: Page, item: string) => {
-  await page.getByLabel('More display actions').click();
-  await page.getByRole('menuitem', { name: item }).click();
-};
+const menu = menuItem;
 
 test('install tab: tick steps in plug-in order; ticks write status into the same plan', async ({ page }) => {
   await load(page, halloween);
@@ -100,7 +97,7 @@ test('restore points: save, change, restore, and undo the restore', async ({ pag
 
 test('tag filter fades everything else', async ({ page }) => {
   await load(page, christmas);
-  await page.getByRole('button', { name: 'Overall', exact: true }).click();
+  await page.getByRole('button', { name: 'All outlets', exact: true }).click();
   await page.getByRole('combobox', { name: 'Highlight tag' }).selectOption('roofline');
   await expect(page.locator('.dn:not(.dim):not(.ghost)')).toHaveCount(2);
   await page.getByRole('combobox', { name: 'Highlight tag' }).selectOption('');

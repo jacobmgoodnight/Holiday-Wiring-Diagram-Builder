@@ -24,7 +24,7 @@ test.describe('first visit', () => {
     await expect(page.getByRole('button', { name: 'Try it with a sample house' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Plan', exact: true }).click();
-    if (!isMobile) await page.getByRole('button', { name: 'Overall', exact: true }).click();
+    if (!isMobile) await page.getByRole('button', { name: 'All outlets', exact: true }).click();
     const o1 = (await page.locator('.react-flow__node-item', { hasText: 'O01 Front porch outlet' }).boundingBox())!;
     const k1 = (await page.locator('.react-flow__node-item', { hasText: 'K01 Kasa' }).boundingBox())!;
     if (isMobile) {

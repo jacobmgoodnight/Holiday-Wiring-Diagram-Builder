@@ -859,8 +859,8 @@ Decisions:
 
 ## A tidier phone photo and a realistic night
 
-* **Compact on small photos** (the photo box under 720 px wide and the photo under ~1100 px
-  on screen): strand tags show the ID only (the selected strand, or zooming in, shows feet and
+* **Compact unless zoomed in** (the photo under ~1100 px on screen on a phone, ~1700 px on a
+  computer; it was phones only until the next round): strand tags show the ID only (the selected strand, or zooming in, shows feet and
   bulbs), a short cord's tag is "C06 ⚠", connectors are drawn 80% size.
 * **The plug key** opens for 7 seconds when it first shows, then folds to a small "?" that
   reopens it; ✕ folds it (remembered).
@@ -884,3 +884,36 @@ Decisions:
   night); 0.8 by default, about where night was. The level sets CSS variables on the photo
   (sky colours, edge, saturation, glow strength on the `.glow` groups) and the saved picture's
   canvas grade. Remembered on this device.
+
+## Smooth night on phones, a shorter menu, a clearer plan, white zip cord
+
+* **Night without slow effects.** SVG blur filters and `mix-blend-mode` made night pan and
+  slide slowly on phones (Safari draws both on the CPU, and again on every frame of a pan).
+  Now: the sky is a 256 px canvas stretched over the photo (`paintNightSky`, also used for the
+  saved picture), the glow is two SVG layers blurred with CSS `filter: blur()` (near glow,
+  spill below the eaves; drawn once, memoized, their own layers so a pan only moves them), and
+  the slider changes only the canvas and a `--glow` variable while it moves (the level is kept
+  on release). The saved picture keeps a real SVG blur, off screen. Throttled phone
+  emulation: night panning about 600–650 ms per 20 moves against ~710 before (day ~430–460);
+  slider ~35 ms per step against ~50.
+* **Short tags on computers too**: the photo is compact until zoomed past ~1700 px on screen.
+* **⋯ menu in groups**: the common ones on top, then 🖨 Print and labels, 🕘 History and
+  📁 Backup and files as `<details name="menu-group">` rows (one open at a time); choosing an
+  item closes the menu and any group. Nothing was removed (the Back up button stays in the
+  bar; Install also has the print buttons).
+* **Plan**: the card's + is whole (cards no longer clip it); "Overall" is "All outlets"; a
+  colour key in the corner (wide screens; phones have ⋯ → Shortcuts and colours); a smaller
+  overview map; watts and amps leave the cards unless the host turns on load check
+  (`features.loads`, `LayoutOptions.watts`); **📷 On photo** for a selected item that is
+  drawn on a photo.
+* **White zip cord**: a "SPT-1 zip cord (white)" item, a Colour choice on every cord
+  (green, white, black, brown, orange) that also changes a colour word in the name so Edit as
+  text keeps it (`recolour`), white wire drawn with a thin dark edge so it shows on pale trim,
+  and "SPT-1 zip cord (white)" bought apart from green in the shopping list.
+
+Decisions:
+
+* **D73. Effects a phone draws cheaply.** Stretched pictures and CSS blur on layers; no SVG
+  filters or blend modes on screen.
+* **D74. Fold, don't remove.** Every menu option stays one or two taps away.
+

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { iconFor } from '../presets/custom';
 import type { NodePatch } from '../model/actions';
 import { inlineFemales, isRun } from '../model/graph';
+import { recolour } from '../outline/infer';
 import { bulbCount, drawnAsLights, runStyle } from '../photo/geometry';
 import { type LightOpts, LightOptions, lightOptsOf } from '../photo/LightOptions';
 import type { DisplayNode, NodeKind, Status } from '../model/types';
@@ -75,6 +76,9 @@ function Field(props: {
 
 /** Where outlets usually are, one tap each (or type your own). */
 export const LOCATIONS = ['Front porch', 'Back porch', 'Left side', 'Right side', 'Garage', 'Front yard', 'Backyard', 'Inside'];
+
+/** Colours cords come in (zip cord is mostly green or white). */
+const CORD_COLORS = ['green', 'white', 'black', 'brown', 'orange'];
 
 /** Inline female taps and the end female of SPT-1 zip cord, C9 stringers and light strings. */
 function RunSockets({ node, onPatch }: { node: DisplayNode; onPatch: (patch: NodePatch) => void }) {
@@ -183,6 +187,19 @@ export function NodePanel({ node, below, plugged, onPatch, onKind, onUnplug, onD
         <Field label="Name" value={node.label} wide onCommit={(v) => onPatch({ label: v.replace(/[[\]]/g, '').trim() })} />
         {isLoad && <Field label="Qty" type="number" value={str(node.qty)} onCommit={num('qty')} />}
         {(node.kind === 'cord' || isLoad) && <Field label="Length ft" type="number" value={str(node.lengthFt)} onCommit={num('lengthFt')} />}
+        {node.kind === 'cord' && (
+          <label className="field">
+            <span>Colour</span>
+            <select aria-label="Cord colour" value={node.color ?? ''} onChange={(e) => onPatch(recolour(node, e.target.value || undefined))}>
+              <option value="">Not set</option>
+              {CORD_COLORS.map((c) => (
+                <option key={c} value={c}>
+                  {c[0].toUpperCase() + c.slice(1)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {hasSockets && <Field label="Sockets" type="number" value={str(node.outputs)} placeholder="?" onCommit={num('outputs')} />}
         {run && <RunSockets node={node} onPatch={onPatch} />}
         {node.kind === 'outlet' && (

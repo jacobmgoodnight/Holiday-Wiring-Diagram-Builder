@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test';
-import { newDisplay } from './helpers';
+import { newDisplay, menuItem } from './helpers';
 
 /** A spot on the sample house (1600 × 1000 drawing), on screen. */
 async function at(page: Page, x: number, y: number): Promise<[number, number]> {
@@ -104,8 +104,7 @@ test('drag a strand\'s plug onto an open female to plug it in; tap a plug to cho
 test('Halloween: items and splitters plug in by dragging their plugs; a splitter shows its free outlets and refuses when full', async ({ page }) => {
   await page.goto('./');
   await newDisplay(page);
-  await page.getByLabel('More display actions').click();
-  await page.getByRole('menuitem', { name: 'Edit as text…' }).click();
+  await menuItem(page, 'Edit as text…');
   await page.getByRole('textbox', { name: 'Outline' }).fill(
     '# Halloween 2026\nO01 Porch outlet\n  C01 orange cord 25ft\n    S01 3-way splitter\nL01 Inflatable pumpkin\nL02 Inflatable ghost\nL03 Skeleton prop\nL04 Fog machine\n',
   );
@@ -177,15 +176,13 @@ test('the number of bulbs: on the photo, and in the counts once there are length
   const n = Number(/~(\d+)/.exec((await note.textContent())!)![1]);
   expect(n).toBeGreaterThan(60); // three C9 strands, 12" apart
   if (!isMobile) await expect(page.locator('.counts')).toContainText(`💡 ~${n} bulbs`);
-  // A strand's tag: its length and bulbs on a big photo; just the ID on a phone (unless selected).
+  // A strand's tag: just the ID (on a phone or a computer) until it is selected, then its length and bulbs.
   const cancel = page.locator('.photo-banner').getByRole('button', { name: 'Cancel' });
   if (await cancel.isVisible().catch(() => false)) await cancel.click();
   const tag = page.getByRole('button', { name: 'L02 C9 roofline run light run' }).locator('text', { hasText: /^L02/ });
-  if (isMobile) {
-    await expect(tag).toHaveText('L02');
-    await tap(page, 844, 312); // on L02, half way down the right slope
-    await expect(tag).toHaveText(/^L02 · ~\d+ ft · \d+ bulbs$/);
-  } else await expect(tag).toHaveText(/^L02 · ~\d+ ft · \d+ bulbs$/);
+  await expect(tag).toHaveText('L02');
+  await tap(page, 844, 312); // on L02, half way down the right slope
+  await expect(tag).toHaveText(/^L02 · ~\d+ ft · \d+ bulbs$/);
 });
 
 test('night is a preview: the lights glow on a darkened photo, with no tags, connectors or cables', async ({ page }) => {
@@ -207,8 +204,9 @@ test('night is a preview: the lights glow on a darkened photo, with no tags, con
   await dark.evaluate((el: HTMLInputElement) => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, '0');
     el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
   });
-  await expect(page.locator('.photo.night')).toHaveAttribute('style', /--sky-top: rgb\(158, 164, 215\)/);
+  await expect(page.locator('.photo.night')).toHaveAttribute('style', /--glow: 0\.65/);
   // Day again: the wiring comes back.
   await page.getByRole('button', { name: /Night/ }).click();
   await expect(page.locator('.wire-line').first()).toBeAttached();
@@ -216,4 +214,39 @@ test('night is a preview: the lights glow on a darkened photo, with no tags, con
   await page.getByRole('button', { name: 'Photo', exact: true }).click();
   await page.getByRole('button', { name: /Night/ }).click();
   await expect(page.getByLabel('How dark: dusk to night')).toHaveValue('0');
+});
+
+test('the plan links back to the photo: a drawn item has "📷 On photo"', async ({ page, isMobile }) => {
+  await strands(page);
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  await page.locator('.react-flow__node-item').filter({ hasText: 'L01' }).first().click();
+  const bar = page.getByRole('region', { name: 'Selected L01' });
+  await expect(bar).toBeVisible();
+  await expect(page.locator('.react-flow__node-item').filter({ hasText: 'L01' }).first()).not.toContainText(' W');
+  await bar.getByRole('button', { name: '📷 On photo' }).click();
+  await expect(page.getByRole('button', { name: 'Photo', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('region', { name: 'Selected L01' })).toBeVisible();
+  if (!isMobile) await expect(page.locator('.dg-key')).toHaveCount(0); // the colour key is on the plan only
+});
+
+test('white zip cord: in the picker, a colour on any cord, and bought apart from green', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the details panel is a sheet on phones; the same fields');
+  await page.goto('./');
+  await newDisplay(page);
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  await page.locator('.react-flow__node-item').filter({ hasText: 'O01' }).first().click();
+  await page.getByRole('region', { name: 'Selected O01' }).getByRole('button', { name: '+ Plug in' }).click();
+  const picker = page.getByRole('dialog');
+  await picker.getByRole('button', { name: /SPT-1 zip cord \(white\)/ }).first().click();
+  const panel = page.getByRole('region', { name: /^Details for C\d+/ });
+  await expect(panel.getByLabel('Cord colour')).toHaveValue('white');
+  await expect(panel.getByLabel('Name')).toHaveValue('White SPT-1 zip cord');
+  // Green instead: the name follows, so the plan as text keeps it.
+  await panel.getByLabel('Cord colour').selectOption('green');
+  await expect(panel.getByLabel('Name')).toHaveValue('Green SPT-1 zip cord');
+  await panel.getByLabel('Cord colour').selectOption('white');
+  await panel.getByLabel('Length ft').fill('30');
+  await panel.getByLabel('Length ft').press('Enter');
+  await menuItem(page, 'Shopping list…');
+  await expect(page.getByRole('dialog', { name: 'Shopping list' })).toContainText('SPT-1 zip cord (white)');
 });

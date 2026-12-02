@@ -43,10 +43,11 @@ data model, phases and the decisions that need your review.
     pools of light under path stakes, inflatables and lit props glowing; no tags, cables or
     connectors. A **🌆 ━━●━━ 🌙** slider on the photo goes from dusk (the sky still blue, the
     house easy to see) to full night (the lights carry the picture); it is remembered on this
-    device. 📸 Save picture uses the same look and darkness.
-  * **On a phone** the photo stays tidy: strand tags show just the ID (tap a strand for its
-    feet and bulbs, or zoom in), a cord too short says "C06 ⚠", and the plug key folds to a
-    small "?" after a few seconds.
+    device. 📸 Save picture uses the same look and darkness. It is built to stay smooth on a
+    phone while panning, zooming and sliding.
+  * **The photo stays tidy** (phone or computer): strand tags show just the ID (tap a strand
+    for its feet and bulbs, or zoom well in), a cord too short says "C06 ⚠", and the plug key
+    folds to a small "?" after a few seconds.
   * **+ Plug in** on a selected item puts the new item on the photo with its cord drawn
     from that item. Something added with **+ Add item** asks what it plugs into right away.
     Cables take the colour of the cord in between (and name it, "C01"); they attach at the
@@ -86,6 +87,8 @@ data model, phases and the decisions that need your review.
     spliced in where the item is nearest; anything within 4 ft needs no extension cord. A
     selected zip cord offers **🔌 Plug in N nearby** to plug in every unplugged item along it
     in one tap (drawing one says when there are some). It starts with just the end female.
+    Green or white: pick **SPT-1 zip cord (white)** (for white trim and gutters), or change
+    any cord's **Colour** in its details. The shopping list buys each colour on its own.
   * **Inline females**: select a zip cord or light string → **✂️ Add inline female** and
     tap where it goes. Drag a female to slide it; tap an open one to plug a strand or a new
     item into it (or remove it). Females keep what is plugged into them when renumbered.
@@ -234,13 +237,15 @@ data model, phases and the decisions that need your review.
 * **Naming plans**: **New** asks for a name ("Front yard 2026"; **Later** keeps "New display
   2026"), and ⋯ → **Rename this plan…** renames any plan. The name is the plan's first line
   in Edit as text, so either way works.
-* **⋯ menu**: Rename this plan, Edit as text, Copy for next year, Changes since last year, Restore points,
-  Your gear across plans, Labels and zip ties, Shopping list, Install sheet, Print the plan diagram, Download as Excel,
-  Import from Excel, Download items as CSV, Device list for dashboard (JSON), Sync with other
-  devices, Back up all displays (JSON), Import a backup, Delete.
+* **⋯ menu**: Rename this plan, Copy for next year, Shopping list, Your gear across plans and
+  Sync with other devices up top; the rest folds into three groups (tap one to open it):
+  **🖨 Print and labels** (Install sheet, Labels and zip ties, Print the plan diagram),
+  **🕘 History** (Restore points, Changes since last year) and **📁 Backup and files** (Back up
+  all displays, Import a backup, Excel download and import, Items as CSV, Device list for
+  dashboard, Edit as text). Delete this display is last.
 * **My presets**: "Save as preset" on any item; it then shows in the picker.
 * **Back up regularly**: one tap on **Back up** (💾 on a phone) in the top bar downloads every
-  display as one JSON file; ⋯ → **Import a backup** restores it. Everything lives in this browser, and
+  display as one JSON file; ⋯ → 📁 Backup and files → **Import a backup** restores it. Everything lives in this browser, and
   clearing site data deletes it; after a fair amount of work the app reminds you to back up.
   On iPhone, add it to the Home Screen so Safari keeps your plans (the app shows a one-time
   tip). When a new version is published, a note offers to reload.
@@ -255,7 +260,11 @@ data model, phases and the decisions that need your review.
 * **Plan** on a phone uses the **tall layout**: each item under what it plugs into, one step
   in, so it reads top to bottom without panning sideways. Switch between tall and wide in
   the diagram's ⋯ menu (remembered on this device). Phones open one outlet at a time; tap
-  **Overall** for everything. **Fit** never shrinks text below readable size; pan instead.
+  **All outlets** for everything. **Fit** never shrinks text below readable size; pan instead.
+  Every card has a round **+** on its edge to plug something into it; a corner key says
+  which colour is which (power, lights and props, controllers, new this year); cards show
+  feet, counts and status, not watts. A selected item drawn on a photo has **📷 On photo**,
+  which opens that photo with it selected.
 * After the first visit it works offline, and can be added to the iPhone home screen.
 
 ## Excel

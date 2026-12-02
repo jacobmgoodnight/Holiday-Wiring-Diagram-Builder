@@ -172,3 +172,13 @@ describe('parseLines: structure and bad input', () => {
     for (const text of junk) expect(() => parseLines(text)).not.toThrow();
   });
 });
+
+describe('a new cord colour', () => {
+  it('changes the colour, and the name when the name says one', async () => {
+    const { recolour } = await import('./infer');
+    expect(recolour({ label: 'SPT-1 zip cord', color: 'green' }, 'white')).toEqual({ color: 'white' });
+    expect(recolour({ label: 'Green extension cord', color: 'green' }, 'white')).toEqual({ color: 'white', label: 'White extension cord' });
+    expect(recolour({ label: 'long green cord', color: 'green' }, 'black')).toEqual({ color: 'black', label: 'long black cord' });
+    expect(recolour({ label: 'Green cord', color: 'green' }, undefined)).toEqual({ color: undefined });
+  });
+});

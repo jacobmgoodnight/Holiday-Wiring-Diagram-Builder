@@ -5,8 +5,8 @@ import { downloadBlob, fileSlug } from '../browser/exportImage';
 import type { Display, DisplayNode, Placement, PhotoView } from '../model/types';
 import { Sheet } from '../ui/Sheet';
 import { bulbColors, cablePath, toPx, wiringLines } from './geometry';
-import { BulbDefs, Lights, Marker } from './PhotoEditor';
-import { DEFAULT_NIGHT_LEVEL, nightLook } from './night';
+import { BulbDefs, Lights, Marker, NightGlow } from './PhotoEditor';
+import { DEFAULT_NIGHT_LEVEL, paintNightSky } from './night';
 
 export interface PictureOptions {
   night: boolean;
@@ -54,6 +54,7 @@ export function MockupSvg({ display, view, night, items, cables, numbers }: { di
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width={view.width} height={view.height} viewBox={`0 0 ${view.width} ${view.height}`}>
       <BulbDefs colors={colors} />
+      {night && <NightGlow items={placed} view={view} ub={u} svg />}
       {placed.filter((x) => x.placement.kind === 'area').map((x) => lights(x.node, x.placement))}
       {lines.map((l) => {
         const d = cablePath(l.from, l.to);
@@ -131,26 +132,10 @@ export async function renderPicture(display: Display, view: PhotoView, photoUrl:
     canvas.height = view.height;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('This browser cannot make pictures');
-    const look = nightLook(opts.level ?? DEFAULT_NIGHT_LEVEL);
-    if (opts.night && 'filter' in ctx) ctx.filter = `saturate(${look.saturate}) contrast(1.08)`;
     ctx.drawImage(photo, 0, 0, view.width, view.height);
-    ctx.filter = 'none';
     if (opts.night) {
-      // The same grade as on screen: a sky-to-ground tint multiplied in, darker edges.
-      ctx.globalCompositeOperation = 'multiply';
-      const sky = ctx.createLinearGradient(0, 0, 0, view.height);
-      sky.addColorStop(0, look.top);
-      sky.addColorStop(0.45, look.mid);
-      sky.addColorStop(1, look.bottom);
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, view.width, view.height);
-      const r = Math.max(view.width, view.height) * 0.75;
-      const edge = ctx.createRadialGradient(view.width / 2, view.height * 0.42, r * 0.5, view.width / 2, view.height * 0.42, r);
-      const e = Math.round(255 * (1 - look.edge));
-      edge.addColorStop(0, 'rgba(255,255,255,1)');
-      edge.addColorStop(1, `rgba(${e},${e},${e},1)`);
-      ctx.fillStyle = edge;
-      ctx.fillRect(0, 0, view.width, view.height);
+      // The same look as on screen.
+      paintNightSky(ctx, view.width, view.height, opts.level ?? DEFAULT_NIGHT_LEVEL);
       // The lights add light, as on screen.
       ctx.globalCompositeOperation = 'screen';
     }
