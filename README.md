@@ -90,6 +90,10 @@ data model, phases and the decisions that need your review.
   * **Inline females**: select a zip cord or light string → **✂️ Add inline female** and
     tap where it goes. Drag a female to slide it; tap an open one to plug a strand or a new
     item into it (or remove it). Females keep what is plugged into them when renumbered.
+  * **Light lines stay put**: dragging on a strand, zip cord or bush pans the photo (and two
+    fingers zoom) instead of moving it, so a pan never shifts a line by accident. Tap it to
+    select it; then drag its points one at a time, or use **Redraw on photo**. Markers
+    (outlets, inflatables, props) still drag to move.
   * **📸 Save picture**: the photo with its lights drawn on, day or night, as a JPEG to keep
     or (on a phone) share. Lights only for family; add items, labels and cords for whoever
     helps install.

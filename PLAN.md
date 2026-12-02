@@ -932,3 +932,14 @@ Decisions:
 * **D75. Night is the sky and the bulbs.** Effects that cost memory or a GPU layer the size
   of the photo stay out; this replaces the strand glow in D73.
 
+## Light lines don't drag
+
+* Dragging a whole strand, zip cord or bush moved it, and on an iPhone that happened by accident
+  when the finger started a pan or pinch on a line. Now a press on a line goes to the photo
+  (pan, pinch); a tap still selects it (or plugs in, ticks, etc. as in the current mode). Its
+  points still drag one at a time once selected; markers still drag.
+
+Decisions:
+
+* **D76. Lines move on purpose only.** A pan or zoom can start anywhere on the photo.
+

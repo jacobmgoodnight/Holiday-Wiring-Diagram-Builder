@@ -410,11 +410,23 @@ test('desktop: a cord that no longer reaches is flagged, and one tap makes it lo
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('.toast')).toContainText('Added C01, a 40 ft extension cord');
 
-  // Drag the roofline run up and to the left: the 40 ft cord no longer reaches.
+  // Dragging the roofline run pans the photo; the run itself stays where it was drawn.
   await settled(page);
+  const before = await page.getByRole('button', { name: 'L01 C9 roofline run light run' }).locator('polyline').first().getAttribute('points');
   const [sx, sy] = await at(page, 455, 310);
-  const [tx, ty] = await at(page, 205, 160);
   await page.mouse.move(sx, sy);
+  await page.mouse.down();
+  await page.mouse.move(sx - 120, sy - 60, { steps: 10 });
+  await page.mouse.up();
+  await expect(page.getByRole('button', { name: 'L01 C9 roofline run light run' }).locator('polyline').first()).toHaveAttribute('points', before!);
+  await expect(page.getByRole('button', { name: /^C01 is too short/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Fit' }).click();
+
+  // Drag the outlet away: the 40 ft cord no longer reaches.
+  await settled(page);
+  const [ox, oy] = await at(page, 580, 700);
+  const [tx, ty] = await at(page, 1000, 950);
+  await page.mouse.move(ox, oy);
   await page.mouse.down();
   await page.mouse.move(tx, ty, { steps: 10 });
   await page.mouse.up();
@@ -423,9 +435,9 @@ test('desktop: a cord that no longer reaches is flagged, and one tap makes it lo
 
   // Tap the red tag to select the cord, then let it pick a length that reaches.
   await tag.click();
-  await page.getByRole('region', { name: 'Selected C01' }).getByRole('button', { name: /Needs ~\d+ ft: use a 50 ft cord/ }).click();
+  await page.getByRole('region', { name: 'Selected C01' }).getByRole('button', { name: /Needs ~\d+ ft: use a \d+ ft cord/ }).click();
   await expect(tag).toHaveCount(0);
-  await expectText(page, { contains: 'C01 Green extension cord 50ft' });
+  await expectText(page, /^  C01 Green extension cord (50|75|100)ft$/m);
 });
 
 test('install mode ticks items on the photo; the install sheet lists the plug-in order', async ({ page }) => {
