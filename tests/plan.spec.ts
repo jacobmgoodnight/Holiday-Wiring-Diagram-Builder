@@ -94,7 +94,7 @@ test.describe('desktop', () => {
     await page.goto('./');
     await newDisplay(page);
     await setText(page, halloween);
-    await page.getByRole('button', { name: 'Overall', exact: true }).click();
+    await page.getByRole('button', { name: 'All outlets', exact: true }).click();
     const before = await page.locator('.dn').count();
     await page.getByLabel('More diagram actions').click();
     await page.getByRole('menuitem', { name: 'Fold all branches' }).click();
@@ -106,7 +106,7 @@ test.describe('desktop', () => {
     for (const id of ['S08', 'C09', 'T01', 'S09']) expect(svg).toContain(`>${id}</tspan>`);
     // Folding is remembered on this device.
     await page.reload();
-    await page.getByRole('button', { name: 'Overall', exact: true }).click();
+    await page.getByRole('button', { name: 'All outlets', exact: true }).click();
     await expect.poll(() => page.locator('.dn').count()).toBeLessThan(before / 2);
     await page.getByLabel('More diagram actions').click();
     await page.getByRole('menuitem', { name: 'Unfold all' }).click();

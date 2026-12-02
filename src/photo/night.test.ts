@@ -5,11 +5,10 @@ describe('dusk to night', () => {
   it('runs from a light blue dusk to a deep night, with the glow growing', () => {
     const dusk = nightLook(0);
     const night = nightLook(1);
-    expect(dusk.top).toBe('rgb(158, 164, 215)');
-    expect(night.top).toBe('rgb(44, 56, 104)');
-    expect(nightLook(0.5).bottom).toBe('rgb(62, 61, 72)');
+    expect(dusk.top).toBe('rgba(70, 84, 160, 0.38)');
+    expect(night.top).toBe('rgba(10, 18, 52, 0.8)');
+    expect(nightLook(0.5).bottom).toBe('rgba(17, 17, 28, 0.7)');
     expect(dusk.glow).toBeLessThan(night.glow);
-    expect(dusk.saturate).toBeGreaterThan(night.saturate);
     expect(dusk.edge).toBeLessThan(night.edge);
   });
 

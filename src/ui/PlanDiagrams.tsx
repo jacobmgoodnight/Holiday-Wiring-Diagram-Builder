@@ -1,3 +1,4 @@
+import { features } from '../store/backend';
 import { PRINT_DIAGRAM_LANDSCAPE, PRINT_DIAGRAM_PORTRAIT } from '../printStyles';
 import { useEffect, useMemo, useState } from 'react';
 import { type LayoutDirection, clusterList, clusterMembers, layoutDisplay } from '../diagram/layout';
@@ -13,7 +14,7 @@ export function PlanDiagrams({ display, viewId, direction = 'wide', onePerPage }
     return clusterList(display)
       .filter((c) => !only || (c.id === 'unplugged' ? [...only].some((id) => !display.links.some((l) => l.to === id)) : (members.get(c.id) ?? []).some((id) => only.has(id))))
       .map((c) => {
-        const svg = layoutToSvg(layoutDisplay(display, { focus: c.id, direction }), `${display.title} · ${c.title}`);
+        const svg = layoutToSvg(layoutDisplay(display, { focus: c.id, direction, watts: features().loads }), `${display.title} · ${c.title}`);
         return { id: c.id, title: c.title, src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` };
       });
   }, [display, viewId, direction]);

@@ -85,6 +85,17 @@ export function inferColor(text: string): string | undefined {
   return undefined;
 }
 
+/**
+ * A cord's new colour, and its name to match when the name says a colour ("Green extension
+ * cord" turns into "White extension cord"), so the plan as text keeps it.
+ */
+export function recolour(node: { label: string; color?: string }, color: string | undefined): { label?: string; color?: string } {
+  const said = node.color && new RegExp(`\\b${node.color}\\b`, 'i').exec(node.label);
+  if (!said || !color) return { color };
+  const word = said[0][0] === said[0][0].toUpperCase() ? color[0].toUpperCase() + color.slice(1) : color;
+  return { color, label: node.label.slice(0, said.index) + word + node.label.slice(said.index + said[0].length) };
+}
+
 const SIGNAL_WORDS: [RegExp, SignalType][] = [
   [/^hdmi$/i, 'hdmi'],
   [/^vga$/i, 'vga'],

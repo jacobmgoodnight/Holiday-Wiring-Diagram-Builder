@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectText, newDisplay, setText } from './helpers';
+import { expectText, newDisplay, setText, menuItem } from './helpers';
 
 test('gear across plans: one number per thing, clashes fixed in a tap, gear reused with its number', async ({ page }) => {
   await page.goto('./');
@@ -9,8 +9,7 @@ test('gear across plans: one number per thing, clashes fixed in a tap, gear reus
   await setText(page, '# Halloween 2026\nO01 Porch\n  C01 green cord 25ft\n  C02 green cord 6ft\n');
   await page.waitForTimeout(800);
 
-  await page.getByLabel('More display actions').click();
-  await page.getByRole('menuitem', { name: 'Your gear across plans…' }).click();
+  await menuItem(page, 'Your gear across plans…');
   const gear = page.getByRole('dialog', { name: 'Your gear across plans' });
   await expect(gear).toContainText('C02 means different things');
   // The Halloween cord gets the next number no plan uses.

@@ -81,6 +81,8 @@ export interface LayoutOptions {
   /** Items whose branches are folded away (mind-map style). */
   collapsed?: ReadonlySet<string>;
   direction?: LayoutDirection;
+  /** Watts and amps on the cards (the CRM's load check); the standalone app leaves them off. */
+  watts?: boolean;
 }
 
 export const NODE_W = 210;
@@ -139,13 +141,13 @@ export function wrap(text: string, width = WRAP, maxLines = MAX_LINES): string[]
 
 const fmt = (n: number) => String(Number(n.toFixed(2)));
 
-export function metaOf(node: DisplayNode): string | undefined {
+export function metaOf(node: DisplayNode, watts = true): string | undefined {
   const parts = [
     node.location ? `📍 ${node.location}` : '',
     node.qty !== undefined ? `x${node.qty}` : '',
     node.lengthFt !== undefined ? `${node.lengthApprox ? '~' : ''}${fmt(node.lengthFt)} ft` : '',
-    node.watts !== undefined ? `${node.wattsApprox ? '~' : ''}${fmt(node.watts)} W` : '',
-    node.amps !== undefined ? `${node.ampsApprox ? '~' : ''}${fmt(node.amps)} A` : '',
+    watts && node.watts !== undefined ? `${node.wattsApprox ? '~' : ''}${fmt(node.watts)} W` : '',
+    watts && node.amps !== undefined ? `${node.ampsApprox ? '~' : ''}${fmt(node.amps)} A` : '',
     node.breakerAmps !== undefined ? `${fmt(node.breakerAmps)} A breaker` : '',
     node.gfci ? 'GFCI' : '',
     node.status !== 'planned' ? node.status : '',
@@ -156,9 +158,9 @@ export function metaOf(node: DisplayNode): string | undefined {
   return parts.length ? parts.join(' · ') : undefined;
 }
 
-function itemBox(node: DisplayNode): Pick<LayoutNode, 'lines' | 'meta' | 'w' | 'h'> {
+function itemBox(node: DisplayNode, watts?: boolean): Pick<LayoutNode, 'lines' | 'meta' | 'w' | 'h'> {
   const lines = wrap(`${node.id} ${node.label || '(no name)'}`);
-  const meta = metaOf(node);
+  const meta = metaOf(node, watts ?? true);
   return { lines, meta, w: NODE_W, h: PAD_Y * 2 + lines.length * LINE_H + (meta ? META_H : 0) };
 }
 
@@ -242,7 +244,7 @@ export function layoutDisplay(display: Display, options: LayoutOptions = {}): La
 
     for (const id of cluster.members) {
       const node = display.nodes[id];
-      boxes.set(id, { id, type: 'item', nodeId: id, label: node.label, cluster: cluster.id, x: 0, y: 0, tone: toneOf(node), ...itemBox(node) });
+      boxes.set(id, { id, type: 'item', nodeId: id, label: node.label, cluster: cluster.id, x: 0, y: 0, tone: toneOf(node), ...itemBox(node, options.watts) });
     }
     for (const id of cluster.members) {
       const box = boxes.get(id)!;

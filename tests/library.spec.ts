@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { closeText, expectText, newDisplay, openDetails, openText, outline, setText } from './helpers';
+import { closeText, expectText, newDisplay, openDetails, openText, outline, setText, menuItem } from './helpers';
 
 const halloween = readFileSync(new URL('../fixtures/halloween-2026.outline.txt', import.meta.url), 'utf8');
 
@@ -11,10 +11,7 @@ async function load(page: Page, text: string) {
   await page.waitForTimeout(1100);
 }
 
-const menu = async (page: Page, item: string) => {
-  await page.getByLabel('More display actions').click();
-  await page.getByRole('menuitem', { name: item }).click();
-};
+const menu = menuItem;
 
 test('save an item as a preset, add it, autocomplete it, remove it', async ({ page }) => {
   await load(page, '# Lib\nO01 Porch\n  C01 green cord 25ft\n  S01 3-way splitter\n');

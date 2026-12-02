@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test';
-import { expectText, newDisplay, setText } from './helpers';
+import { expectText, newDisplay, setText, menuItem } from './helpers';
 
 async function load(page: Page, text: string) {
   await page.goto('./');
@@ -158,11 +158,9 @@ test('take down: flag what needs fixing; it shows on the shopping list and carri
   await page.getByRole('button', { name: 'Put up', exact: true }).click();
   await expect(page.getByRole('list', { name: 'Steps to put it up' })).toContainText('🔧 3 bulbs out');
 
-  await page.getByLabel('More display actions').click();
-  await page.getByRole('menuitem', { name: 'Copy for next year…' }).click();
+  await menuItem(page, 'Copy for next year…');
   await page.getByRole('dialog', { name: 'Copy for next year' }).getByRole('button', { name: 'Make the copy' }).click();
-  await page.getByLabel('More display actions').click();
-  await page.getByRole('menuitem', { name: 'Shopping list…' }).click();
+  await menuItem(page, 'Shopping list…');
   const list = page.getByRole('dialog', { name: 'Shopping list' });
   await expect(list.getByRole('region', { name: 'Fix or replace' })).toContainText('L01 C9 roofline run');
   await expect(list.getByRole('region', { name: 'Fix or replace' })).toContainText('3 bulbs out');
@@ -170,8 +168,7 @@ test('take down: flag what needs fixing; it shows on the shopping list and carri
 
 test('shopping list: prices give a total; ticking what you bought shows what is left', async ({ page }) => {
   await load(page, '# Budget\nO01 Porch outlet\n  C01 green cord 25ft\n  C02 green cord 25ft\n  S01 3-way splitter\n');
-  await page.getByLabel('More display actions').click();
-  await page.getByRole('menuitem', { name: 'Shopping list…' }).click();
+  await menuItem(page, 'Shopping list…');
   const list = page.getByRole('dialog', { name: 'Shopping list' });
   const status = list.getByRole('status', { name: 'Budget' });
   await expect(status).toContainText('Add prices');

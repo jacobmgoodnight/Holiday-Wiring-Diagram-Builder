@@ -53,6 +53,15 @@ describe('shopping list', () => {
     expect(line.detail).toBe('62 bulbs to buy: 14 red, 12 green, 12 blue, 12 orange, 12 yellow · wire ~66 ft with 10% for corners (a 100 ft spool) · 2 male plugs + 3 females');
   });
 
+  it('buys white zip cord apart from green', () => {
+    const d = buildDisplay('O01 Porch\n  C01 SPT-1 zip cord 30ft\n  C02 White SPT-1 zip cord 20ft\n  C03 white zip cord 15ft\n', { id: 'z' }).display;
+    const lines = takeoff(d).find((x) => x.title === 'Zip cord and multi-outlet cords')!.lines;
+    expect(lines.map((l) => [l.item, l.qty])).toEqual([
+      ['SPT-1 zip cord', '30 ft'],
+      ['SPT-1 zip cord (white)', '35 ft'],
+    ]);
+  });
+
   it('lists bushes, zip cord females, cords by length, gear and props', () => {
     const s = Object.fromEntries(takeoff(plan()).map((x) => [x.title, x.lines]));
     expect(s['Bushes and trees']).toEqual([expect.objectContaining({ item: 'Net lights · Warm white', qty: '~10×5 ft', detail: '≈ 3 4×6 ft nets', ids: ['L06'], buy: { n: 3, unit: 'net' } })]);

@@ -45,6 +45,7 @@ export const PRESETS: Preset[] = [
   { id: 'cord', name: 'Extension cord', icon: '➰', group: 'power', kind: 'cord', label: 'Extension cord', outputs: 1, ratedAmps: 13, keywords: 'lead spt' },
   { id: 'multi', name: 'Multi-outlet extension', icon: '〰️', group: 'power', kind: 'cord', subtype: 'multi-outlet', label: 'Multi-outlet extension', ratedAmps: 13, keywords: 'tap cord' },
   { id: 'spt', name: 'SPT-1 zip cord', icon: '➿', group: 'power', kind: 'cord', subtype: 'spt', label: 'SPT-1 zip cord', outputs: 3, color: 'green', keywords: 'spt1 spt-2 zip plug vampire inline female tap wire' },
+  { id: 'sptwhite', name: 'SPT-1 zip cord (white)', icon: '➿', group: 'power', kind: 'cord', subtype: 'spt', label: 'White SPT-1 zip cord', outputs: 3, color: 'white', keywords: 'spt1 spt-2 zip plug vampire inline female tap wire white trim gutter' },
   { id: 'split3', name: '3-way splitter', icon: '🔱', group: 'power', kind: 'splitter', label: '3-way splitter', outputs: 3, ratedAmps: 13, keywords: 'cube tap adapter' },
   { id: 'split4', name: '4-way splitter', icon: '🔱', group: 'power', kind: 'splitter', label: '4-way splitter', outputs: 4, ratedAmps: 13 },
   { id: 'strip', name: 'Power strip', icon: '🎚️', group: 'power', kind: 'splitter', subtype: 'strip', label: '6-outlet power strip', outputs: 6, ratedAmps: 15, keywords: 'surge' },

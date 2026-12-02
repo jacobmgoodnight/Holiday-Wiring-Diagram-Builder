@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { closeText, expectText, newDisplay, openText, outline, setText } from './helpers';
+import { closeText, expectText, newDisplay, openText, outline, setText, menuItem } from './helpers';
 
 const halloween = readFileSync(new URL('../fixtures/halloween-2026.outline.txt', import.meta.url), 'utf8');
 
@@ -16,7 +16,7 @@ test('outline → diagram, live, with saving and export', async ({ page, isMobil
 
   if (isMobile) {
     // Phones keep whatever view is chosen; Overall is one tap away.
-    await page.getByRole('button', { name: 'Overall', exact: true }).click();
+    await page.getByRole('button', { name: 'All outlets', exact: true }).click();
   }
   await expect(page.locator('.cluster-title')).toHaveText([
     'O01 Front porch outlet',
@@ -76,13 +76,11 @@ test('deleting a display asks in the page, and Cancel keeps it', async ({ page }
   await page.goto('./');
   await newDisplay(page);
   await setText(page, '# Keep me\nO01 Porch\n');
-  await page.getByLabel('More display actions').click();
-  await page.getByRole('menuitem', { name: 'Delete this display' }).click();
+  await menuItem(page, 'Delete this display');
   const ask = page.getByRole('dialog', { name: 'Delete display' });
   await ask.getByRole('button', { name: 'Cancel' }).click();
   await expectText(page, '# Keep me\nO01 Porch\n');
-  await page.getByLabel('More display actions').click();
-  await page.getByRole('menuitem', { name: 'Delete this display' }).click();
+  await menuItem(page, 'Delete this display');
   await ask.getByRole('button', { name: 'Delete display' }).click();
   await expect(page.getByRole('combobox', { name: 'Display' }).locator('option', { hasText: 'Keep me' })).toHaveCount(0);
 });

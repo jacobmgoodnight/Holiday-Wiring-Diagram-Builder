@@ -701,7 +701,7 @@ export function App() {
   const clusters = useMemo(() => (display ? clusterList(display) : []), [display]);
   const activeView = view !== OVERALL && !clusters.some((c) => c.id === view) ? OVERALL : view;
   const layout = useMemo(
-    () => (display ? layoutDisplay(display, { focus: activeView === OVERALL ? null : activeView, collapsed: folded, direction }) : null),
+    () => (display ? layoutDisplay(display, { focus: activeView === OVERALL ? null : activeView, collapsed: folded, direction, watts: features().loads }) : null),
     [display, activeView, folded, direction],
   );
   const subtreeOf = useCallback((id: string) => (display ? subtreeIds(display, id) : new Set<string>()), [display]);
@@ -926,9 +926,9 @@ export function App() {
     setFitNonce((k) => k + 1);
   };
 
+  /** Close the menu (and any group open in it). */
   const closeMenu = (e: React.MouseEvent) => {
-    const det = (e.currentTarget as HTMLElement).closest('details');
-    if (det) det.open = false;
+    for (let det = (e.currentTarget as HTMLElement).closest('details'); det; det = det.parentElement?.closest('details') ?? null) det.open = false;
   };
 
   const saveAsPreset = async (nodeId: string, name: string, icon: string) => {
@@ -1327,7 +1327,7 @@ export function App() {
     return p ? { ...p, id: 'new' } : undefined;
   })();
   // Exports show everything, folded branches included.
-  const fullLayout = () => layoutDisplay(display, { focus: activeView === OVERALL ? null : activeView, direction });
+  const fullLayout = () => layoutDisplay(display, { focus: activeView === OVERALL ? null : activeView, direction, watts: features().loads });
   const exportSvg = () => downloadSvg(layoutToSvg(fullLayout(), title), title);
   const exportPng = () => downloadPng(layoutToSvg(fullLayout(), title), title).catch((e: Error) => showToast(e.message));
   const stats = displayStats(display);
@@ -1406,6 +1406,10 @@ export function App() {
               )
             }
           />
+        ) : mode === 'plan' && (display.views ?? []).some((v) => selNode.placements?.[v.id]) ? (
+          <button type="button" onClick={() => showFromInstall(selNode.id)} title="Open the photo it is drawn on, with it selected">
+            📷 On photo
+          </button>
         ) : undefined
       }
     />
@@ -1482,7 +1486,7 @@ export function App() {
           <button type="button" onClick={() => void newDisplay()} disabled={!persist.current}>
             New
           </button>
-          <button type="button" onClick={() => void exportBackup()} disabled={!persist.current} aria-label="Back up" title="Download a JSON backup of every display (restore it from ⋯ → Import a backup)">
+          <button type="button" onClick={() => void exportBackup()} disabled={!persist.current} aria-label="Back up" title="Download a JSON backup of every display (restore it from ⋯ → Backup and files → Import a backup)">
             <span className="wide-only">Back up</span>
             <span className="narrow-only" aria-hidden="true">💾</span>
           </button>
@@ -1492,42 +1496,11 @@ export function App() {
               <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setNaming('rename'); }}>
                 Rename this plan…
               </button>
-              <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setMode((m) => (m === 'install' ? 'plan' : m)); setTextOpen(true); }}>
-                Edit as text…
-              </button>
               <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); setDialog('copy'); }}>
                 Copy for next year…
               </button>
-              <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); setDialog('restore'); }}>
-                Restore points…
-              </button>
-              {display.copiedFrom && (
-                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); void openChanges(); }}>
-                  Changes since last year…
-                </button>
-              )}
-              <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setLabels({}); }}>
-                Labels and zip ties…
-              </button>
               <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setShopping({}); }}>
                 Shopping list…
-              </button>
-              {features().loads && (
-                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setLoadCheck(true); }}>
-                  Load check…
-                </button>
-              )}
-              <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); void exportExcel(); }}>
-                Download as Excel (.xlsx)
-              </button>
-              <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); excelInput.current?.click(); }}>
-                Import from Excel…
-              </button>
-              <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setInstallSheet({}); }}>
-                Install sheet (print or PDF)…
-              </button>
-              <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setDiagramPrint(true); }}>
-                Print the plan diagram…
               </button>
               {features().gear && (
                 <button
@@ -1542,23 +1515,64 @@ export function App() {
                   Your gear across plans…
                 </button>
               )}
-              <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); exportCsv(); }}>
-                Download items as CSV
-              </button>
-              <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); void exportDevices(); }}>
-                Device list for dashboard (JSON)
-              </button>
+              {features().loads && (
+                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setLoadCheck(true); }}>
+                  Load check…
+                </button>
+              )}
               {features().sync && (server || sync.state) && (
                 <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); setSyncOpen({}); }}>
                   Sync with other devices…
                 </button>
               )}
-              <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); void exportBackup(); }}>
-                Back up all displays (JSON)
-              </button>
-              <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); importInput.current?.click(); }}>
-                Import a backup…
-              </button>
+              {/* The rest, folded into groups (one open at a time): every option is still here. */}
+              <details className="menu-group" name="menu-group">
+                <summary>🖨 Print and labels</summary>
+                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setInstallSheet({}); }}>
+                  Install sheet (print or PDF)…
+                </button>
+                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setLabels({}); }}>
+                  Labels and zip ties…
+                </button>
+                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setDiagramPrint(true); }}>
+                  Print the plan diagram…
+                </button>
+              </details>
+              <details className="menu-group" name="menu-group">
+                <summary>🕘 History</summary>
+                <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); setDialog('restore'); }}>
+                  Restore points…
+                </button>
+                {display.copiedFrom && (
+                  <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); void openChanges(); }}>
+                    Changes since last year…
+                  </button>
+                )}
+              </details>
+              <details className="menu-group" name="menu-group">
+                <summary>📁 Backup and files</summary>
+                <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); void exportBackup(); }}>
+                  Back up all displays (JSON)
+                </button>
+                <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); importInput.current?.click(); }}>
+                  Import a backup…
+                </button>
+                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); void exportExcel(); }}>
+                  Download as Excel (.xlsx)
+                </button>
+                <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); excelInput.current?.click(); }}>
+                  Import from Excel…
+                </button>
+                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); exportCsv(); }}>
+                  Download items as CSV
+                </button>
+                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); void exportDevices(); }}>
+                  Device list for dashboard (JSON)
+                </button>
+                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setMode((m) => (m === 'install' ? 'plan' : m)); setTextOpen(true); }}>
+                  Edit as text…
+                </button>
+              </details>
               <button type="button" role="menuitem" className="danger" disabled={!persist.current} onClick={(e) => { closeMenu(e); void removeCurrent(); }}>
                 Delete this display
               </button>
@@ -1646,8 +1660,8 @@ export function App() {
         </div>
         {mode === 'plan' && (
           <>
-            <button type="button" className={activeView === OVERALL ? 'chip on' : 'chip'} aria-pressed={activeView === OVERALL} onClick={() => showView(OVERALL)}>
-              Overall
+            <button type="button" className={activeView === OVERALL ? 'chip on' : 'chip'} aria-pressed={activeView === OVERALL} onClick={() => showView(OVERALL)} title="Every outlet and what plugs into it">
+              All outlets
             </button>
             {clusters.map((c) => (
               <button key={c.id} type="button" className={activeView === c.id ? 'chip on' : 'chip'} aria-pressed={activeView === c.id} onClick={() => showView(c.id)} title={c.title}>
