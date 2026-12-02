@@ -201,7 +201,19 @@ test('night is a preview: the lights glow on a darkened photo, with no tags, con
   await expect(page.getByRole('button', { name: 'L01 C9 roofline run light run' }).locator('g[display="none"]')).toHaveCount(1); // its tag
   await expect(page.getByRole('button', { name: 'O01 Outlet on photo' })).toContainText('🔌'); // its icon, no ID tag
   await expect(page.getByRole('button', { name: 'O01 Outlet on photo' })).not.toContainText('O01');
+  // Dusk to night: a slider on the photo, remembered on this device.
+  const dark = page.getByLabel('How dark: dusk to night');
+  await expect(dark).toHaveValue('80');
+  await dark.evaluate((el: HTMLInputElement) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, '0');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(page.locator('.photo.night')).toHaveAttribute('style', /--sky-top: rgb\(158, 164, 215\)/);
   // Day again: the wiring comes back.
   await page.getByRole('button', { name: /Night/ }).click();
   await expect(page.locator('.wire-line').first()).toBeAttached();
+  await page.reload();
+  await page.getByRole('button', { name: 'Photo', exact: true }).click();
+  await page.getByRole('button', { name: /Night/ }).click();
+  await expect(page.getByLabel('How dark: dusk to night')).toHaveValue('0');
 });

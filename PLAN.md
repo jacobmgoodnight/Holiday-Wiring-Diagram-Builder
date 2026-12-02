@@ -879,3 +879,8 @@ Decisions:
   stay in the day view; night is for seeing how it will look and sharing it.
 * **D72. Less text on phones, more on demand.** The ID is enough to find a strand; its numbers
   are one tap (or a zoom) away.
+* **Dusk to night** (`src/photo/night.ts`): a slider on the photo while Night is on, 0 (dusk:
+  a light blue-lavender sky tint, little edge darkening, more colour, softer glows) to 1 (full
+  night); 0.8 by default, about where night was. The level sets CSS variables on the photo
+  (sky colours, edge, saturation, glow strength on the `.glow` groups) and the saved picture's
+  canvas grade. Remembered on this device.

@@ -6,9 +6,12 @@ import type { Display, DisplayNode, Placement, PhotoView } from '../model/types'
 import { Sheet } from '../ui/Sheet';
 import { bulbColors, cablePath, toPx, wiringLines } from './geometry';
 import { BulbDefs, Lights, Marker } from './PhotoEditor';
+import { DEFAULT_NIGHT_LEVEL, nightLook } from './night';
 
 export interface PictureOptions {
   night: boolean;
+  /** How dark at night: 0 dusk to 1 night (as on screen). */
+  level?: number;
   /** Item markers and run labels. */
   items: boolean;
   /** Cables between items. */
@@ -128,22 +131,24 @@ export async function renderPicture(display: Display, view: PhotoView, photoUrl:
     canvas.height = view.height;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('This browser cannot make pictures');
-    if (opts.night && 'filter' in ctx) ctx.filter = 'saturate(0.6) contrast(1.08)';
+    const look = nightLook(opts.level ?? DEFAULT_NIGHT_LEVEL);
+    if (opts.night && 'filter' in ctx) ctx.filter = `saturate(${look.saturate}) contrast(1.08)`;
     ctx.drawImage(photo, 0, 0, view.width, view.height);
     ctx.filter = 'none';
     if (opts.night) {
-      // The same blue-hour grade as on screen: a sky-to-ground tint multiplied in, darker edges.
+      // The same grade as on screen: a sky-to-ground tint multiplied in, darker edges.
       ctx.globalCompositeOperation = 'multiply';
       const sky = ctx.createLinearGradient(0, 0, 0, view.height);
-      sky.addColorStop(0, 'rgb(52, 66, 120)');
-      sky.addColorStop(0.45, 'rgb(44, 52, 88)');
-      sky.addColorStop(1, 'rgb(34, 36, 50)');
+      sky.addColorStop(0, look.top);
+      sky.addColorStop(0.45, look.mid);
+      sky.addColorStop(1, look.bottom);
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, view.width, view.height);
       const r = Math.max(view.width, view.height) * 0.75;
       const edge = ctx.createRadialGradient(view.width / 2, view.height * 0.42, r * 0.5, view.width / 2, view.height * 0.42, r);
+      const e = Math.round(255 * (1 - look.edge));
       edge.addColorStop(0, 'rgba(255,255,255,1)');
-      edge.addColorStop(1, 'rgba(166,166,166,1)');
+      edge.addColorStop(1, `rgba(${e},${e},${e},1)`);
       ctx.fillStyle = edge;
       ctx.fillRect(0, 0, view.width, view.height);
       // The lights add light, as on screen.
@@ -163,12 +168,14 @@ interface Props {
   photoUrl?: string;
   /** Start with the night look when the photo is showing it. */
   night: boolean;
+  /** How dark, as on screen. */
+  nightLevel?: number;
   onClose: () => void;
 }
 
 /** "Save picture": the mockup with lights, day or night, to keep or share. */
-export function PictureSheet({ display, view, photoUrl, night: startNight, onClose }: Props) {
-  const [opts, setOpts] = useState<PictureOptions>({ night: startNight, items: false, cables: false });
+export function PictureSheet({ display, view, photoUrl, night: startNight, nightLevel, onClose }: Props) {
+  const [opts, setOpts] = useState<PictureOptions>({ night: startNight, level: nightLevel, items: false, cables: false });
   const [pic, setPic] = useState<{ url: string; blob: Blob } | null>(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');

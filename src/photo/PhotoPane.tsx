@@ -10,6 +10,7 @@ import { type Pt, drawnAsLights, drawnAsRun, drawsAsArea, unplaced, hasScale } f
 import type { LightOpts } from './LightOptions';
 import { type LightNode, PhotoEditor, type PhotoEditorProps, type PhotoIntent } from './PhotoEditor';
 import { PictureSheet } from './Picture';
+import { readNightLevel, saveNightLevel } from './night';
 
 /** Light styles offered by "Draw lights" (built-in presets): along the house, and on bushes. */
 const RUN_PRESETS = ['c9', 'c9stringer', 'mini', 'icicle', 'pathway'];
@@ -79,6 +80,8 @@ export function PhotoPane(props: Props) {
   const { display, views, view } = props;
   const file = useRef<HTMLInputElement>(null);
   const [night, setNight] = useState(false);
+  /** How dark the night preview is (remembered on this device). */
+  const [nightLevel, setNightLevel] = useState(readNightLevel);
   const [wiring, setWiring] = useState(true);
   const [sheet, setSheet] = useState<null | 'draw' | 'plan' | 'picture' | 'rename'>(null);
   const [photoName, setPhotoName] = useState('');
@@ -279,6 +282,11 @@ export function PhotoPane(props: Props) {
         onToggleInstalled={props.onToggleInstalled}
         blocked={props.blocked}
         night={night}
+        nightLevel={nightLevel}
+        onNightLevel={(v) => {
+          setNightLevel(v);
+          saveNightLevel(v);
+        }}
         wiring={wiring}
         fitKey={props.fitKey}
       />
@@ -389,7 +397,7 @@ export function PhotoPane(props: Props) {
           </form>
         </Sheet>
       )}
-      {sheet === 'picture' && <PictureSheet display={display} view={view} photoUrl={props.photoUrl} night={night} onClose={() => setSheet(null)} />}
+      {sheet === 'picture' && <PictureSheet display={display} view={view} photoUrl={props.photoUrl} night={night} nightLevel={nightLevel} onClose={() => setSheet(null)} />}
 
       {sheet === 'plan' && (
         <Sheet title="Place from plan" onClose={() => setSheet(null)}>

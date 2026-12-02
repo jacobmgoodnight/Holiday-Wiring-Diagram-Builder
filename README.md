@@ -41,7 +41,9 @@ data model, phases and the decisions that need your review.
   * **🌙 Night** is a preview of the finished display: a blue-hour sky over a darkened photo,
     each strand's light spilling onto the eaves and walls below it, bushes and nets glowing,
     pools of light under path stakes, inflatables and lit props glowing; no tags, cables or
-    connectors. 📸 Save picture uses the same look.
+    connectors. A **🌆 ━━●━━ 🌙** slider on the photo goes from dusk (the sky still blue, the
+    house easy to see) to full night (the lights carry the picture); it is remembered on this
+    device. 📸 Save picture uses the same look and darkness.
   * **On a phone** the photo stays tidy: strand tags show just the ID (tap a strand for its
     feet and bulbs, or zoom in), a cord too short says "C06 ⚠", and the plug key folds to a
     small "?" after a few seconds.
