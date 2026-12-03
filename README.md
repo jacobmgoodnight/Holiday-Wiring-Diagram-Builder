@@ -400,9 +400,10 @@ src/photo/trace.ts, viewport.ts       drawing a run (taps, traced edges, shapes,
 src/photo/runMeasure.ts               a placed item's feet, bulbs or bush size (tags, details, shopping list)
 src/photo/plugTargets.ts, connectors.ts  what a dropped plug plugs into; plugs and females to draw
 src/photo/plugging.ts                 plugging in from the photo (cords, zip-cord females) and its messages
-src/photo/Lights.tsx, Marker.tsx, Connectors.tsx, NightSky.tsx, MeasureBanner.tsx  drawing pieces
+src/photo/Lights.tsx, Marker.tsx, Connectors.tsx, NightSky.tsx, MeasureBanner.tsx, DrawBanner.tsx  drawing pieces and banners
 src/ui/AppMenu.tsx, Notices.tsx, ConfirmSheet.tsx, Toast.tsx  the ⋯ menu, notices, questions, messages
 src/store/doc.ts                      opening a saved display, a crash-recovery draft, a restore point
+src/browser/autosave.ts, ui/useAutosave.ts  crash draft on each edit, save once edits stop, save when hidden
 src/compat/digest.ts                  what a saved project produces, for the compatibility test
 fixtures/saved-project-2026.*         a saved backup and its recorded digest (PLAN.md D80)
 src/store/db.ts                       IndexedDB (Dexie), serialized writes

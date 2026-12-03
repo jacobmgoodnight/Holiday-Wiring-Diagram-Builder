@@ -983,10 +983,10 @@ hold the rules; components only render and dispatch:
 
 | Concern | Pure rules (tested) | Components |
 |---|---|---|
-| Saved document | `store/doc.ts`: open a saved display, a draft, a restore point | `App.tsx` (state and effects) |
+| Saved document | `store/doc.ts`: open a saved display, a crash draft (`reopen`), a restore point; `browser/autosave.ts`: the crash draft on each edit and the save once edits stop | `ui/useAutosave.ts`; `App.tsx` (history and restore points) |
 | Photo scaling | `photo/viewport.ts`: fit, zoom about a point, pinch, clamp, re-fit on resize | `PhotoEditor.tsx`, `photo/NightSky.tsx` |
 | Measurements | `photo/geometry.ts` (unchanged) and `photo/runMeasure.ts`: one place for a placed item's feet, bulbs and bush size | `photo/MeasureBanner.tsx`, `photo/measureRefs.ts` |
-| Roofline tracing | `photo/trace.ts`: the drawn points, what each tap added, undo point, shapes | `PhotoEditor.tsx` (with its drawing banner) |
+| Roofline tracing | `photo/trace.ts`: the drawn points, what each tap added, undo point, shapes | `PhotoEditor.tsx` (taps), `photo/DrawBanner.tsx` (hints, shapes, Undo and Done) |
 | Light strands | `photo/geometry.ts`, `photo/lightOpts.ts` | `photo/Lights.tsx` (bulbs, nets, stakes, icicles) |
 | Plugs and females | `photo/plugTargets.ts`: what a dropped plug or a tap plugs into; `photo/connectors.ts`: which plugs and females show, joined ends | `photo/Connectors.tsx` (plug, female, labels, flow arrows), `photo/Marker.tsx` |
 | Diagram interactions | `model/actions.ts`, `photo/actions.ts`, `photo/plugging.ts` (plug in on a photo; its messages) | `photo/PhotoNodeActions.tsx`, `photo/StartHere.tsx` |
@@ -1026,9 +1026,9 @@ Decisions:
   Watts and breakers already in a plan stay in its text (`150W`, `@20A`), its backups and its
   Excel sheet, so nothing saved is lost and the CRM keeps its load check.
 
-**After this round.** `App.tsx` is about 1,900 lines and `PhotoEditor.tsx` about 1,330; each
-extracted rule has its own tests (`photo/modules.test.ts`, `ui/components.test.ts`), and the
-saved-project digest is unchanged. Still in `App.tsx`: the
-document lifecycle (open, autosave, recovery, history, restore points) and the keyboard
-shortcuts, which share a lot of state and would be next (a `useDocument` hook); in
-`PhotoEditor.tsx`: the pointer gestures and the drawing banner.
+**After this round.** `App.tsx` is about 1,880 lines and `PhotoEditor.tsx` about 1,240; each
+extracted rule has its own tests (`photo/modules.test.ts`, `ui/components.test.ts`,
+`browser/autosave.test.ts`), and the saved-project digest is unchanged. Still in `App.tsx`:
+opening a display (it resets most of the screen's state), undo history, restore points and the
+keyboard shortcuts, which share a lot of state with the sheets and would be next (a
+`useDocument` hook); in `PhotoEditor.tsx`: the pointer gestures (a `usePhotoGestures` hook).
