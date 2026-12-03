@@ -152,6 +152,13 @@ const numOrUndef = (v: string): number | undefined | null => {
   return Number.isFinite(n) && n >= 0 ? n : null; // null = invalid, ignore
 };
 
+/** What each status means. "Verified" is your own check on site, never an electrical inspection. */
+const STATUS_HELP: Record<Status, string> = {
+  planned: 'Planned: not put up yet',
+  installed: 'Installed: put up and plugged in',
+  verified: 'Verified: you checked on site that it lights up and is plugged in as planned (not an electrical inspection)',
+};
+
 /** Details of the selected item. Its main actions live in the selection bar. */
 export function NodePanel({ node, below, plugged, onPatch, onKind, onUnplug, onDeleteBranch, onSaveAsPreset, onLook, sameKindCount, onLookAll, onLabel }: Props) {
   const [saving, setSaving] = useState(false);
@@ -240,7 +247,7 @@ export function NodePanel({ node, below, plugged, onPatch, onKind, onUnplug, onD
 
       <div className="status" role="group" aria-label="Status">
         {STATUSES.map((s: Status) => (
-          <button key={s} type="button" className={node.status === s ? 'on' : ''} aria-pressed={node.status === s} onClick={() => onPatch({ status: s })}>
+          <button key={s} type="button" className={node.status === s ? 'on' : ''} aria-pressed={node.status === s} title={STATUS_HELP[s]} onClick={() => onPatch({ status: s })}>
             {s[0].toUpperCase() + s.slice(1)}
           </button>
         ))}
@@ -300,7 +307,13 @@ export function NodePanel({ node, below, plugged, onPatch, onKind, onUnplug, onD
             }
           />
           <Field label="Notes (not in the outline)" wide multiline value={node.notes ?? ''} onCommit={(v) => onPatch({ notes: v.trim() || undefined })} />
-          <Field label="Watts (optional)" type="number" value={str(node.watts)} onCommit={num('watts')} />
+          <Field label={node.watts === undefined ? 'Watts (optional)' : node.wattsApprox ? 'Watts (~ estimate)' : 'Watts (as entered)'} type="number" value={str(node.watts)} onCommit={num('watts')} />
+          {node.watts !== undefined && (
+            <label className="check">
+              <input type="checkbox" checked={!!node.wattsApprox} onChange={(e) => onPatch({ wattsApprox: e.target.checked || undefined })} />
+              Watts are an estimate (~)
+            </label>
+          )}
           {features().loads && node.kind !== 'outlet' && node.kind !== 'load' && (
             <Field
               label={node.ratedAmpsApprox ? 'Rated amps (~ typical: check its label)' : 'Rated amps (from its label)'}
@@ -312,6 +325,12 @@ export function NodePanel({ node, below, plugged, onPatch, onKind, onUnplug, onD
                 if (n !== null) onPatch({ ratedAmps: n !== undefined && n > 0 ? n : undefined, ratedAmpsApprox: undefined });
               }}
             />
+          )}
+          {features().loads && node.kind !== 'outlet' && node.kind !== 'load' && node.ratedAmps !== undefined && (
+            <label className="check">
+              <input type="checkbox" checked={!!node.ratedAmpsApprox} onChange={(e) => onPatch({ ratedAmpsApprox: e.target.checked || undefined })} />
+              Typical rating (~), not read off its label
+            </label>
           )}
           {node.kind !== 'outlet' && (
             <Field label="Label text (instead of length or place)" wide value={node.labelText ?? ''} placeholder="Porch to bushes, Bin 3…" onCommit={(v) => onPatch({ labelText: v.trim() || undefined })} />
