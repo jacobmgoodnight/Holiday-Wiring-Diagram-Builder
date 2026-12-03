@@ -1,17 +1,16 @@
 /**
  * Extracted components, rendered to markup (no browser needed): the photo's light tags agree with
  * the recorded measurements of the saved project (D80), the exported picture shows what was asked
- * for, the Measure banner, the notices and the ⋯ menu behave as before, and the load check says
- * where each number came from (D82).
+ * for, the Measure banner, the notices and the ⋯ menu behave as before, and watts, amps and
+ * breakers stay out of the standalone app.
  */
 import { readFileSync } from 'node:fs';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { metaOf } from '../diagram/layout';
 import { parseBackup } from '../export/backup';
-import { LOAD_DISCLAIMER } from '../loads/loads';
-import type { Display, PhotoView } from '../model/types';
-import { buildDisplay } from '../outline/build';
+import type { Display, DisplayNode, PhotoView } from '../model/types';
 import { type DisplayBackend, setBackend } from '../store/backend';
 import { docFromStored } from '../store/doc';
 import { runStyle, wiringLines } from '../photo/geometry';
@@ -20,7 +19,6 @@ import { MeasureBanner } from '../photo/MeasureBanner';
 import { MockupSvg } from '../photo/Picture';
 import { PhotoNodeActions } from '../photo/PhotoNodeActions';
 import { AppMenu, type AppMenuProps } from './AppMenu';
-import { LoadSheet } from './LoadSheet';
 import { NodePanel } from './NodePanel';
 import { Notices, pickNotice } from './Notices';
 
@@ -187,34 +185,14 @@ describe('⋯ menu', () => {
   });
 });
 
-describe('load check says where each number came from (D82)', () => {
-  const d = buildDisplay('O01 Porch @15A\n  Inflatable ~150W\n  Spotlight 30W\n  C01 cord 50ft\n    Projector\n', { id: 't' }).display;
-  d.nodes.C01!.ratedAmps = 13;
-  const html = render(h(LoadSheet, { display: d, onPick: noop, onClose: noop }));
-
-  it('the disclaimer comes first, then where the numbers come from', () => {
-    expect(html.indexOf(LOAD_DISCLAIMER.slice(0, 40))).toBeGreaterThan(-1);
-    expect(html.indexOf(LOAD_DISCLAIMER.slice(0, 40))).toBeLessThan(html.indexOf('Where the numbers come from'));
-    expect(html).toContain('Nothing here is measured or checked');
-  });
-
-  it('each circuit says how many watts were entered, estimated or not known', () => {
-    expect(html).toContain('Watts: 1 entered, 1 estimated (~), 1 not known');
-  });
-
-  it('each rating says whether it is from the label or typical', () => {
-    expect(html).toContain('rated 13.0 A (from its label)');
-    d.nodes.C01!.ratedAmpsApprox = true;
-    expect(render(h(LoadSheet, { display: d, onPick: noop, onClose: noop }))).toContain('rated ~13.0 A (typical; check its label)');
-  });
-});
-
-describe('details panel', () => {
-  setBackend({ features: { loads: true }, words: {} } as unknown as DisplayBackend);
-  const panel = (patch: object) =>
-    render(
+describe('no watts, amps or breakers unless the load check is on', () => {
+  const outlet: DisplayNode = { ...display.nodes.O01!, breakerAmps: 20, watts: undefined };
+  const lights: DisplayNode = { ...display.nodes.L01!, watts: 48 };
+  const panel = (node: DisplayNode, loads: boolean) => {
+    setBackend({ features: { loads }, words: {} } as unknown as DisplayBackend);
+    return render(
       h(NodePanel, {
-        node: { ...display.nodes.C01!, ...patch },
+        node,
         below: 0,
         plugged: true,
         onPatch: noop,
@@ -227,18 +205,23 @@ describe('details panel', () => {
         onLookAll: noop,
       }),
     );
+  };
 
-  it('"Verified" is your own check, never an electrical inspection', () => {
-    expect(panel({})).toMatch(/title="Verified: [^"]*not an electrical inspection\)"/);
+  it('the details panel leaves them out in the standalone app', () => {
+    expect(panel(lights, false)).not.toContain('Watts');
+    expect(panel(outlet, false)).not.toContain('Breaker');
+    expect(panel({ ...display.nodes.C05!, ratedAmps: 13 }, false)).not.toContain('Rated amps');
   });
 
-  it('watts and ratings say whether they are estimates', () => {
-    expect(panel({ watts: undefined })).toContain('Watts (optional)');
-    expect(panel({ watts: 40, wattsApprox: true })).toContain('Watts (~ estimate)');
-    expect(panel({ watts: 40, wattsApprox: undefined })).toContain('Watts (as entered)');
-    expect(panel({ watts: 40 })).toContain('Watts are an estimate (~)');
-    expect(panel({ ratedAmps: 13, ratedAmpsApprox: true })).toContain('Rated amps (~ typical: check its label)');
-    expect(panel({ ratedAmps: 13, ratedAmpsApprox: undefined })).toContain('Rated amps (from its label)');
-    expect(panel({ ratedAmps: 13 })).toContain('Typical rating (~), not read off its label');
+  it('a host with the load check still has them', () => {
+    expect(panel(lights, true)).toContain('Watts (optional)');
+    expect(panel(outlet, true)).toContain('Breaker');
+  });
+
+  it('diagram cards: the same, and the plan text keeps them either way', () => {
+    expect(metaOf(outlet, false) ?? '').not.toContain('breaker');
+    expect(metaOf(lights, false) ?? '').not.toContain(' W');
+    expect(metaOf(outlet, true)).toContain('20 A breaker');
+    expect(metaOf(lights, true)).toContain('48 W');
   });
 });

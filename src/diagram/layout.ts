@@ -81,7 +81,7 @@ export interface LayoutOptions {
   /** Items whose branches are folded away (mind-map style). */
   collapsed?: ReadonlySet<string>;
   direction?: LayoutDirection;
-  /** Watts and amps on the cards (the CRM's load check); the standalone app leaves them off. */
+  /** Watts, amps and breakers on the cards (the CRM's load check); the standalone app leaves them off. */
   watts?: boolean;
   /** More for a card's second line (Plug & Glow: a strand's feet and bulbs from the photo). */
   note?: (node: DisplayNode) => string | undefined;
@@ -150,7 +150,7 @@ export function metaOf(node: DisplayNode, watts = true): string | undefined {
     node.lengthFt !== undefined ? `${node.lengthApprox ? '~' : ''}${fmt(node.lengthFt)} ft` : '',
     watts && node.watts !== undefined ? `${node.wattsApprox ? '~' : ''}${fmt(node.watts)} W` : '',
     watts && node.amps !== undefined ? `${node.ampsApprox ? '~' : ''}${fmt(node.amps)} A` : '',
-    node.breakerAmps !== undefined ? `${fmt(node.breakerAmps)} A breaker` : '',
+    watts && node.breakerAmps !== undefined ? `${fmt(node.breakerAmps)} A breaker` : '',
     node.gfci ? 'GFCI' : '',
     node.status !== 'planned' ? node.status : '',
     node.isNew ? 'new' : '',

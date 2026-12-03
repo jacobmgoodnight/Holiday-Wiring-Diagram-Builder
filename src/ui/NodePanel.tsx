@@ -205,14 +205,16 @@ export function NodePanel({ node, below, plugged, onPatch, onKind, onUnplug, onD
         {node.kind === 'outlet' && (
           <>
             <LocationField value={node.location} onChange={(location) => onPatch({ location })} />
-            <label className="field">
-              <span>Breaker</span>
-              <select value={str(node.breakerAmps)} onChange={(e) => onPatch({ breakerAmps: e.target.value ? Number(e.target.value) : undefined })}>
-                <option value="">15A (default)</option>
-                <option value="15">15A</option>
-                <option value="20">20A</option>
-              </select>
-            </label>
+            {features().loads && (
+              <label className="field">
+                <span>Breaker</span>
+                <select value={str(node.breakerAmps)} onChange={(e) => onPatch({ breakerAmps: e.target.value ? Number(e.target.value) : undefined })}>
+                  <option value="">15A (default)</option>
+                  <option value="15">15A</option>
+                  <option value="20">20A</option>
+                </select>
+              </label>
+            )}
             <label className="check">
               <input type="checkbox" checked={!!node.gfci} onChange={(e) => onPatch({ gfci: e.target.checked || undefined })} />
               GFCI
@@ -300,7 +302,8 @@ export function NodePanel({ node, below, plugged, onPatch, onKind, onUnplug, onD
             }
           />
           <Field label="Notes (not in the outline)" wide multiline value={node.notes ?? ''} onCommit={(v) => onPatch({ notes: v.trim() || undefined })} />
-          <Field label="Watts (optional)" type="number" value={str(node.watts)} onCommit={num('watts')} />
+          {/* Watts, amps and breakers only matter to the load check (off unless the host turns it on). */}
+          {features().loads && <Field label="Watts (optional)" type="number" value={str(node.watts)} onCommit={num('watts')} />}
           {features().loads && node.kind !== 'outlet' && node.kind !== 'load' && (
             <Field
               label={node.ratedAmpsApprox ? 'Rated amps (~ typical: check its label)' : 'Rated amps (from its label)'}

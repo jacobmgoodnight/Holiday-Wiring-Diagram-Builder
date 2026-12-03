@@ -332,7 +332,8 @@ O01 Front porch outlet @15A GFCI
 * `left:` `right:` `1:` `tap1:` `end:` name the socket. Without one, children are numbered in
   order (on runs: tap 1, tap 2… then end).
 * `@15A`, `GFCI`, `10ft`, `~5ft` (approx), `x2`, `300W`, `2.5A` anywhere on a line.
-  Watts and amps are the **total for the line**.
+  Watts and amps are the **total for the line**. Breakers, watts and amps are kept in the text
+  and in backups, but this app does not show them (they are for hosts with a load check).
 * `[cord]`, `[load]`, `[tote]` force the kind; `[installed]`, `[verified]`, `[new]`,
   `[retired]`; any other `[word]` is a tag.
 * `~HDMI` / `~BLE` / `~WiFi` / `~AUX` at the start, or `(signal)` at the end, is a signal link.
@@ -400,7 +401,6 @@ src/photo/runMeasure.ts               a placed item's feet, bulbs or bush size (
 src/photo/plugTargets.ts, connectors.ts  what a dropped plug plugs into; plugs and females to draw
 src/photo/plugging.ts                 plugging in from the photo (cords, zip-cord females) and its messages
 src/photo/Lights.tsx, Marker.tsx, Connectors.tsx, NightSky.tsx, MeasureBanner.tsx  drawing pieces
-src/loads/loads.ts, ui/LoadSheet.tsx  load check (a planning aid; every number says where it came from)
 src/ui/AppMenu.tsx, Notices.tsx, ConfirmSheet.tsx, Toast.tsx  the ⋯ menu, notices, questions, messages
 src/store/doc.ts                      opening a saved display, a crash-recovery draft, a restore point
 src/compat/digest.ts                  what a saved project produces, for the compatibility test
