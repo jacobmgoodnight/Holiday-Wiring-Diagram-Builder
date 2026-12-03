@@ -11,9 +11,6 @@
  *    through them.
  *  - Numbers are used as typed (watts on a line are the line total, D1), else amps × 120.
  *    Estimates (~) stay estimates and are listed; nothing is presented as measured.
- *  - Every total says where its numbers came from (D82): watts as entered (typed in, from a
- *    label or spec sheet) or estimated (~, a typical value), and ratings from the item's label
- *    or typical for its kind. Neither is checked here.
  *
  * Pure: runs in the Worker and the browser.
  */
@@ -31,25 +28,12 @@ export const DEFAULT_BREAKER_AMPS = 15;
 export const LOAD_DISCLAIMER =
   'Planning aid only, not an electrical inspection. These numbers come from what was typed in or estimated (~), not from measurements. Check the ratings printed on cords, plugs and breakers, and ask a licensed electrician about anything beyond plugging in.';
 
-/**
- * Where a draw comes from: typed in as is (from a label or spec sheet, as far as the app knows)
- * or an estimate (~: a typical value for that kind of item). The app measures and checks neither.
- */
-export type DrawBasis = 'entered' | 'estimate';
-
-/** Where a rating comes from: read off the item's label, or typical for its kind (~). */
-export type RatingBasis = 'label' | 'typical';
-
 /** What a branch draws: known watts, whether any part is an estimate, and items with no number. */
 export interface Draw {
   watts: number;
   approx: boolean;
   /** Items in the branch whose draw is not known (so the real total is higher). */
   unknown: string[];
-  /** Items whose watts (or amps) were entered as is. */
-  entered: string[];
-  /** Items whose watts (or amps) are estimates (~). */
-  estimated: string[];
 }
 
 export interface OutletLoad {
@@ -70,9 +54,6 @@ export interface CircuitLoad {
   approx: boolean;
   unknown: string[];
   amps: number;
-  /** Items on the circuit with watts as entered, and with estimated watts (~). */
-  entered: string[];
-  estimated: string[];
   breakerAmps: number;
   /** No breaker was set on any of its outlets: 15 A assumed. */
   breakerAssumed: boolean;
@@ -90,8 +71,6 @@ export interface RatingCheck {
   label: string;
   ratedAmps: number;
   ratedApprox: boolean;
-  /** The rating read off its label, or typical for its kind. */
-  ratingBasis: RatingBasis;
   amps: number;
   approx: boolean;
   unknown: string[];
@@ -134,34 +113,6 @@ export interface LoadReport {
 
 const isPowerSupply = (n: DisplayNode) => n.kind === 'controller' && n.subtype === 'power-supply';
 
-/** Where an item's own draw comes from; undefined when it has none (or none is known). */
-export function drawBasis(n: Pick<DisplayNode, 'watts' | 'wattsApprox' | 'amps' | 'ampsApprox'>): DrawBasis | undefined {
-  if (n.watts !== undefined) return n.wattsApprox ? 'estimate' : 'entered';
-  if (n.amps !== undefined) return n.ampsApprox ? 'estimate' : 'entered';
-  return undefined;
-}
-
-/** Where an item's rating comes from; undefined when it has none. */
-export function ratingBasis(n: Pick<DisplayNode, 'ratedAmps' | 'ratedAmpsApprox'>): RatingBasis | undefined {
-  if (n.ratedAmps === undefined) return undefined;
-  return n.ratedAmpsApprox ? 'typical' : 'label';
-}
-
-/** "3 entered, 2 estimated (~), 1 not known": what a total is made of. */
-export function basisText(d: Pick<Draw, 'entered' | 'estimated' | 'unknown'>): string {
-  const parts = [
-    d.entered.length ? `${d.entered.length} entered` : '',
-    d.estimated.length ? `${d.estimated.length} estimated (~)` : '',
-    d.unknown.length ? `${d.unknown.length} not known` : '',
-  ].filter(Boolean);
-  return parts.join(', ');
-}
-
-/** "rated 13.0 A (from its label)" or "rated ~13.0 A (typical; check its label)". */
-export function ratingText(r: Pick<RatingCheck, 'ratedAmps' | 'ratingBasis'>): string {
-  return r.ratingBasis === 'label' ? `rated ${formatAmps(r.ratedAmps)} (from its label)` : `rated ${formatAmps(r.ratedAmps, true)} (typical; check its label)`;
-}
-
 /** An item's own draw: typed watts, else typed amps × 120. Devices that pass power on draw nothing. */
 function ownDraw(n: DisplayNode): { watts: number; approx: boolean } | 'unknown' | null {
   if (n.retired) return null;
@@ -185,7 +136,7 @@ export function formatAmps(amps: number, approx = false): string {
 
 /** What a node and everything plugged into it draws. */
 export function branchDraw(display: Display, id: string, seen = new Set<string>()): Draw {
-  const out: Draw = { watts: 0, approx: false, unknown: [], entered: [], estimated: [] };
+  const out: Draw = { watts: 0, approx: false, unknown: [] };
   if (seen.has(id)) return out; // a power loop (the editor refuses these): count once
   seen.add(id);
   const n = display.nodes[id];
@@ -195,7 +146,6 @@ export function branchDraw(display: Display, id: string, seen = new Set<string>(
   else if (own) {
     out.watts += own.watts;
     out.approx ||= own.approx;
-    (own.approx ? out.estimated : out.entered).push(id);
   }
   // A pixel power supply's watts stand for its low-voltage side, which is not added again.
   if (own && own !== 'unknown' && isPowerSupply(n)) return out;
@@ -205,8 +155,6 @@ export function branchDraw(display: Display, id: string, seen = new Set<string>(
     out.watts += child.watts;
     out.approx ||= child.approx;
     out.unknown.push(...child.unknown);
-    out.entered.push(...child.entered);
-    out.estimated.push(...child.estimated);
   }
   return out;
 }
@@ -238,8 +186,6 @@ export function loadReport(display: Display): LoadReport {
       approx: members.some((m) => m.draw.approx),
       unknown: members.flatMap((m) => m.draw.unknown),
       amps: ampsOf(watts),
-      entered: members.flatMap((m) => m.draw.entered),
-      estimated: members.flatMap((m) => m.draw.estimated),
       breakerAmps,
       breakerAssumed: breakers.length === 0,
       breakersDiffer: breakers.length > 1,
@@ -258,7 +204,6 @@ export function loadReport(display: Display): LoadReport {
         label: n.label,
         ratedAmps: n.ratedAmps!,
         ratedApprox: !!n.ratedAmpsApprox,
-        ratingBasis: ratingBasis(n)!,
         amps: ampsOf(d.watts),
         approx: d.approx,
         unknown: d.unknown,
@@ -288,7 +233,7 @@ export function loadReport(display: Display): LoadReport {
     'More than it is rated for',
     ratings
       .filter((r) => r.over)
-      .map((r) => ({ id: r.id, text: `${r.id} ${r.label}: ${formatAmps(r.amps, r.approx)} through it, ${ratingText(r)}.` })),
+      .map((r) => ({ id: r.id, text: `${r.id} ${r.label}: ${formatAmps(r.amps, r.approx)} through it, rated ${formatAmps(r.ratedAmps, r.ratedApprox)}${r.ratedApprox ? ' (typical; check its label)' : ''}.` })),
   );
 
   // Cords that no longer reach on a photo (something moved after they were sized).
@@ -328,7 +273,7 @@ export function loadReport(display: Display): LoadReport {
     if (n.retired) continue;
     if (n.watts !== undefined && n.wattsApprox) estimated.push({ id: n.id, text: `${name(n)}: ${formatWatts(n.watts, true)}` });
     else if (n.watts === undefined && n.amps !== undefined && n.ampsApprox) estimated.push({ id: n.id, text: `${name(n)}: ${formatAmps(n.amps, true)}` });
-    if (n.ratedAmps !== undefined && n.ratedAmpsApprox) estimated.push({ id: n.id, text: `${name(n)}: ${ratingText({ ratedAmps: n.ratedAmps, ratingBasis: 'typical' })}` });
+    if (n.ratedAmps !== undefined && n.ratedAmpsApprox) estimated.push({ id: n.id, text: `${name(n)}: rated ${formatAmps(n.ratedAmps, true)} (typical; check its label)` });
   }
   add('estimated', 'note', 'Estimates (~), not measured', estimated);
   add(
@@ -348,8 +293,6 @@ export function loadReport(display: Display): LoadReport {
     watts: outlets.reduce((s, o) => s + o.draw.watts, 0),
     approx: outlets.some((o) => o.draw.approx),
     unknown: outlets.flatMap((o) => o.draw.unknown),
-    entered: outlets.flatMap((o) => o.draw.entered),
-    estimated: outlets.flatMap((o) => o.draw.estimated),
   };
   return { outlets, circuits, ratings, attention, total };
 }

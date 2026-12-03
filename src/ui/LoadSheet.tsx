@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { attentionCount, basisText, formatAmps, formatWatts, LOAD_DISCLAIMER, loadReport, ratingText, type Attention } from '../loads/loads';
+import { attentionCount, formatAmps, formatWatts, LOAD_DISCLAIMER, loadReport, type Attention } from '../loads/loads';
 import type { Display } from '../model/types';
 import { Sheet } from './Sheet';
 
@@ -22,11 +22,6 @@ export function LoadSheet({ display, onPick, onClose }: { display: Display; onPi
     <Sheet title="Load check" onClose={onClose} className="load-sheet">
       <p className="load-disclaimer" role="note">
         {LOAD_DISCLAIMER}
-      </p>
-      <p className="load-basis muted small" aria-label="Where the numbers come from">
-        Where the numbers come from: <b>entered</b> means typed in (from a label or spec sheet, as far as this app knows); <b>~</b> means an
-        estimate, a typical value for that kind of item. Ratings say whether they are from the item&apos;s label or typical. Nothing here is
-        measured or checked.
       </p>
       <p className="load-total">
         Everything plugged in: <strong>{total.unknown.length ? 'at least ' : ''}{formatWatts(total.watts, total.approx)}</strong> ({formatAmps(total.watts / 120, total.approx)} at 120 V)
@@ -61,7 +56,6 @@ export function LoadSheet({ display, onPick, onClose }: { display: Display; onPi
                     {c.breakerAssumed ? ' (assumed)' : ''}
                     {c.over ? ' · over' : ''}
                   </span>
-                  {basisText(c) && <span className="muted small">Watts: {basisText(c)}</span>}
                 </li>
               );
             })}
@@ -69,23 +63,6 @@ export function LoadSheet({ display, onPick, onClose }: { display: Display; onPi
         )}
         <p className="muted small">The limit is 80% of the breaker, because holiday lights run for hours: 1,440 W on 15 A, 1,920 W on 20 A.</p>
       </section>
-
-      {report.ratings.length > 0 && (
-        <section aria-label="Ratings">
-          <h3>Cord and splitter ratings</h3>
-          <ul className="load-ratings">
-            {report.ratings.map((r) => (
-              <li key={r.id} className={r.over ? 'over' : undefined}>
-                <button type="button" onClick={() => onPick(r.id)}>
-                  {r.id} {r.label}: {r.unknown.length ? 'at least ' : ''}
-                  {formatAmps(r.amps, r.approx)} through it, {ratingText(r)}
-                  {r.over ? ' · over' : ''}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <section aria-label="Needs attention">
         <h3>Needs attention{count ? ` (${count})` : ''}</h3>

@@ -4,7 +4,7 @@ import { addNode } from '../model/actions';
 import type { Display } from '../model/types';
 import { buildDisplay } from '../outline/build';
 import { PRESETS } from '../presets/presets';
-import { attentionCount, basisText, branchDraw, drawBasis, formatAmps, formatWatts, LOAD_DISCLAIMER, limitWattsFor, loadReport, ratingBasis, ratingText } from './loads';
+import { attentionCount, branchDraw, formatAmps, formatWatts, LOAD_DISCLAIMER, limitWattsFor, loadReport } from './loads';
 
 const fixture = (name: string) => buildDisplay(readFileSync(new URL(`../../fixtures/${name}.outline.txt`, import.meta.url), 'utf8'), { id: name }).display;
 const fromText = (text: string) => buildDisplay(text, { id: 't' }).display;
@@ -41,10 +41,7 @@ describe('Christmas 2026 fixture', () => {
     expect(circuit('Garage-side outlet')).toMatchObject({ watts: 350, breakerAmps: 20, limitWatts: 1920, unknown: [] });
     // O03 has no breaker set (15 A assumed) and one item with no watts.
     expect(circuit('Back porch outlet')).toMatchObject({ watts: 240, breakerAmps: 15, breakerAssumed: true, unknown: [idOf(d, 'Micca media player')] });
-    expect(report.total).toMatchObject({ watts: 877 + 350 + 240 + 320, approx: false, unknown: [idOf(d, 'Micca media player'), idOf(d, 'Fire TV stick')] });
-    // Every watt here was typed in (no ~): none is counted as an estimate.
-    expect(report.total.estimated).toEqual([]);
-    expect(report.total.entered.length).toBe(11);
+    expect(report.total).toEqual({ watts: 877 + 350 + 240 + 320, approx: false, unknown: [idOf(d, 'Micca media player'), idOf(d, 'Fire TV stick')] });
   });
 
   it('needs attention: unplugged, watts not known, breakers not set; nothing over', () => {
@@ -157,34 +154,6 @@ describe('estimates and ratings', () => {
     d.nodes.C01!.ratedAmps = 15;
     const again = buildDisplay('O01 Porch\n  C01 green cord 50ft\n', { previous: { display: d, text: 'O01 Porch\n  C01 cord 50ft\n', lineNodeIds: ['O01', 'C01'] } }).display;
     expect(again.nodes.C01!.ratedAmps).toBe(15);
-  });
-
-  it('every total says how many watts were entered, estimated (~) or not known', () => {
-    const d = fromText('O01 Porch @15A\n  Inflatable ~150W\n  Spotlight 30W\n  Projector\n  Blower ~2A\n');
-    const c = loadReport(d).circuits[0]!;
-    expect(c.entered.map((id) => d.nodes[id]!.label)).toEqual(['Spotlight']);
-    expect(c.estimated.map((id) => d.nodes[id]!.label)).toEqual(['Inflatable', 'Blower']);
-    expect(c.unknown.map((id) => d.nodes[id]!.label)).toEqual(['Projector']);
-    expect(basisText(c)).toBe('1 entered, 2 estimated (~), 1 not known');
-    expect(drawBasis({ watts: 150, wattsApprox: true })).toBe('estimate');
-    expect(drawBasis({ watts: 30 })).toBe('entered');
-    expect(drawBasis({ amps: 2, ampsApprox: true })).toBe('estimate');
-    expect(drawBasis({})).toBeUndefined();
-  });
-
-  it('a rating says whether it is from the label or typical for its kind', () => {
-    const d = fromText('O01 Porch\n  C01 cord 50ft\n    Spotlight 100W\n  C02 cord 25ft\n');
-    d.nodes.C01!.ratedAmps = 15;
-    d.nodes.C02!.ratedAmps = 13;
-    d.nodes.C02!.ratedAmpsApprox = true;
-    const r = loadReport(d);
-    expect(r.ratings.map((x) => [x.id, x.ratingBasis])).toEqual([
-      ['C01', 'label'],
-      ['C02', 'typical'],
-    ]);
-    expect(ratingText(r.ratings[0]!)).toBe('rated 15.0 A (from its label)');
-    expect(ratingText(r.ratings[1]!)).toBe('rated ~13.0 A (typical; check its label)');
-    expect(ratingBasis({})).toBeUndefined();
   });
 
   it('a power loop is counted once, not forever', () => {
