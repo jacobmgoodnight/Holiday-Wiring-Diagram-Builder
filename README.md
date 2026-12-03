@@ -332,7 +332,8 @@ O01 Front porch outlet @15A GFCI
 * `left:` `right:` `1:` `tap1:` `end:` name the socket. Without one, children are numbered in
   order (on runs: tap 1, tap 2… then end).
 * `@15A`, `GFCI`, `10ft`, `~5ft` (approx), `x2`, `300W`, `2.5A` anywhere on a line.
-  Watts and amps are the **total for the line**.
+  Watts and amps are the **total for the line**. Breakers, watts and amps are kept in the text
+  and in backups, but this app does not show them (they are for hosts with a load check).
 * `[cord]`, `[load]`, `[tote]` force the kind; `[installed]`, `[verified]`, `[new]`,
   `[retired]`; any other `[word]` is a tag.
 * `~HDMI` / `~BLE` / `~WiFi` / `~AUX` at the start, or `(signal)` at the end, is a signal link.
@@ -394,7 +395,18 @@ src/export/xlsx.ts, workbook.ts       Excel: small .xlsx reader/writer, items sh
 src/export/devices.ts                 device list JSON for other tools (dashboard)
 src/presets/custom.ts                 save as preset, outline autocomplete
 src/photo/                            photo overlay: geometry, actions, editor, pane
+src/photo/PhotoEditor.tsx             the photo editor: gestures, magnifier, banners (pieces below)
+src/photo/trace.ts, viewport.ts       drawing a run (taps, traced edges, shapes, undo); fit, zoom, pinch
+src/photo/runMeasure.ts               a placed item's feet, bulbs or bush size (tags, details, shopping list)
+src/photo/plugTargets.ts, connectors.ts  what a dropped plug plugs into; plugs and females to draw
+src/photo/plugging.ts                 plugging in from the photo (cords, zip-cord females) and its messages
+src/photo/Lights.tsx, Marker.tsx, Connectors.tsx, NightSky.tsx, MeasureBanner.tsx, DrawBanner.tsx  drawing pieces and banners
+src/ui/AppMenu.tsx, Notices.tsx, ConfirmSheet.tsx, Toast.tsx  the ⋯ menu, notices, questions, messages
+src/store/doc.ts                      opening a saved display, a crash-recovery draft, a restore point
+src/browser/autosave.ts, ui/useAutosave.ts  crash draft on each edit, save once edits stop, save when hidden
+src/compat/digest.ts                  what a saved project produces, for the compatibility test
+fixtures/saved-project-2026.*         a saved backup and its recorded digest (PLAN.md D80)
 src/store/db.ts                       IndexedDB (Dexie), serialized writes
 public/sw.js                          offline app shell
-tests/*.spec.ts                       Playwright: smoke, tap editing, O02 acceptance, plan keyboard/find/fold, field mode, library/labels/backup, photo
+tests/*.spec.ts                       Playwright: smoke, tap editing, O02 acceptance, plan keyboard/find/fold, field mode, library/labels/backup, photo, saved-project compatibility
 ```

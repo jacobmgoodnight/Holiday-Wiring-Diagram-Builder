@@ -1,0 +1,903 @@
+{
+ "text": "# Christmas 2026 (example plan, not as-built)\nO01 Front porch outlet @15A GFCI\n  K01 Kasa 2-port smart plug\n    left: C01 green cord 25ft\n      S01 4-way splitter\n        1: Roofline C9 warm white, front  x2  350W [roofline]\n        2: Roofline C9 warm white, garage  175W [roofline]\n        3: Wreaths with mini lights  x2  48W [porch]\n        4: Unused socket\n    right: S02 green 3-way yard stake\n      1: Candy cane pathway lights  x8  64W [pathway]\n      2: Inflatable snowman 150W [installed] [new] [yard]\n      3: C02 black cord 15ft\n        Light-up reindeer  x3  90W [yard]\n  C05 SPT-1 zip cord\n    end: Net lights [new]\n  C06 Green extension cord 75ft\n    Mega tree\n\nO02 Garage-side outlet @20A\n  K02 Kasa smart plug, dusk to 11pm\n    C03 green cord 40ft\n      P01 Pixel power supply 5V 350W\n        Pixel tree, 400 pixels [tree] [new]\n  C04 white cord 10ft\n    P02 WLED ESP32 controller\n      ~WiFi Pixel tree, 400 pixels\n  C07 Green extension cord 50ft\n    Mini lights\n\nO03 Back porch outlet\n  T01 Projector tote\n    S03 3-way splitter\n      1: Epson 880 projector  230W\n      2: Micca media player\n      3: Tote fan  10W\n\n# Indoor windows\nLiving room outlet\n  K03 Kasa smart plug\n    S04 power strip\n      Front window projector  200W\n      Fire TV stick\n        ~HDMI Front window projector\n      Tree mini lights  x6  120W [tree]\nUpstairs window outlet\n  K04 Smart plug / AGPTEK\n    ~HDMI Dukane 8120WIA\n",
+ "views": [
+  {
+   "id": "v-front",
+   "feetPerPx": 0.053323,
+   "yard": {
+    "ground": 790,
+    "k": 12.037037,
+    "h": 603.333333,
+    "c": null
+   },
+   "items": [
+    {
+     "id": "O01",
+     "kind": "point",
+     "on": "house",
+     "ft": null,
+     "bulbs": null,
+     "area": null
+    },
+    {
+     "id": "L01",
+     "kind": "path",
+     "on": "house",
+     "ft": 48.836284,
+     "bulbs": 49,
+     "area": null
+    },
+    {
+     "id": "L02",
+     "kind": "path",
+     "on": "house",
+     "ft": 17.063314,
+     "bulbs": 26,
+     "area": null
+    },
+    {
+     "id": "L03",
+     "kind": "point",
+     "on": "house",
+     "ft": null,
+     "bulbs": null,
+     "area": null
+    },
+    {
+     "id": "S02",
+     "kind": "point",
+     "on": "yard",
+     "ft": null,
+     "bulbs": null,
+     "area": null
+    },
+    {
+     "id": "L04",
+     "kind": "path",
+     "on": "yard",
+     "ft": 27.366245,
+     "bulbs": 28,
+     "area": null
+    },
+    {
+     "id": "L05",
+     "kind": "point",
+     "on": "yard",
+     "ft": null,
+     "bulbs": null,
+     "area": null
+    },
+    {
+     "id": "C05",
+     "kind": "path",
+     "on": "yard",
+     "ft": 39.186039,
+     "bulbs": 40,
+     "area": null
+    },
+    {
+     "id": "L14",
+     "kind": "area",
+     "on": "yard",
+     "ft": null,
+     "bulbs": null,
+     "area": [
+      6.934845,
+      5.022789
+     ]
+    },
+    {
+     "id": "L15",
+     "kind": "area",
+     "on": "yard",
+     "ft": null,
+     "bulbs": null,
+     "area": [
+      4.917083,
+      15.662651
+     ]
+    }
+   ],
+   "females": [
+    {
+     "id": "C05",
+     "port": "tap1",
+     "at": [
+      367.082863,
+      760.176372
+     ],
+     "childId": null
+    },
+    {
+     "id": "C05",
+     "port": "end",
+     "at": [
+      64,
+      850
+     ],
+     "childId": "L14"
+    }
+   ],
+   "cables": [
+    {
+     "child": "L01",
+     "parent": "O01",
+     "via": [
+      "C01"
+     ],
+     "ft": 22.163073,
+     "short": {
+      "have": 25,
+      "need": 27,
+      "fix": 40
+     }
+    },
+    {
+     "child": "L02",
+     "parent": "O01",
+     "via": [
+      "C01"
+     ],
+     "ft": 26.942346,
+     "short": {
+      "have": 25,
+      "need": 32,
+      "fix": 40
+     }
+    },
+    {
+     "child": "L03",
+     "parent": "O01",
+     "via": [
+      "C01"
+     ],
+     "ft": 7.39171,
+     "short": null
+    },
+    {
+     "child": "S02",
+     "parent": "O01",
+     "via": [],
+     "ft": 13.702371,
+     "short": null
+    },
+    {
+     "child": "L04",
+     "parent": "S02",
+     "via": [],
+     "ft": 7.187892,
+     "short": null
+    },
+    {
+     "child": "L05",
+     "parent": "S02",
+     "via": [],
+     "ft": 19.140209,
+     "short": null
+    },
+    {
+     "child": "C05",
+     "parent": "O01",
+     "via": [],
+     "ft": 1.066457,
+     "short": null
+    },
+    {
+     "child": "L14",
+     "parent": "C05",
+     "via": [],
+     "ft": 2.862432,
+     "short": null
+    },
+    {
+     "child": "L15",
+     "parent": "O01",
+     "via": [
+      "C06"
+     ],
+     "ft": 48.769167,
+     "short": null
+    }
+   ],
+   "bulbs": {
+    "bulbs": 348,
+    "runs": 4,
+    "counted": 3,
+    "approx": true
+   }
+  },
+  {
+   "id": "v-side",
+   "feetPerPx": 0.055556,
+   "yard": null,
+   "items": [
+    {
+     "id": "L06",
+     "kind": "point",
+     "on": "house",
+     "ft": null,
+     "bulbs": null,
+     "area": null
+    },
+    {
+     "id": "O02",
+     "kind": "point",
+     "on": "house",
+     "ft": null,
+     "bulbs": null,
+     "area": null
+    },
+    {
+     "id": "L16",
+     "kind": "path",
+     "on": "house",
+     "ft": 53.333333,
+     "bulbs": 161,
+     "area": null
+    }
+   ],
+   "females": [
+    {
+     "id": "L16",
+     "port": "end",
+     "at": [
+      1080,
+      270
+     ],
+     "childId": null
+    }
+   ],
+   "cables": [
+    {
+     "child": "L16",
+     "parent": "O02",
+     "via": [
+      "C07"
+     ],
+     "ft": 36.552854,
+     "short": null
+    }
+   ],
+   "bulbs": {
+    "bulbs": 161,
+    "runs": 1,
+    "counted": 1,
+    "approx": true
+   }
+  }
+ ],
+ "bulbs": {
+  "bulbs": 509,
+  "runs": 7,
+  "counted": 4,
+  "approx": true
+ },
+ "notes": {
+  "L01": "~49 ft · 98 bulbs",
+  "L02": "~17 ft · 26 bulbs",
+  "L04": "~27 ft · 224 bulbs",
+  "L07": "📷 not on a photo",
+  "L16": "~53 ft · 161 bulbs",
+  "O03": "📷 not on a photo",
+  "L08": "📷 not on a photo",
+  "L09": "📷 not on a photo",
+  "O04": "📷 not on a photo",
+  "L10": "📷 not on a photo",
+  "L11": "📷 not on a photo",
+  "L12": "📷 not on a photo",
+  "O05": "📷 not on a photo",
+  "L13": "📷 not on a photo"
+ },
+ "shopping": "Shopping list · Christmas 2026 (example plan, not as-built)\n\nFix or replace\n- L02 Roofline C9 warm white, garage: fix or replace (3 bulbs out) [L02]\n\nCheck these cords\n- C01 green cord (25 ft): needs ~32 ft (to reach L02 on “Front of house” · use a 40 ft cord) [C01, L02]\n\nLights along the house\n- C9/C7 light strings · Red & white · 12″ apart: ~98 ft (≈ 4 strings of 25 bulbs (98 bulbs) · buy ~108 ft with 10% for corners) [L01]\n- C9/C7 light strings · Warm white · 8″ apart: ~17 ft (≈ 2 strings of 25 bulbs (26 bulbs) · buy ~19 ft with 10% for corners) [L02]\n- Mini light strings · Warm white · 4″ apart: ~53 ft (≈ 2 strings of 100 bulbs (161 bulbs) · buy ~59 ft with 10% for corners · 2 runs without a length (L03, L12)) [L03, L16, L12]\n- Ground stake lights · Red & white · 12″ apart: ~219 ft (≈ 224 stakes: 112 red, 112 cool white · buy ~241 ft with 10% for corners) [L04]\n- Pixels · Multicolor · 4″ apart: length not set (1 run without a length (L07)) [L07]\n\nBushes and trees\n- Net lights · Warm white: ~7×5 ft (≈ 2 4×6 ft nets) [L14]\n- Mega tree · Warm white: 16 strands (~166 ft each ≈ 2659 ft of lights) [L15]\n\nZip cord and multi-outlet cords\n- SPT-1 zip cord: ~39 ft (1 inline female + 1 end female) [C05]\n\nExtension cords\n- 10 ft white extension cord: × 1 [C04]\n- 15 ft black extension cord: × 1 [C02]\n- 25 ft green extension cord: × 1 [C01]\n- 40 ft green extension cord: × 1 [C03]\n- 50 ft green extension cord: × 1 [C07]\n- 75 ft green extension cord: × 1 [C06]\n\nSplitters, timers and controllers\n- Kasa 2-port smart plug: × 1 [K01]\n- 4-way splitter: × 1 [S01]\n- green 3-way yard stake: × 1 [S02]\n- Kasa smart plug, dusk to 11pm: × 1 [K02]\n- Pixel power supply 5V: × 1 [P01]\n- WLED ESP32 controller: × 1 [P02]\n- 3-way splitter: × 1 [S03]\n- Kasa smart plug: × 1 [K03]\n- power strip: × 1 [S04]\n- Smart plug / AGPTEK: × 1 [K04]\n\nProps and other lights\n- Inflatable snowman: × 1 [L05]\n- Light-up reindeer: × 3 [L06]\n- Epson 880 projector: × 1 [L08]\n- Micca media player: × 1 [L09]\n- Front window projector: × 1 [L10]\n- Fire TV stick: × 1 [L11]\n- Dukane 8120WIA: × 1 [L13]\n",
+ "shoppingNew": "Shopping list · Christmas 2026 (example plan, not as-built)\n\nFix or replace\n- L02 Roofline C9 warm white, garage: fix or replace (3 bulbs out) [L02]\n\nCheck these cords\n- C01 green cord (25 ft): needs ~32 ft (to reach L02 on “Front of house” · use a 40 ft cord) [C01, L02]\n\nLights along the house\n- Pixels · Multicolor · 4″ apart: length not set (1 run without a length (L07)) [L07]\n\nBushes and trees\n- Net lights · Warm white: ~7×5 ft (≈ 2 4×6 ft nets) [L14]\n\nProps and other lights\n- Inflatable snowman: × 1 [L05]\n",
+ "csv": "id,kind,name,plugs_into,socket,link,status,qty,length_ft,sockets,tags,location,storage,new_this_year,retired,notes\r\nO01,outlet,Front porch outlet,,,,planned,,,,,Front porch,,,,\r\nK01,smartplug,Kasa 2-port smart plug,O01,1,power,planned,,,2,,,,,,\r\nC01,cord,green cord,K01,left,power,planned,,25,,,,,,,Behind the bench\r\nS01,splitter,4-way splitter,C01,,power,planned,,,4,,,,,,\r\nL01,load,\"Roofline C9 warm white, front\",S01,1,power,planned,2,,,roofline,,,,,\r\nL02,load,\"Roofline C9 warm white, garage\",S01,2,power,planned,,,,roofline,,Tote 2,,,\r\nL03,load,Wreaths with mini lights,S01,3,power,planned,2,,,porch,,,,,\r\nS02,splitter,green 3-way yard stake,K01,right,power,planned,,,3,,,,,,\r\nL04,load,Candy cane pathway lights,S02,1,power,planned,8,,,pathway,,,,,\r\nL05,load,Inflatable snowman,S02,2,power,installed,,,,yard,,,yes,,\r\nC02,cord,black cord,S02,3,power,planned,,15,,,,,,,\r\nL06,load,Light-up reindeer,C02,,power,planned,3,,,yard,,,,,\r\nC05,cord,SPT-1 zip cord,O01,2,power,planned,,,2,,,,,,\r\nL14,load,Net lights,C05,end,power,planned,,,1,,,,yes,,\r\nC06,cord,Green extension cord,O01,3,power,planned,,75,1,,,,,,\r\nL15,load,Mega tree,C06,,power,planned,,,1,,,,,,\r\nO02,outlet,Garage-side outlet,,,,planned,,,,,,,,,\r\nK02,smartplug,\"Kasa smart plug, dusk to 11pm\",O02,1,power,planned,,,,,,,,,\r\nC03,cord,green cord,K02,,power,planned,,40,,,,,,,\r\nP01,controller,Pixel power supply 5V,C03,,power,planned,,,,,,,,,\r\nL07,load,\"Pixel tree, 400 pixels\",P01,,power,planned,,,,tree,,,yes,,\r\nC04,cord,white cord,O02,2,power,planned,,10,,,,,,,\r\nP02,controller,WLED ESP32 controller,C04,,power,planned,,,,,,,,,\r\nC07,cord,Green extension cord,O02,3,power,planned,,50,1,,,,,,\r\nL16,load,Mini lights,C07,,power,planned,,,1,,,,,,\r\nO03,outlet,Back porch outlet,,,,planned,,,,,,,,,\r\nT01,enclosure,Projector tote,O03,,power,planned,,,,,,,,,\r\nS03,splitter,3-way splitter,T01,,power,planned,,,3,,,,,,\r\nL08,load,Epson 880 projector,S03,1,power,planned,,,,,,,,,\r\nL09,load,Micca media player,S03,2,power,planned,,,,,,,,,\r\nT02,enclosure,Tote fan,S03,3,power,planned,,,,,,,,,\r\nO04,outlet,Living room outlet,,,,planned,,,,,,,,,\r\nK03,smartplug,Kasa smart plug,O04,,power,planned,,,,,,,,,\r\nS04,splitter,power strip,K03,,power,planned,,,,,,,,,\r\nL10,load,Front window projector,S04,1,power,planned,,,,,,,,,\r\nL11,load,Fire TV stick,S04,2,power,planned,,,,,,,,,\r\nL12,load,Tree mini lights,S04,3,power,planned,6,,,tree,,,,,\r\nO05,outlet,Upstairs window outlet,,,,planned,,,,,,,,,\r\nK04,smartplug,Smart plug / AGPTEK,O05,,power,planned,,,,,,,,,\r\nL13,load,Dukane 8120WIA,K04,,hdmi,planned,,,,,,,,,\r\n",
+ "install": [
+  "1. O01: Start at O01 Front porch outlet (Front porch, GFCI).",
+  "2. K01: Plug K01 Kasa 2-port smart plug into O01.",
+  "3. C01: Plug C01 green cord 25 ft into K01 left (2nd story).",
+  "4. S01: Plug S01 4-way splitter into C01.",
+  "5. L01: Plug L01 Roofline C9 warm white, front into S01 socket 1.",
+  "6. L02: Plug L02 Roofline C9 warm white, garage into S01 socket 2.",
+  "7. L03: Plug L03 Wreaths with mini lights into S01 socket 3.",
+  "8. S02: Plug S02 green 3-way yard stake into K01 right.",
+  "9. L04: Plug L04 Candy cane pathway lights into S02 socket 1.",
+  "10. L05: Plug L05 Inflatable snowman into S02 socket 2. (done)",
+  "11. C02: Plug C02 black cord 15 ft into S02 socket 3.",
+  "12. L06: Plug L06 Light-up reindeer into C02.",
+  "13. C05: Plug C05 SPT-1 zip cord into O01.",
+  "14. L14: Plug L14 Net lights into C05's end female.",
+  "15. C06: Plug C06 Green extension cord 75 ft into O01.",
+  "16. L15: Plug L15 Mega tree into C06.",
+  "17. O02: Start at O02 Garage-side outlet.",
+  "18. K02: Plug K02 Kasa smart plug, dusk to 11pm into O02.",
+  "19. C03: Plug C03 green cord 40 ft into K02.",
+  "20. P01: Plug P01 Pixel power supply 5V into C03.",
+  "21. L07: Plug L07 Pixel tree, 400 pixels into P01.",
+  "22. C04: Plug C04 white cord 10 ft into O02.",
+  "23. P02: Plug P02 WLED ESP32 controller into C04.",
+  "24. C07: Plug C07 Green extension cord 50 ft into O02.",
+  "25. L16: Plug L16 Mini lights into C07.",
+  "26. O03: Start at O03 Back porch outlet.",
+  "27. T01: Plug T01 Projector tote into O03.",
+  "28. S03: Plug S03 3-way splitter into T01.",
+  "29. L08: Plug L08 Epson 880 projector into S03 socket 1.",
+  "30. L09: Plug L09 Micca media player into S03 socket 2.",
+  "31. T02: Plug T02 Tote fan into S03 socket 3.",
+  "32. O04: Start at O04 Living room outlet.",
+  "33. K03: Plug K03 Kasa smart plug into O04.",
+  "34. S04: Plug S04 power strip into K03.",
+  "35. L10: Plug L10 Front window projector into S04 socket 1.",
+  "36. L11: Plug L11 Fire TV stick into S04 socket 2.",
+  "37. L12: Plug L12 Tree mini lights into S04 socket 3.",
+  "38. O05: Start at O05 Upstairs window outlet.",
+  "39. K04: Plug K04 Smart plug / AGPTEK into O05.",
+  "40. L13: Connect L13 Dukane 8120WIA to K04 (HDMI)."
+ ],
+ "takedown": [
+  "1. L13: Disconnect L13 Dukane 8120WIA from K04 (HDMI).",
+  "2. K04: Unplug K04 Smart plug / AGPTEK from O05.",
+  "3. L12: Unplug L12 Tree mini lights from S04 socket 3.",
+  "4. L11: Unplug L11 Fire TV stick from S04 socket 2.",
+  "5. L10: Unplug L10 Front window projector from S04 socket 1.",
+  "6. S04: Unplug S04 power strip from K03.",
+  "7. K03: Unplug K03 Kasa smart plug from O04.",
+  "8. T02: Unplug T02 Tote fan from S03 socket 3.",
+  "9. L09: Unplug L09 Micca media player from S03 socket 2.",
+  "10. L08: Unplug L08 Epson 880 projector from S03 socket 1.",
+  "11. S03: Unplug S03 3-way splitter from T01.",
+  "12. T01: Unplug T01 Projector tote from O03.",
+  "13. L16: Unplug L16 Mini lights from C07.",
+  "14. C07: Unplug C07 Green extension cord 50 ft from O02.",
+  "15. P02: Unplug P02 WLED ESP32 controller from C04.",
+  "16. C04: Unplug C04 white cord 10 ft from O02.",
+  "17. L07: Unplug L07 Pixel tree, 400 pixels from P01.",
+  "18. P01: Unplug P01 Pixel power supply 5V from C03.",
+  "19. C03: Unplug C03 green cord 40 ft from K02.",
+  "20. K02: Unplug K02 Kasa smart plug, dusk to 11pm from O02.",
+  "21. L15: Unplug L15 Mega tree from C06.",
+  "22. C06: Unplug C06 Green extension cord 75 ft from O01.",
+  "23. L14: Unplug L14 Net lights from C05's end female.",
+  "24. C05: Unplug C05 SPT-1 zip cord from O01.",
+  "25. L06: Unplug L06 Light-up reindeer from C02.",
+  "26. C02: Unplug C02 black cord 15 ft from S02 socket 3.",
+  "27. L05: Unplug L05 Inflatable snowman from S02 socket 2.",
+  "28. L04: Unplug L04 Candy cane pathway lights from S02 socket 1.",
+  "29. S02: Unplug S02 green 3-way yard stake from K01 right.",
+  "30. L03: Unplug L03 Wreaths with mini lights from S01 socket 3.",
+  "31. L02: Unplug L02 Roofline C9 warm white, garage from S01 socket 2. Store in Tote 2.",
+  "32. L01: Unplug L01 Roofline C9 warm white, front from S01 socket 1.",
+  "33. S01: Unplug S01 4-way splitter from C01.",
+  "34. C01: Unplug C01 green cord 25 ft from K01 left (2nd story).",
+  "35. K01: Unplug K01 Kasa 2-port smart plug from O01."
+ ],
+ "layout": {
+  "wide": [
+   [
+    "O01",
+    14,
+    449
+   ],
+   [
+    "K01",
+    288,
+    289
+   ],
+   [
+    "C01",
+    562,
+    161
+   ],
+   [
+    "S01",
+    836,
+    169
+   ],
+   [
+    "L01",
+    1110,
+    42
+   ],
+   [
+    "L02",
+    1110,
+    122
+   ],
+   [
+    "L03",
+    1110,
+    202
+   ],
+   [
+    "S02",
+    562,
+    408
+   ],
+   [
+    "L04",
+    836,
+    324
+   ],
+   [
+    "L05",
+    836,
+    404
+   ],
+   [
+    "C02",
+    836,
+    467
+   ],
+   [
+    "L06",
+    1110,
+    467
+   ],
+   [
+    "C05",
+    288,
+    554
+   ],
+   [
+    "L14",
+    562,
+    520
+   ],
+   [
+    "C06",
+    288,
+    617
+   ],
+   [
+    "L15",
+    562,
+    625
+   ],
+   [
+    "ghost:S01:0",
+    1110,
+    282
+   ],
+   [
+    "ghost:C05:0",
+    562,
+    583
+   ],
+   [
+    "ghost:L14:0",
+    836,
+    530
+   ],
+   [
+    "ghost:L15:0",
+    836,
+    625
+   ],
+   [
+    "O02",
+    14,
+    814
+   ],
+   [
+    "K02",
+    288,
+    750
+   ],
+   [
+    "C03",
+    562,
+    750
+   ],
+   [
+    "P01",
+    836,
+    750
+   ],
+   [
+    "L07",
+    1110,
+    750
+   ],
+   [
+    "C04",
+    288,
+    814
+   ],
+   [
+    "P02",
+    562,
+    814
+   ],
+   [
+    "C07",
+    288,
+    877
+   ],
+   [
+    "L16",
+    562,
+    867
+   ],
+   [
+    "ghost:L16:0",
+    836,
+    877
+   ],
+   [
+    "O03",
+    14,
+    1073
+   ],
+   [
+    "T01",
+    288,
+    1081
+   ],
+   [
+    "S03",
+    562,
+    1081
+   ],
+   [
+    "L08",
+    836,
+    1010
+   ],
+   [
+    "L09",
+    836,
+    1073
+   ],
+   [
+    "T02",
+    836,
+    1136
+   ],
+   [
+    "O04",
+    14,
+    1332
+   ],
+   [
+    "K03",
+    288,
+    1340
+   ],
+   [
+    "S04",
+    562,
+    1340
+   ],
+   [
+    "L10",
+    836,
+    1269
+   ],
+   [
+    "L11",
+    836,
+    1332
+   ],
+   [
+    "L12",
+    836,
+    1395
+   ],
+   [
+    "O05",
+    14,
+    1528
+   ],
+   [
+    "K04",
+    288,
+    1536
+   ],
+   [
+    "L13",
+    562,
+    1528
+   ]
+  ],
+  "tall": [
+   [
+    "O01",
+    14,
+    42
+   ],
+   [
+    "K01",
+    58,
+    101
+   ],
+   [
+    "C01",
+    102,
+    144
+   ],
+   [
+    "S01",
+    146,
+    203
+   ],
+   [
+    "L01",
+    190,
+    246
+   ],
+   [
+    "L02",
+    190,
+    322
+   ],
+   [
+    "L03",
+    190,
+    398
+   ],
+   [
+    "S02",
+    102,
+    512
+   ],
+   [
+    "L04",
+    146,
+    555
+   ],
+   [
+    "L05",
+    146,
+    631
+   ],
+   [
+    "C02",
+    146,
+    690
+   ],
+   [
+    "L06",
+    190,
+    749
+   ],
+   [
+    "C05",
+    58,
+    808
+   ],
+   [
+    "L14",
+    102,
+    851
+   ],
+   [
+    "C06",
+    58,
+    986
+   ],
+   [
+    "L15",
+    102,
+    1045
+   ],
+   [
+    "ghost:S01:0",
+    190,
+    474
+   ],
+   [
+    "ghost:C05:0",
+    102,
+    948
+   ],
+   [
+    "ghost:L14:0",
+    146,
+    910
+   ],
+   [
+    "ghost:L15:0",
+    146,
+    1088
+   ],
+   [
+    "O02",
+    14,
+    1200
+   ],
+   [
+    "K02",
+    58,
+    1259
+   ],
+   [
+    "C03",
+    102,
+    1319
+   ],
+   [
+    "P01",
+    146,
+    1378
+   ],
+   [
+    "L07",
+    190,
+    1437
+   ],
+   [
+    "C04",
+    58,
+    1496
+   ],
+   [
+    "P02",
+    102,
+    1555
+   ],
+   [
+    "C07",
+    58,
+    1598
+   ],
+   [
+    "L16",
+    102,
+    1657
+   ],
+   [
+    "ghost:L16:0",
+    146,
+    1716
+   ],
+   [
+    "O03",
+    14,
+    1828
+   ],
+   [
+    "T01",
+    58,
+    1887
+   ],
+   [
+    "S03",
+    102,
+    1930
+   ],
+   [
+    "L08",
+    146,
+    1973
+   ],
+   [
+    "L09",
+    146,
+    2032
+   ],
+   [
+    "T02",
+    146,
+    2091
+   ],
+   [
+    "O04",
+    14,
+    2224
+   ],
+   [
+    "K03",
+    58,
+    2283
+   ],
+   [
+    "S04",
+    102,
+    2326
+   ],
+   [
+    "L10",
+    146,
+    2369
+   ],
+   [
+    "L11",
+    146,
+    2428
+   ],
+   [
+    "L12",
+    146,
+    2487
+   ],
+   [
+    "O05",
+    14,
+    2620
+   ],
+   [
+    "K04",
+    58,
+    2679
+   ],
+   [
+    "L13",
+    102,
+    2722
+   ]
+  ]
+ },
+ "loads": {
+  "circuits": [
+   [
+    "Porch 15A",
+    877,
+    false,
+    15
+   ],
+   [
+    "O02 Garage-side outlet",
+    350,
+    false,
+    20
+   ],
+   [
+    "O03 Back porch outlet",
+    240,
+    false,
+    15
+   ],
+   [
+    "O04 Living room outlet",
+    320,
+    false,
+    15
+   ],
+   [
+    "O05 Upstairs window outlet",
+    0,
+    false,
+    15
+   ]
+  ],
+  "attention": [
+   [
+    "short-cord",
+    [
+     "C01 no longer reaches L01 on “Front of house”: 25 ft, needs ~27 ft.",
+     "C01 no longer reaches L02 on “Front of house”: 25 ft, needs ~32 ft."
+    ]
+   ],
+   [
+    "unplugged",
+    [
+     "L13 Dukane 8120WIA"
+    ]
+   ],
+   [
+    "unknown-watts",
+    [
+     "L14 Net lights",
+     "L15 Mega tree",
+     "L16 Mini lights",
+     "L09 Micca media player",
+     "L11 Fire TV stick",
+     "L13 Dukane 8120WIA"
+    ]
+   ],
+   [
+    "estimated",
+    [
+     "C01 green cord: rated ~13.0 A (typical; check its label)"
+    ]
+   ],
+   [
+    "breaker-assumed",
+    [
+     "O03 Back porch outlet",
+     "O04 Living room outlet",
+     "O05 Upstairs window outlet"
+    ]
+   ]
+  ]
+ }
+}

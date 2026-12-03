@@ -8,7 +8,8 @@ import { homeLink } from '../model/actions';
 import { MEGA_TREE_STRANDS } from '../photo/shapes';
 import { inlineFemales, isRun, isStringer } from '../model/graph';
 import type { Display, DisplayNode } from '../model/types';
-import { PALETTES, type Pt, areaSizeFt, areaStyle, bulbColors, bulbCount, drawnAsLights, hasScale, lengthFtAlong, paletteOf, runLengthFt, runStyle, scaleOnFor, spacingInOf, wiringLines } from '../photo/geometry';
+import { PALETTES, type Pt, areaStyle, bulbColors, bulbCount, drawnAsLights, hasScale, lengthFtAlong, paletteOf, runStyle, scaleOnFor, spacingInOf, wiringLines } from '../photo/geometry';
+import { placedAreaFt, placedRunFt } from '../photo/runMeasure';
 
 export interface TakeoffLine {
   /** What to buy, e.g. "C9 bulbs · Warm white · 12″ apart". */
@@ -84,7 +85,7 @@ export function lengthOf(display: Display, node: DisplayNode, viewId?: string): 
   const views = [...(display.views ?? [])].sort((a, b) => Number(b.id === viewId) - Number(a.id === viewId));
   for (const view of views) {
     const p = node.placements?.[view.id];
-    const ft = p ? runLengthFt(p, view, node.smooth, scaleOnFor(view, node, p)) : undefined;
+    const ft = p ? placedRunFt(node, p, view) : undefined;
     if (ft !== undefined) return { ft, approx: true };
   }
   return undefined;
@@ -203,7 +204,7 @@ export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSec
       continue;
     }
     if (n.kind === 'load' && drawnAsLights(n) && onBush(n)) {
-      const size = views.map((v) => (n.placements?.[v.id] ? areaSizeFt(n.placements[v.id], v, scaleOnFor(v, n, n.placements[v.id])) : undefined)).find(Boolean);
+      const size = views.map((v) => (n.placements?.[v.id] ? placedAreaFt(n, n.placements[v.id], v) : undefined)).find(Boolean);
       const net = areaStyle(n) === 'net';
       const detail = size
         ? net
