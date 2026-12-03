@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { BACKUP_VERSION, makeBackup, parseBackup, planImport } from '../export/backup';
 import { copyForNextYear } from '../model/season';
 import { syncFromModel } from '../outline/sync';
-import { docFromSnapshot, docFromStored, docWithDraft, snapshotOf } from '../store/doc';
+import { docFromSnapshot, docFromStored, docWithDraft, reopen, snapshotOf } from '../store/doc';
 import { toStored } from '../store/types';
 import { projectDigest } from './digest';
 
@@ -84,6 +84,20 @@ describe('a project saved by an earlier version', () => {
     expect(recovered.result.display.views).toEqual(saved.display.views);
     expect(recovered.result.display.nodes.L01.placements).toEqual(saved.display.nodes.L01.placements);
     expect(recovered.result.display.prices).toEqual(saved.display.prices);
+  });
+
+  it('reopens with a crash draft only when it is newer, different and of this display', () => {
+    const text = saved.text.replace('O03 Back porch outlet', 'O03 Back porch outlet [new]');
+    const later = saved.updatedAt + 1;
+    const used = reopen(saved, { id: saved.id, text, at: later });
+    expect(used.recovered).toBe(true);
+    expect(used.doc.text).toBe(text);
+    expect(used.doc.result.display.nodes.L01.placements).toEqual(saved.display.nodes.L01.placements);
+    for (const draft of [null, { id: 'd-other', text, at: later }, { id: saved.id, text, at: saved.updatedAt }, { id: saved.id, text: saved.text, at: later }]) {
+      const r = reopen(saved, draft);
+      expect(r.recovered).toBe(false);
+      expect(r.doc.result.display).toEqual(saved.display);
+    }
   });
 
   it('restores a restore point into the open document', () => {

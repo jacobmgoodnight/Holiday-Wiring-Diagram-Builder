@@ -36,7 +36,7 @@ import { PRESETS, type Preset, presetById } from './presets/presets';
 import { noteUsed } from './browser/prefs';
 import type { Snapshot } from './store/types';
 import { toStored } from './store/types';
-import { type Doc, docFromSnapshot, docFromStored, docFromText, docWithDraft, newId, snapshotOf } from './store/doc';
+import { type Doc, docFromSnapshot, docFromStored, docFromText, newId, reopen, snapshotOf } from './store/doc';
 import { SAMPLE_OUTLINE } from './sample';
 import {
   features,
@@ -100,6 +100,8 @@ import { type Pt, drawnAsLights, drawnAsRun, drawsAsArea, wiringLines } from './
 import { placedRunFt } from './photo/runMeasure';
 import { type Mode, finePointer, isPhone, readAutoCords, readLayout, readPhase0, readTab, writeAutoCords, writeLayout, writeTab } from './browser/uiPrefs';
 import { usePhone } from './ui/usePhone';
+import { useAutosave } from './ui/useAutosave';
+import type { SaveState } from './browser/autosave';
 import { cordText, photoIntentFor, plugHere as plugOnPhotoOrPlan, pluggedText } from './photo/plugging';
 import { type LightOpts, lightPatch } from './photo/LightOptions';
 import { applyLookToAll, rememberLook, sameKind, withLook } from './photo/lightOpts';
@@ -132,7 +134,6 @@ import { isUntouchedExample } from './sync/example';
 const OVERALL = '__overall__';
 /** Automatic restore points: at most one per display per this interval while editing. */
 const AUTO_SNAPSHOT_MS = 10 * 60 * 1000;
-type SaveState = 'saved' | 'saving' | 'unavailable' | 'failed';
 
 function targetTitle(t: Target): string {
   if (t.parent === null) return 'Add an outlet or item';
@@ -303,14 +304,10 @@ export function App() {
         if (existing.length) rec = await getDisplay(existing[0].id);
       }
       if (rec) {
-        const stored = docFromStored(rec);
-        const draft = readDraft(scope());
-        if (draft && draft.id === rec.id && draft.at > rec.updatedAt && draft.text !== rec.text) {
-          // Recover an edit made just before the page closed.
-          const recovered = docWithDraft(stored, draft.text);
-          open(recovered);
-          await saveDisplay(toStored(recovered.text, recovered.result.display, recovered.result.lineNodeIds));
-        } else open(stored);
+        // With an edit made just before the page closed, if there is one.
+        const { doc: first, recovered } = reopen(rec, readDraft(scope()));
+        open(first);
+        if (recovered) await saveDisplay(toStored(first.text, first.result.display, first.result.lineNodeIds));
         writeDraft(scope(), null);
       } else {
         const first = docFromText(newId(), features().sample ? (readPhase0() ?? SAMPLE_OUTLINE) : newDisplayText(new Date().getFullYear()));
@@ -328,44 +325,16 @@ export function App() {
   }, [open, refreshList, refreshCustom]);
 
   // Autosave shortly after edits stop; flush when the page is hidden or another display opens.
-  const pending = useRef<Doc | null>(null);
-  const saveTimer = useRef<number | undefined>(undefined);
-  const flush = useCallback(async () => {
-    window.clearTimeout(saveTimer.current);
-    const d = pending.current;
-    pending.current = null;
-    if (!d || !persist.current) return;
-    try {
-      await saveDisplay(toStored(d.text, d.result.display, d.result.lineNodeIds));
-      if (!pending.current) {
-        setSave('saved');
-        const draft = readDraft(scope());
-        if (draft && draft.id === d.id && draft.text === d.text) writeDraft(scope(), null);
-      }
+  const autosave = useAutosave({
+    persist,
+    setSave,
+    afterSave: () => {
       void refreshList();
       syncSoon.current();
-    } catch {
-      setSave('failed');
-    }
-  }, [refreshList]);
-  useEffect(() => {
-    const hide = () => void flush();
-    window.addEventListener('pagehide', hide);
-    document.addEventListener('visibilitychange', hide);
-    return () => {
-      window.removeEventListener('pagehide', hide);
-      document.removeEventListener('visibilitychange', hide);
-    };
-  }, [flush]);
-  const scheduleSave = (d: Doc) => {
-    if (!persist.current) return;
-    editSeq.current++;
-    writeDraft(scope(), { id: d.id, text: d.text, at: Date.now() });
-    pending.current = d;
-    setSave('saving');
-    window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => void flush(), 400);
-  };
+    },
+    editSeq,
+  });
+  const { flush, schedule: scheduleSave } = autosave;
 
   const commit = (next: Doc, coalesceKey?: string) => {
     if (!hist || busy) return;
@@ -1103,8 +1072,7 @@ export function App() {
   const removeCurrent = async () => {
     if (!doc || !persist.current) return;
     if (!(await confirmInApp('Delete display', `Delete "${doc.result.display.title}"? ${words().deleteNote}`, 'Delete display'))) return;
-    pending.current = null;
-    window.clearTimeout(saveTimer.current);
+    autosave.cancel();
     writeDraft(scope(), null);
     await deleteDisplay(doc.id);
     const rest = await listDisplays();
@@ -1130,8 +1098,7 @@ export function App() {
     if (cur && o.removed.includes(cur.id)) {
       if (editedDuring) {
         // Edited here meanwhile: keep it (it goes back to the cloud on the next sync).
-        pending.current = cur;
-        await flush();
+        await autosave.saveNow(cur);
       } else {
         const rest = await listDisplays();
         if (rest.length) await switchTo(rest[0].id);
@@ -1143,8 +1110,7 @@ export function App() {
       if (editedDuring) {
         // Keep the edit made here; the other device's version becomes a restore point.
         if (rec) await addSnapshot({ ...snapshotOf(docFromStored(rec), 'sync') });
-        pending.current = docRef.current ?? cur;
-        await flush();
+        await autosave.saveNow(docRef.current ?? cur);
         messages.push('Changes from your other device came in while you were editing: they are in Restore points.');
       } else if (rec) {
         const next = docFromStored(rec);

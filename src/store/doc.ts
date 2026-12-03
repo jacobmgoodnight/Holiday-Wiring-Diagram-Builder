@@ -48,6 +48,17 @@ export function docWithDraft(stored: Doc, draftText: string): Doc {
   };
 }
 
+/**
+ * A saved display as the editor reopens it at start-up: with the crash draft on top when that draft
+ * is of this display, newer than its last save and different from it. `recovered` says the
+ * draft was used, so the caller saves the result.
+ */
+export function reopen(rec: StoredDisplay, draft: { id: string; text: string; at: number } | null): { doc: Doc; recovered: boolean } {
+  const stored = docFromStored(rec);
+  if (draft && draft.id === rec.id && draft.at > rec.updatedAt && draft.text !== rec.text) return { doc: docWithDraft(stored, draft.text), recovered: true };
+  return { doc: stored, recovered: false };
+}
+
 /** A restore point of a document as it is now. */
 export function snapshotOf(d: Doc, reason: Snapshot['reason'], now = Date.now()): Omit<Snapshot, 'id'> {
   return {
