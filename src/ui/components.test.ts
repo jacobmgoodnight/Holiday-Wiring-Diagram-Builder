@@ -16,6 +16,8 @@ import { docFromStored } from '../store/doc';
 import { runStyle, wiringLines } from '../photo/geometry';
 import { Lights, Marker } from '../photo/PhotoEditor';
 import { MeasureBanner } from '../photo/MeasureBanner';
+import { DrawBanner, type DrawBannerProps } from '../photo/DrawBanner';
+import { EMPTY_TRACE, addEdge, startOnFemale, tapPoint } from '../photo/trace';
 import { MockupSvg } from '../photo/Picture';
 import { PhotoNodeActions } from '../photo/PhotoNodeActions';
 import { AppMenu, type AppMenuProps } from './AppMenu';
@@ -121,6 +123,73 @@ describe('Measure banner', () => {
       h(MeasureBanner, { view: front, line: [[0.1, 0.1], [0.4, 0.1]], onAddMeasure: noop, onRemoveMeasure: noop, knownLengths: [{ name: 'Garage eave', ft: 22 }] }),
     );
     expect(html).toContain('Garage eave 22 ft');
+  });
+});
+
+describe('drawing banner', () => {
+  const c9 = display.nodes.L01!;
+  const base: DrawBannerProps = {
+    drawing: { type: 'draw', nodeId: 'L01', name: 'L01 Roofline' },
+    draftBase: c9,
+    draftNode: c9,
+    trace: EMPTY_TRACE,
+    shapeMode: 'free',
+    fan: false,
+    suggestions: 0,
+    freeRun: true,
+    follow: false,
+    suggest: false,
+    reading: false,
+    showStyle: false,
+    onUndo: noop,
+    onShape: noop,
+    onDone: noop,
+    onCancel: noop,
+    onFollow: noop,
+    onSuggest: noop,
+    onToggleStyle: noop,
+    onOpts: noop,
+  };
+  const banner = (p: Partial<DrawBannerProps>) => render(h(DrawBanner, { ...base, ...p }));
+  const disabled = (html: string, label: string) => new RegExp(`<button[^>]*disabled=""[^>]*>${label}<`).test(html);
+
+  it('before the first tap: where to start; nothing to undo or finish', () => {
+    const html = banner({});
+    expect(html).toContain('Tap along the house to draw <b>L01 Roofline</b>');
+    expect(html).toContain('Start at the plug end, or on an open female to plug in there.');
+    expect(disabled(html, 'Undo point')).toBe(true);
+    expect(disabled(html, 'Done')).toBe(true);
+    expect(html).toContain('aria-label="Shape"');
+  });
+
+  it('counts points (a suggested edge counts each corner) and allows Done from two', () => {
+    const one = tapPoint(EMPTY_TRACE, [0.1, 0.4]);
+    expect(banner({ trace: one })).toContain('1 point.');
+    expect(disabled(banner({ trace: one }), 'Done')).toBe(true);
+    const three = addEdge(one, [[0.3, 0.2], [0.5, 0.4]]);
+    const html = banner({ trace: three, suggestions: 2 });
+    expect(html).toContain('3 points.');
+    expect(html).toContain('Or tap + on a dashed edge');
+    expect(disabled(html, 'Done')).toBe(false);
+  });
+
+  it('says which female the new run plugs into when it starts on one', () => {
+    const html = banner({ trace: startOnFemale(EMPTY_TRACE, [0.2, 0.4], { parent: 'L02', port: 'end' }) });
+    expect(html).toMatch(/✓ Plugs into L02 /);
+  });
+
+  it('a bush has no shape choice; a mega tree says where to tap', () => {
+    const bush = banner({ drawing: { type: 'draw', name: 'Net', area: true }, freeRun: false });
+    expect(bush).toContain('Tap around the bush to outline');
+    expect(bush).not.toContain('aria-label="Shape"');
+    expect(bush).toContain('Start where it plugs in.');
+    const tree = banner({ drawing: { type: 'draw', name: 'Mega tree', area: true }, fan: true, shapeKind: 'fan', freeRun: false });
+    expect(tree).toContain('Tap the top of the tree, then the left and right of its base');
+  });
+
+  it('helpers: Suggest edges only while tapping along; "reading photo" while edges load', () => {
+    expect(banner({ freeRun: false })).not.toContain('Suggest edges');
+    expect(banner({ follow: true, reading: true })).toContain('Follow edges (reading photo…)');
   });
 });
 

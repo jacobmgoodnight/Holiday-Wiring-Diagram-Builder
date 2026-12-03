@@ -7,7 +7,6 @@ import { powerParent } from '../model/graph';
 import {
   hasScale,
   gapFt,
-  drawnAsLights,
   type Pt,
   areaStyle,
   bulbColors,
@@ -15,18 +14,17 @@ import {
   pointAlong,
   nearestOnPolyline,
   nearestOpenSocket,
-  runStyle,
   shapePx,
   toFrac,
   toPx,
   wiringLines,
 } from './geometry';
-import { type LightOpts, LightOptions, lightOptsOf } from './LightOptions';
+import { type LightOpts, lightOptsOf } from './LightOptions';
 import { lookFor } from './lightOpts';
 import { type EdgeMap, followEdge, snapPoint } from './edges';
 import { loadEdgeMap } from '../browser/edgesLoader';
 import { type RoofSegment, roofSegments, segmentToAdd } from './roofline';
-import { type DrawShape, SHAPE_HINT } from './shapes';
+import type { DrawShape } from './shapes';
 import { installSteps } from '../export/installSteps';
 import { bulbTally } from '../export/takeoff';
 import { paintNightSky } from '../browser/night';
@@ -36,6 +34,7 @@ import { BulbDefs, Lights } from './Lights';
 import { Marker } from './Marker';
 import { ConnLabel, FlowArrows, MalePlug, Socket } from './Connectors';
 import { NightSky } from './NightSky';
+import { DrawBanner } from './DrawBanner';
 import { MeasureBanner } from './MeasureBanner';
 import { type PlugTarget, freeOutlets, plugTargetAt, portForTap } from './plugTargets';
 import { itemPlugFor, placedOn, runConnectors } from './connectors';
@@ -44,12 +43,10 @@ import {
   type ShapeMode,
   EMPTY_TRACE,
   addEdge,
-  corners as cornersOf,
   measureTap,
   shapeTap,
   startOnFemale,
   tapPoint,
-  tapsFor,
   traceTo,
   undoStep,
   withShapeTaps,
@@ -154,13 +151,6 @@ export interface PhotoEditorProps {
 }
 
 const TAP_SLOP = 6;
-/** Shape choices while drawing a run. */
-const SHAPES: [DrawShape, string][] = [
-  ['free', 'Free'],
-  ['outline', '▭ Outline'],
-  ['arch', '⌒ Arch'],
-  ['wrap', '🌀 Wrap'],
-];
 
 export function PhotoEditor(props: PhotoEditorProps) {
   const { display, view, photoUrl, selectedId, intent, night, draftBase } = props;
@@ -647,7 +637,6 @@ export function PhotoEditor(props: PhotoEditorProps) {
   const draftNode = drawing && draftBase ? { ...draftBase, ...(opts ?? {}) } : undefined;
   const draftPlacement: Placement | undefined =
     drawing && draft.length >= (drawing.area ? 3 : 2) ? { kind: drawing.area ? 'area' : 'path', points: draft } : undefined;
-  const corners = cornersOf(trace);
   /** Drawing a run by tapping along (not a bush, a shape or a mega tree). */
   const freeRun = !!drawing && !drawing.area && !fanMode && shapeMode === 'free';
   // Suggested edges: the photo's best roof edges, less the ones already drawn (on this run or
@@ -1134,112 +1123,40 @@ export function PhotoEditor(props: PhotoEditorProps) {
             </>
           )}
           {drawing && (
-            <>
-              <span>
-                {fanMode
-                  ? 'Tap the top of the tree, then the left and right of its base, for '
-                  : shapeMode !== 'free'
-                    ? `${SHAPE_HINT[shapeMode]} for `
-                    : drawing.area
-                      ? 'Tap around the bush to outline '
-                      : 'Tap along the house to draw '}
-                <b>{drawing.name}</b>
-                {drawing.target?.parent ? (
-                  <>
-                    {' '}
-                    (plugs into <b>{drawing.target.parent}</b>)
-                  </>
-                ) : null}
-                . {corners ? `${corners} point${corners === 1 ? '' : 's'}.` : drawing.area ? 'Start where it plugs in.' : 'Start at the plug end, or on an open female to plug in there.'}
-                {suggestions.length > 0 && <span className="muted"> Or tap + on a dashed edge to add all of it.</span>}
-                {snap && (
-                  <>
-                    {' '}
-                    <b className="snap-note">
-                      ✓ Plugs into {snap.parent} {prettyPort(snap.port)}
-                    </b>
-                  </>
-                )}
-              </span>
-              <button
-                type="button"
-                disabled={!draft.length}
-                onClick={() =>
-                  // A shape takes back its last tap; a traced stretch goes back in one step.
-                  setTrace((t) => (shapeKind ? withShapeTaps(t, t.taps.slice(0, -1), shapeKind, view) : undoStep(t)))
-                }
-              >
-                Undo point
-              </button>
-              {!drawing.area && (!draftBase || drawnAsLights(draftBase)) && (
-                <span className="seg shape-seg" role="group" aria-label="Shape">
-                  {SHAPES.map(([k, name]) => (
-                    <button
-                      key={k}
-                      type="button"
-                      className={shapeMode === k ? 'on' : ''}
-                      aria-pressed={shapeMode === k}
-                      onClick={() => {
-                        setShapeMode(k);
-                        setTrace(EMPTY_TRACE);
-                      }}
-                    >
-                      {name}
-                    </button>
-                  ))}
-                </span>
-              )}
-              <button
-                type="button"
-                className="primary"
-                disabled={shapeKind ? trace.taps.length < tapsFor(shapeKind) : draft.length < (drawing.area ? 3 : 2)}
-                onClick={() => props.onFinishRun(drawing, draft, opts, snap)}
-              >
-                Done
-              </button>
-              <button type="button" onClick={props.onCancelIntent}>
-                Cancel
-              </button>
-              {/* Optional helpers, off unless turned on (tapping it yourself is the most precise). */}
-              <span className="helpers" role="group" aria-label="Drawing helpers">
-                <button
-                  type="button"
-                  aria-pressed={follow}
-                  aria-label={`Follow edges${follow && photoUrl && !edges ? ' (reading photo…)' : ''}`}
-                  className={follow ? 'on' : ''}
-                  title="Follow edges: snap taps to edges in the photo and follow the roof line between them"
-                  onClick={() => {
-                    setFollow(!follow);
-                    remember(FOLLOW_KEY, !follow);
-                  }}
-                >
-                  🧲{follow && photoUrl && !edges ? '…' : ''}
-                </button>
-                {freeRun && (
-                  <button
-                    type="button"
-                    aria-pressed={suggest}
-                    aria-label={`Suggest edges${suggest && !follow && photoUrl && !edges ? ' (reading photo…)' : ''}`}
-                    className={suggest ? 'on' : ''}
-                    title="Suggest edges: show the roof's long straight edges as dashed lines; tap + on one to add the whole edge"
-                    onClick={() => {
-                      setSuggest(!suggest);
-                      remember(SUGGEST_KEY, !suggest);
-                    }}
-                  >
-                    ✨{suggest && !follow && photoUrl && !edges ? '…' : ''}
-                  </button>
-                )}
-              </span>
-              {opts && draftNode && runStyle(draftNode) !== 'plain' && (
-                <>
-                  <button type="button" className="style-toggle" aria-expanded={showStyle} onClick={() => setShowStyle((v) => !v)}>
-                    🎨 Style {showStyle ? '▴' : '▾'}
-                  </button>
-                  {showStyle && <LightOptions value={opts} area={drawing.area} onChange={(patch) => setOpts((o) => (o ? { ...o, ...patch } : o))} />}
-                </>
-              )}
-            </>
+            <DrawBanner
+              drawing={drawing}
+              draftBase={draftBase}
+              draftNode={draftNode}
+              trace={trace}
+              shapeMode={shapeMode}
+              fan={fanMode}
+              shapeKind={shapeKind}
+              suggestions={suggestions.length}
+              freeRun={freeRun}
+              follow={follow}
+              suggest={suggest}
+              reading={!!photoUrl && !edges}
+              opts={opts}
+              showStyle={showStyle}
+              // A shape takes back its last tap; a traced stretch goes back in one step.
+              onUndo={() => setTrace((t) => (shapeKind ? withShapeTaps(t, t.taps.slice(0, -1), shapeKind, view) : undoStep(t)))}
+              onShape={(k) => {
+                setShapeMode(k);
+                setTrace(EMPTY_TRACE);
+              }}
+              onDone={() => props.onFinishRun(drawing, draft, opts, snap)}
+              onCancel={props.onCancelIntent}
+              onFollow={() => {
+                setFollow(!follow);
+                remember(FOLLOW_KEY, !follow);
+              }}
+              onSuggest={() => {
+                setSuggest(!suggest);
+                remember(SUGGEST_KEY, !suggest);
+              }}
+              onToggleStyle={() => setShowStyle((v) => !v)}
+              onOpts={(patch) => setOpts((o) => (o ? { ...o, ...patch } : o))}
+            />
           )}
           {intent.type === 'scale' && (
             <MeasureBanner
