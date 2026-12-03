@@ -964,7 +964,8 @@ Decisions:
 
 ## Smaller modules (maintainability round)
 
-A maintainability and reliability round, not a redesign: nothing a user sees or saves changes.
+A maintainability and reliability round, not a redesign: nothing a user saves changes, and the
+only thing a user sees change is the load check saying where each number came from (D82).
 `src/App.tsx` (2,289 lines) and `src/photo/PhotoEditor.tsx` (2,197 lines) had each grown to hold
 several jobs; this round moves those jobs into small modules, one step at a time, with the tests
 run before and after every step.
@@ -982,15 +983,16 @@ hold the rules; components only render and dispatch:
 | Concern | Pure rules (tested) | Components |
 |---|---|---|
 | Saved document | `store/doc.ts`: open a saved display, a draft, a restore point | `App.tsx` (state and effects) |
-| Photo scaling | `photo/viewport.ts`: fit, zoom about a point, pinch, clamp, re-fit on resize | `PhotoEditor.tsx` |
+| Photo scaling | `photo/viewport.ts`: fit, zoom about a point, pinch, clamp, re-fit on resize | `PhotoEditor.tsx`, `photo/NightSky.tsx` |
 | Measurements | `photo/geometry.ts` (unchanged) and `photo/runMeasure.ts`: one place for a placed item's feet, bulbs and bush size | `photo/MeasureBanner.tsx`, `photo/measureRefs.ts` |
-| Roofline tracing | `photo/trace.ts`: the drawn points, what each tap added, undo point, shapes | `PhotoEditor.tsx`, `photo/DrawBanner.tsx` |
+| Roofline tracing | `photo/trace.ts`: the drawn points, what each tap added, undo point, shapes | `PhotoEditor.tsx` (with its drawing banner) |
 | Light strands | `photo/geometry.ts`, `photo/lightOpts.ts` | `photo/Lights.tsx` (bulbs, nets, stakes, icicles) |
 | Plugs and females | `photo/plugTargets.ts`: what a dropped plug or a tap plugs into; `photo/connectors.ts`: which plugs and females show, joined ends | `photo/Connectors.tsx` (plug, female, labels, flow arrows), `photo/Marker.tsx` |
 | Diagram interactions | `model/actions.ts`, `photo/actions.ts`, `photo/plugging.ts` (plug in on a photo; its messages) | `photo/PhotoNodeActions.tsx`, `photo/StartHere.tsx` |
 | Materials | `export/takeoff.ts` (shopping list, bulb tally; now measuring through `runMeasure.ts`) | `ui/ShoppingSheet.tsx` |
 | Load check | `loads/loads.ts` (each number says where it came from) | `ui/LoadSheet.tsx` |
-| App shell | `browser/uiPrefs.ts` (remembered choices) | `ui/AppMenu.tsx`, `ui/Notices.tsx`, `ui/Toast.tsx`, `ui/ConfirmSheet.tsx` |
+| App shell | `browser/uiPrefs.ts` (remembered choices), `ui/Notices.tsx` `pickNotice` | `ui/AppMenu.tsx`, `ui/Notices.tsx`, `ui/Toast.tsx`, `ui/ConfirmSheet.tsx`, `ui/usePhone.ts` |
+| Shared types | `photo/intent.ts` (`PhotoIntent`, `LightNode`), `photo/measureRefs.ts` | |
 
 **Guard rails.** `compat/digest.ts` sums up everything a saved project produces (outline,
 lengths, bulbs, bush sizes, females, cables, shopping list, CSV, install steps, layout, load
@@ -1015,4 +1017,20 @@ Decisions:
   to alter them, regenerate the digest (`UPDATE_GOLDEN=1 npx vitest run src/compat`) and say why
   in the commit.
 * **D81. `styles.css` stays one file.** The CRM generates its scoped stylesheet from it
-  (`editor.tsx`), and moving rules would change the cascade; it is left as it is this round.
+  (`editor.tsx`), and moving rules would change the cascade; it is left as it is this round
+  (new rules go beside the ones for the same screen).
+* **D82. The load check says where each number came from.** A watt figure is *entered* (typed in,
+  from a label or spec sheet as far as the app knows) or an *estimate* (~, a typical value for
+  that kind of item); a cord's or splitter's rating is *from its label* or *typical*. Each circuit
+  says how many of its items are entered, estimated or not known, every rating is listed with its
+  basis, and the details panel names the basis beside the number with a tick box to change it.
+  The status "Verified" is explained as your own check on site, never an electrical inspection.
+  Nothing in the app measures, checks or certifies electrical safety; the disclaimer stays at the
+  top of the load check and on exported diagrams.
+
+**After this round.** `App.tsx` is about 1,900 lines and `PhotoEditor.tsx` about 1,330; each
+extracted rule has its own tests (`photo/modules.test.ts`, `loads/loads.test.ts`,
+`ui/components.test.ts`), and the saved-project digest is unchanged. Still in `App.tsx`: the
+document lifecycle (open, autosave, recovery, history, restore points) and the keyboard
+shortcuts, which share a lot of state and would be next (a `useDocument` hook); in
+`PhotoEditor.tsx`: the pointer gestures and the drawing banner.
