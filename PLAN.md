@@ -961,3 +961,58 @@ Decisions:
   same check in its build (`tsconfig.core.json`, with `types/core.d.ts` for `structuredClone`
   and `Blob`), so browser-only code in the core fails here first.
 
+
+## Smaller modules (maintainability round)
+
+A maintainability and reliability round, not a redesign: nothing a user sees or saves changes.
+`src/App.tsx` (2,289 lines) and `src/photo/PhotoEditor.tsx` (2,197 lines) had each grown to hold
+several jobs; this round moves those jobs into small modules, one step at a time, with the tests
+run before and after every step.
+
+**What the two big files did (before):**
+
+| File | Responsibilities mixed together |
+|---|---|
+| `App.tsx` | opening, autosave and crash recovery of the document; undo history; restore points; device preferences (tab, layout, auto cords); safety notices; sync; backup, Excel, CSV and device-list files; photo intents (place, draw, plug in, splice) and their messages; the top bar and ⋯ menu; keyboard shortcuts; every sheet and dialog; the photo's selection-bar actions and "Start here" |
+| `PhotoEditor.tsx` | pan, pinch, wheel zoom and fit; the magnifier; roofline tracing (taps, follow edges, suggested edges, shapes, undo point); dragging markers, points, females and plugs; finding what a dropped plug plugs into; which connectors to show; the measure form; the instruction banners; and every drawing primitive (lights, bulbs, markers, plugs, females, labels, night sky) |
+
+**Target layout.** Pure modules (no React, no browser types; checked by `tsconfig.core.json`)
+hold the rules; components only render and dispatch:
+
+| Concern | Pure rules (tested) | Components |
+|---|---|---|
+| Saved document | `store/doc.ts`: open a saved display, a draft, a restore point | `App.tsx` (state and effects) |
+| Photo scaling | `photo/viewport.ts`: fit, zoom about a point, pinch, clamp, re-fit on resize | `PhotoEditor.tsx` |
+| Measurements | `photo/geometry.ts` (unchanged) and `photo/runMeasure.ts`: one place for a placed item's feet, bulbs and bush size | `photo/MeasureBanner.tsx`, `photo/measureRefs.ts` |
+| Roofline tracing | `photo/trace.ts`: the drawn points, what each tap added, undo point, shapes | `PhotoEditor.tsx`, `photo/DrawBanner.tsx` |
+| Light strands | `photo/geometry.ts`, `photo/lightOpts.ts` | `photo/Lights.tsx` (bulbs, nets, stakes, icicles) |
+| Plugs and females | `photo/plugTargets.ts`: what a dropped plug or a tap plugs into; `photo/connectors.ts`: which plugs and females show, joined ends | `photo/Connectors.tsx` (plug, female, labels, flow arrows), `photo/Marker.tsx` |
+| Diagram interactions | `model/actions.ts`, `photo/actions.ts`, `photo/plugging.ts` (plug in on a photo; its messages) | `photo/PhotoNodeActions.tsx`, `photo/StartHere.tsx` |
+| Materials | `export/takeoff.ts` (shopping list, bulb tally; now measuring through `runMeasure.ts`) | `ui/ShoppingSheet.tsx` |
+| Load check | `loads/loads.ts` (each number says where it came from) | `ui/LoadSheet.tsx` |
+| App shell | `browser/uiPrefs.ts` (remembered choices) | `ui/AppMenu.tsx`, `ui/Notices.tsx`, `ui/Toast.tsx`, `ui/ConfirmSheet.tsx` |
+
+**Guard rails.** `compat/digest.ts` sums up everything a saved project produces (outline,
+lengths, bulbs, bush sizes, females, cables, shopping list, CSV, install steps, layout, load
+check). `fixtures/saved-project-2026.backup.json` is a backup with two measured photos (house and
+depth-following yard scale, a smooth yard run, a net bush, a mega tree, a zip cord with a spliced
+female, cords that no longer reach), and `fixtures/saved-project-2026.golden.json` is its digest
+recorded *before* any code moved. `compat/compat.test.ts` reopens the backup the way the app does
+and requires the same digest, byte for byte.
+
+Decisions:
+
+* **D78. Old paths keep working.** The CRM uses `src/` as it is (D59), so no module is renamed or
+  removed: `PhotoEditor.tsx` still exports `Lights`, `Marker`, `BulbDefs`, `PhotoIntent`,
+  `LightNode`, `MEASURE_REFS` and `YARD_REFS` (re-exported from their new homes), and `App`,
+  `editor.tsx` and `styles.css` keep their names and shape.
+* **D79. The model stays the one source of truth.** New modules take a `Display` (and a
+  `PhotoView`) and return values or a new `Display` through the existing actions; none keeps a
+  copy of plan data. A rule lives in one module and is imported where it is needed (the run
+  length on a photo label, in "Use ~N ft as length" and on the shopping list is one function).
+* **D80. A recorded digest guards saved projects.** A change that alters a measurement, a cable,
+  the shopping list or how a saved project reopens fails `compat.test.ts`. When a change is meant
+  to alter them, regenerate the digest (`UPDATE_GOLDEN=1 npx vitest run src/compat`) and say why
+  in the commit.
+* **D81. `styles.css` stays one file.** The CRM generates its scoped stylesheet from it
+  (`editor.tsx`), and moving rules would change the cascade; it is left as it is this round.

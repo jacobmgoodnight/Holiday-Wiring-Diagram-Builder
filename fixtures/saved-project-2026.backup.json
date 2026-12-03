@@ -1,0 +1,1169 @@
+{
+ "format": "wiring-sketchpad-backup",
+ "version": 2,
+ "exportedAt": "2026-11-30T12:00:00.000Z",
+ "displays": [
+  {
+   "id": "compat-2026",
+   "title": "Christmas 2026 (example plan, not as-built)",
+   "season": "christmas",
+   "year": 2026,
+   "text": "# Christmas 2026 (example plan, not as-built)\nO01 Front porch outlet @15A GFCI\n  K01 Kasa 2-port smart plug\n    left: C01 green cord 25ft\n      S01 4-way splitter\n        1: Roofline C9 warm white, front  x2  350W [roofline]\n        2: Roofline C9 warm white, garage  175W [roofline]\n        3: Wreaths with mini lights  x2  48W [porch]\n        4: Unused socket\n    right: S02 green 3-way yard stake\n      1: Candy cane pathway lights  x8  64W [pathway]\n      2: Inflatable snowman 150W [installed] [new] [yard]\n      3: C02 black cord 15ft\n        Light-up reindeer  x3  90W [yard]\n  C05 SPT-1 zip cord\n    end: Net lights [new]\n  C06 Green extension cord 75ft\n    Mega tree\n\nO02 Garage-side outlet @20A\n  K02 Kasa smart plug, dusk to 11pm\n    C03 green cord 40ft\n      P01 Pixel power supply 5V 350W\n        Pixel tree, 400 pixels [tree] [new]\n  C04 white cord 10ft\n    P02 WLED ESP32 controller\n      ~WiFi Pixel tree, 400 pixels\n  C07 Green extension cord 50ft\n    Mini lights\n\nO03 Back porch outlet\n  T01 Projector tote\n    S03 3-way splitter\n      1: Epson 880 projector  230W\n      2: Micca media player\n      3: Tote fan  10W\n\n# Indoor windows\nLiving room outlet\n  K03 Kasa smart plug\n    S04 power strip\n      Front window projector  200W\n      Fire TV stick\n        ~HDMI Front window projector\n      Tree mini lights  x6  120W [tree]\nUpstairs window outlet\n  K04 Smart plug / AGPTEK\n    ~HDMI Dukane 8120WIA\n",
+   "display": {
+    "id": "compat-2026",
+    "title": "Christmas 2026 (example plan, not as-built)",
+    "season": "christmas",
+    "year": 2026,
+    "nodes": {
+     "O01": {
+      "id": "O01",
+      "kind": "outlet",
+      "label": "Front porch outlet",
+      "status": "planned",
+      "tags": [],
+      "breakerAmps": 15,
+      "gfci": true,
+      "src": "O01 Front porch outlet @15A GFCI",
+      "placements": {
+       "v-front": {
+        "kind": "point",
+        "x": 0.36,
+        "y": 0.7
+       }
+      },
+      "circuit": "Porch 15A",
+      "location": "Front porch",
+      "seq": 1
+     },
+     "K01": {
+      "id": "K01",
+      "kind": "smartplug",
+      "label": "Kasa 2-port smart plug",
+      "status": "planned",
+      "tags": [],
+      "outputs": 2,
+      "src": "K01 Kasa 2-port smart plug"
+     },
+     "C01": {
+      "id": "C01",
+      "kind": "cord",
+      "label": "green cord",
+      "status": "planned",
+      "tags": [],
+      "lengthFt": 25,
+      "color": "green",
+      "src": "left: C01 green cord 25ft",
+      "ratedAmps": 13,
+      "ratedAmpsApprox": true,
+      "tieColor": "red",
+      "story": 2,
+      "notes": "Behind the bench"
+     },
+     "S01": {
+      "id": "S01",
+      "kind": "splitter",
+      "label": "4-way splitter",
+      "status": "planned",
+      "tags": [],
+      "outputs": 4,
+      "src": "S01 4-way splitter"
+     },
+     "L01": {
+      "id": "L01",
+      "kind": "load",
+      "label": "Roofline C9 warm white, front",
+      "status": "planned",
+      "tags": [
+       "roofline"
+      ],
+      "qty": 2,
+      "watts": 350,
+      "category": "c9",
+      "color": "white",
+      "src": "1: Roofline C9 warm white, front  x2  350W [roofline]",
+      "placements": {
+       "v-front": {
+        "kind": "path",
+        "points": [
+         [
+          0.1625,
+          0.43
+         ],
+         [
+          0.40625,
+          0.19
+         ],
+         [
+          0.65,
+          0.43
+         ]
+        ]
+       }
+      },
+      "bulbColors": [
+       "#ff3b30",
+       "#eef6ff"
+      ],
+      "wireColor": "green"
+     },
+     "L02": {
+      "id": "L02",
+      "kind": "load",
+      "label": "Roofline C9 warm white, garage",
+      "status": "planned",
+      "tags": [
+       "roofline"
+      ],
+      "watts": 175,
+      "category": "c9",
+      "color": "white",
+      "src": "2: Roofline C9 warm white, garage  175W [roofline]",
+      "placements": {
+       "v-front": {
+        "kind": "path",
+        "points": [
+         [
+          0.65,
+          0.5
+         ],
+         [
+          0.85,
+          0.5
+         ]
+        ]
+       }
+      },
+      "spacingIn": 8,
+      "storage": "Tote 2",
+      "fix": "3 bulbs out",
+      "labelPrinted": true
+     },
+     "L03": {
+      "id": "L03",
+      "kind": "load",
+      "label": "Wreaths with mini lights",
+      "status": "planned",
+      "tags": [
+       "porch"
+      ],
+      "qty": 2,
+      "watts": 48,
+      "category": "mini",
+      "src": "3: Wreaths with mini lights  x2  48W [porch]",
+      "placements": {
+       "v-front": {
+        "kind": "point",
+        "x": 0.42,
+        "y": 0.6
+       }
+      }
+     },
+     "S02": {
+      "id": "S02",
+      "kind": "splitter",
+      "label": "green 3-way yard stake",
+      "status": "planned",
+      "tags": [],
+      "subtype": "stake",
+      "outputs": 3,
+      "color": "green",
+      "src": "right: S02 green 3-way yard stake",
+      "placements": {
+       "v-front": {
+        "kind": "point",
+        "x": 0.3,
+        "y": 0.86
+       }
+      }
+     },
+     "L04": {
+      "id": "L04",
+      "kind": "load",
+      "label": "Candy cane pathway lights",
+      "status": "planned",
+      "tags": [
+       "pathway"
+      ],
+      "qty": 8,
+      "watts": 64,
+      "category": "pathway",
+      "src": "1: Candy cane pathway lights  x8  64W [pathway]",
+      "placements": {
+       "v-front": {
+        "kind": "path",
+        "points": [
+         [
+          0.2,
+          0.9
+         ],
+         [
+          0.35,
+          0.92
+         ],
+         [
+          0.5,
+          0.88
+         ],
+         [
+          0.62,
+          0.9
+         ]
+        ]
+       }
+      },
+      "smooth": true
+     },
+     "L05": {
+      "id": "L05",
+      "kind": "load",
+      "label": "Inflatable snowman",
+      "status": "installed",
+      "tags": [
+       "yard"
+      ],
+      "watts": 150,
+      "isNew": true,
+      "category": "inflatable",
+      "src": "2: Inflatable snowman 150W [installed] [new] [yard]",
+      "placements": {
+       "v-front": {
+        "kind": "point",
+        "x": 0.55,
+        "y": 0.85
+       }
+      },
+      "packed": true
+     },
+     "C02": {
+      "id": "C02",
+      "kind": "cord",
+      "label": "black cord",
+      "status": "planned",
+      "tags": [],
+      "lengthFt": 15,
+      "color": "black",
+      "src": "3: C02 black cord 15ft"
+     },
+     "L06": {
+      "id": "L06",
+      "kind": "load",
+      "label": "Light-up reindeer",
+      "status": "planned",
+      "tags": [
+       "yard"
+      ],
+      "qty": 3,
+      "watts": 90,
+      "category": "yard-art",
+      "src": "Light-up reindeer  x3  90W [yard]",
+      "placements": {
+       "v-side": {
+        "kind": "point",
+        "x": 0.7,
+        "y": 0.75
+       }
+      }
+     },
+     "C05": {
+      "id": "C05",
+      "kind": "cord",
+      "label": "SPT-1 zip cord",
+      "status": "planned",
+      "tags": [],
+      "subtype": "spt",
+      "outputs": 2,
+      "color": "green",
+      "placements": {
+       "v-front": {
+        "kind": "path",
+        "points": [
+         [
+          0.36,
+          0.72
+         ],
+         [
+          0.1,
+          0.8
+         ],
+         [
+          0.04,
+          0.85
+         ]
+        ],
+        "taps": [
+         0.4
+        ]
+       }
+      },
+      "src": "C05 SPT-1 zip cord"
+     },
+     "L14": {
+      "id": "L14",
+      "kind": "load",
+      "label": "Net lights",
+      "status": "planned",
+      "tags": [],
+      "category": "icicle",
+      "outputs": 1,
+      "isNew": true,
+      "spacingIn": 4,
+      "placements": {
+       "v-front": {
+        "kind": "area",
+        "points": [
+         [
+          0.05,
+          0.8
+         ],
+         [
+          0.12,
+          0.75
+         ],
+         [
+          0.18,
+          0.82
+         ],
+         [
+          0.12,
+          0.9
+         ]
+        ]
+       }
+      },
+      "src": "end: Net lights [new]"
+     },
+     "C06": {
+      "id": "C06",
+      "kind": "cord",
+      "label": "Green extension cord",
+      "status": "planned",
+      "tags": [],
+      "outputs": 1,
+      "lengthFt": 75,
+      "color": "green",
+      "src": "C06 Green extension cord 75ft"
+     },
+     "L15": {
+      "id": "L15",
+      "kind": "load",
+      "label": "Mega tree",
+      "status": "planned",
+      "tags": [],
+      "category": "tree",
+      "outputs": 1,
+      "spacingIn": 4,
+      "placements": {
+       "v-front": {
+        "kind": "area",
+        "points": [
+         [
+          0.9,
+          0.4
+         ],
+         [
+          0.86,
+          0.88
+         ],
+         [
+          0.94,
+          0.88
+         ]
+        ]
+       }
+      },
+      "src": "Mega tree"
+     },
+     "O02": {
+      "id": "O02",
+      "kind": "outlet",
+      "label": "Garage-side outlet",
+      "status": "planned",
+      "tags": [],
+      "breakerAmps": 20,
+      "src": "O02 Garage-side outlet @20A",
+      "blankBefore": 1,
+      "placements": {
+       "v-side": {
+        "kind": "point",
+        "x": 0.5,
+        "y": 0.8
+       }
+      },
+      "seq": 2
+     },
+     "K02": {
+      "id": "K02",
+      "kind": "smartplug",
+      "label": "Kasa smart plug, dusk to 11pm",
+      "status": "planned",
+      "tags": [],
+      "src": "K02 Kasa smart plug, dusk to 11pm"
+     },
+     "C03": {
+      "id": "C03",
+      "kind": "cord",
+      "label": "green cord",
+      "status": "planned",
+      "tags": [],
+      "lengthFt": 40,
+      "color": "green",
+      "src": "C03 green cord 40ft"
+     },
+     "P01": {
+      "id": "P01",
+      "kind": "controller",
+      "label": "Pixel power supply 5V",
+      "status": "planned",
+      "tags": [],
+      "watts": 350,
+      "subtype": "power-supply",
+      "src": "P01 Pixel power supply 5V 350W"
+     },
+     "L07": {
+      "id": "L07",
+      "kind": "load",
+      "label": "Pixel tree, 400 pixels",
+      "status": "planned",
+      "tags": [
+       "tree"
+      ],
+      "isNew": true,
+      "category": "pixel",
+      "src": "Pixel tree, 400 pixels [tree] [new]"
+     },
+     "C04": {
+      "id": "C04",
+      "kind": "cord",
+      "label": "white cord",
+      "status": "planned",
+      "tags": [],
+      "lengthFt": 10,
+      "color": "white",
+      "src": "C04 white cord 10ft"
+     },
+     "P02": {
+      "id": "P02",
+      "kind": "controller",
+      "label": "WLED ESP32 controller",
+      "status": "planned",
+      "tags": [],
+      "src": "P02 WLED ESP32 controller"
+     },
+     "C07": {
+      "id": "C07",
+      "kind": "cord",
+      "label": "Green extension cord",
+      "status": "planned",
+      "tags": [],
+      "outputs": 1,
+      "lengthFt": 50,
+      "color": "green",
+      "src": "C07 Green extension cord 50ft"
+     },
+     "L16": {
+      "id": "L16",
+      "kind": "load",
+      "label": "Mini lights",
+      "status": "planned",
+      "tags": [],
+      "category": "mini",
+      "outputs": 1,
+      "spacingIn": 4,
+      "placements": {
+       "v-side": {
+        "kind": "path",
+        "points": [
+         [
+          0.1,
+          0.3
+         ],
+         [
+          0.9,
+          0.3
+         ]
+        ]
+       }
+      },
+      "src": "Mini lights"
+     },
+     "O03": {
+      "id": "O03",
+      "kind": "outlet",
+      "label": "Back porch outlet",
+      "status": "planned",
+      "tags": [],
+      "src": "O03 Back porch outlet",
+      "blankBefore": 1,
+      "seq": 3
+     },
+     "T01": {
+      "id": "T01",
+      "kind": "enclosure",
+      "label": "Projector tote",
+      "status": "planned",
+      "tags": [],
+      "src": "T01 Projector tote"
+     },
+     "S03": {
+      "id": "S03",
+      "kind": "splitter",
+      "label": "3-way splitter",
+      "status": "planned",
+      "tags": [],
+      "outputs": 3,
+      "src": "S03 3-way splitter"
+     },
+     "L08": {
+      "id": "L08",
+      "kind": "load",
+      "label": "Epson 880 projector",
+      "status": "planned",
+      "tags": [],
+      "watts": 230,
+      "category": "projector",
+      "src": "1: Epson 880 projector  230W"
+     },
+     "L09": {
+      "id": "L09",
+      "kind": "load",
+      "label": "Micca media player",
+      "status": "planned",
+      "tags": [],
+      "category": "media",
+      "src": "2: Micca media player"
+     },
+     "T02": {
+      "id": "T02",
+      "kind": "enclosure",
+      "label": "Tote fan",
+      "status": "planned",
+      "tags": [],
+      "watts": 10,
+      "src": "3: Tote fan  10W"
+     },
+     "O04": {
+      "id": "O04",
+      "kind": "outlet",
+      "label": "Living room outlet",
+      "status": "planned",
+      "tags": [],
+      "src": "Living room outlet",
+      "seq": 5
+     },
+     "K03": {
+      "id": "K03",
+      "kind": "smartplug",
+      "label": "Kasa smart plug",
+      "status": "planned",
+      "tags": [],
+      "src": "K03 Kasa smart plug"
+     },
+     "S04": {
+      "id": "S04",
+      "kind": "splitter",
+      "label": "power strip",
+      "status": "planned",
+      "tags": [],
+      "subtype": "strip",
+      "src": "S04 power strip"
+     },
+     "L10": {
+      "id": "L10",
+      "kind": "load",
+      "label": "Front window projector",
+      "status": "planned",
+      "tags": [],
+      "watts": 200,
+      "category": "projector",
+      "src": "Front window projector  200W"
+     },
+     "L11": {
+      "id": "L11",
+      "kind": "load",
+      "label": "Fire TV stick",
+      "status": "planned",
+      "tags": [],
+      "category": "other",
+      "src": "Fire TV stick"
+     },
+     "L12": {
+      "id": "L12",
+      "kind": "load",
+      "label": "Tree mini lights",
+      "status": "planned",
+      "tags": [
+       "tree"
+      ],
+      "qty": 6,
+      "watts": 120,
+      "category": "mini",
+      "src": "Tree mini lights  x6  120W [tree]"
+     },
+     "O05": {
+      "id": "O05",
+      "kind": "outlet",
+      "label": "Upstairs window outlet",
+      "status": "planned",
+      "tags": [],
+      "src": "Upstairs window outlet",
+      "seq": 6
+     },
+     "K04": {
+      "id": "K04",
+      "kind": "smartplug",
+      "label": "Smart plug / AGPTEK",
+      "status": "planned",
+      "tags": [],
+      "src": "K04 Smart plug / AGPTEK"
+     },
+     "L13": {
+      "id": "L13",
+      "kind": "load",
+      "label": "Dukane 8120WIA",
+      "status": "planned",
+      "tags": [],
+      "category": "projector",
+      "src": "~HDMI Dukane 8120WIA"
+     }
+    },
+    "links": [
+     {
+      "id": "k1",
+      "kind": "power",
+      "from": "O01",
+      "to": "K01",
+      "seq": 0
+     },
+     {
+      "id": "k2",
+      "kind": "power",
+      "from": "K01",
+      "to": "C01",
+      "port": "left",
+      "seq": 0
+     },
+     {
+      "id": "k3",
+      "kind": "power",
+      "from": "C01",
+      "to": "S01",
+      "seq": 0
+     },
+     {
+      "id": "k4",
+      "kind": "power",
+      "from": "S01",
+      "to": "L01",
+      "port": "1",
+      "seq": 0
+     },
+     {
+      "id": "k5",
+      "kind": "power",
+      "from": "S01",
+      "to": "L02",
+      "port": "2",
+      "seq": 1
+     },
+     {
+      "id": "k6",
+      "kind": "power",
+      "from": "S01",
+      "to": "L03",
+      "port": "3",
+      "seq": 2
+     },
+     {
+      "id": "k7",
+      "kind": "power",
+      "from": "S01",
+      "to": null,
+      "port": "4",
+      "seq": 3,
+      "src": "4: Unused socket"
+     },
+     {
+      "id": "k8",
+      "kind": "power",
+      "from": "K01",
+      "to": "S02",
+      "port": "right",
+      "seq": 1
+     },
+     {
+      "id": "k9",
+      "kind": "power",
+      "from": "S02",
+      "to": "L04",
+      "port": "1",
+      "seq": 0
+     },
+     {
+      "id": "k10",
+      "kind": "power",
+      "from": "S02",
+      "to": "L05",
+      "port": "2",
+      "seq": 1
+     },
+     {
+      "id": "k11",
+      "kind": "power",
+      "from": "S02",
+      "to": "C02",
+      "port": "3",
+      "seq": 2
+     },
+     {
+      "id": "k12",
+      "kind": "power",
+      "from": "C02",
+      "to": "L06",
+      "seq": 0
+     },
+     {
+      "id": "k13",
+      "kind": "power",
+      "from": "O01",
+      "to": "C05",
+      "seq": 1
+     },
+     {
+      "id": "k14",
+      "kind": "power",
+      "from": "C05",
+      "to": "L14",
+      "port": "end",
+      "seq": 0
+     },
+     {
+      "id": "k15",
+      "kind": "power",
+      "from": "O01",
+      "to": "C06",
+      "seq": 2
+     },
+     {
+      "id": "k16",
+      "kind": "power",
+      "from": "C06",
+      "to": "L15",
+      "seq": 0
+     },
+     {
+      "id": "k17",
+      "kind": "power",
+      "from": "O02",
+      "to": "K02",
+      "seq": 0
+     },
+     {
+      "id": "k18",
+      "kind": "power",
+      "from": "K02",
+      "to": "C03",
+      "seq": 0
+     },
+     {
+      "id": "k19",
+      "kind": "power",
+      "from": "C03",
+      "to": "P01",
+      "seq": 0
+     },
+     {
+      "id": "k20",
+      "kind": "power",
+      "from": "P01",
+      "to": "L07",
+      "seq": 0
+     },
+     {
+      "id": "k21",
+      "kind": "power",
+      "from": "O02",
+      "to": "C04",
+      "seq": 1
+     },
+     {
+      "id": "k22",
+      "kind": "power",
+      "from": "C04",
+      "to": "P02",
+      "seq": 0
+     },
+     {
+      "id": "k23",
+      "kind": "signal",
+      "from": "P02",
+      "to": "L07",
+      "signalType": "wifi",
+      "seq": 0,
+      "owns": false,
+      "src": "~WiFi Pixel tree, 400 pixels"
+     },
+     {
+      "id": "k24",
+      "kind": "power",
+      "from": "O02",
+      "to": "C07",
+      "seq": 2
+     },
+     {
+      "id": "k25",
+      "kind": "power",
+      "from": "C07",
+      "to": "L16",
+      "seq": 0
+     },
+     {
+      "id": "k26",
+      "kind": "power",
+      "from": "O03",
+      "to": "T01",
+      "seq": 0
+     },
+     {
+      "id": "k27",
+      "kind": "power",
+      "from": "T01",
+      "to": "S03",
+      "seq": 0
+     },
+     {
+      "id": "k28",
+      "kind": "power",
+      "from": "S03",
+      "to": "L08",
+      "port": "1",
+      "seq": 0
+     },
+     {
+      "id": "k29",
+      "kind": "power",
+      "from": "S03",
+      "to": "L09",
+      "port": "2",
+      "seq": 1
+     },
+     {
+      "id": "k30",
+      "kind": "power",
+      "from": "S03",
+      "to": "T02",
+      "port": "3",
+      "seq": 2
+     },
+     {
+      "id": "k31",
+      "kind": "power",
+      "from": "O04",
+      "to": "K03",
+      "seq": 0
+     },
+     {
+      "id": "k32",
+      "kind": "power",
+      "from": "K03",
+      "to": "S04",
+      "seq": 0
+     },
+     {
+      "id": "k33",
+      "kind": "power",
+      "from": "S04",
+      "to": "L10",
+      "seq": 0
+     },
+     {
+      "id": "k34",
+      "kind": "power",
+      "from": "S04",
+      "to": "L11",
+      "seq": 1
+     },
+     {
+      "id": "k35",
+      "kind": "signal",
+      "from": "L11",
+      "to": "L10",
+      "signalType": "hdmi",
+      "seq": 0,
+      "owns": false,
+      "src": "~HDMI Front window projector"
+     },
+     {
+      "id": "k36",
+      "kind": "power",
+      "from": "S04",
+      "to": "L12",
+      "seq": 2
+     },
+     {
+      "id": "k37",
+      "kind": "power",
+      "from": "O05",
+      "to": "K04",
+      "seq": 0
+     },
+     {
+      "id": "k38",
+      "kind": "signal",
+      "from": "K04",
+      "to": "L13",
+      "signalType": "hdmi",
+      "seq": 0,
+      "owns": true
+     }
+    ],
+    "comments": [
+     {
+      "id": "c1",
+      "parent": null,
+      "seq": 0,
+      "text": "# Christmas 2026 (example plan, not as-built)"
+     },
+     {
+      "id": "c2",
+      "parent": null,
+      "seq": 4,
+      "text": "# Indoor windows",
+      "blankBefore": 1
+     }
+    ],
+    "trailingBlank": 1,
+    "views": [
+     {
+      "id": "v-front",
+      "name": "Front of house",
+      "photoId": "ph-front",
+      "width": 1600,
+      "height": 1000,
+      "measures": [
+       {
+        "a": [
+         0.65,
+         0.76
+        ],
+        "b": [
+         0.8375,
+         0.76
+        ],
+        "ft": 16,
+        "name": "Double garage door"
+       },
+       {
+        "a": [
+         0.4,
+         0.7
+        ],
+        "b": [
+         0.4352,
+         0.7
+        ],
+        "ft": 3,
+        "name": "Front door, wide"
+       },
+       {
+        "a": [
+         0.1,
+         0.95
+        ],
+        "b": [
+         0.19,
+         0.95
+        ],
+        "ft": 5,
+        "name": "Sidewalk square (often)",
+        "on": "yard"
+       },
+       {
+        "a": [
+         0.3,
+         0.82
+        ],
+        "b": [
+         0.345,
+         0.82
+        ],
+        "ft": 4,
+        "name": "Front walk (often)",
+        "on": "yard"
+       }
+      ],
+      "feetPerPx": 0.05332285585990122,
+      "yard": {
+       "ground": 790,
+       "k": 12.037037037037042,
+       "h": 603.3333333333333
+      }
+     },
+     {
+      "id": "v-side",
+      "name": "Left side",
+      "photoId": "ph-side",
+      "width": 1200,
+      "height": 900,
+      "measures": [
+       {
+        "a": [
+         0.2,
+         0.5
+        ],
+        "b": [
+         0.5,
+         0.5
+        ],
+        "ft": 20,
+        "name": "Side wall (measured)"
+       }
+      ],
+      "feetPerPx": 0.05555555555555555
+     }
+    ],
+    "lightLooks": {
+     "c9": {
+      "bulbColors": [
+       "#ff3b30",
+       "#eef6ff"
+      ],
+      "spacingIn": 12,
+      "wireColor": "green",
+      "smooth": false
+     }
+    },
+    "marks": {
+     "colors": true,
+     "stories": true
+    },
+    "prices": {
+     "lights:c9:warm white": 1.25
+    },
+    "bought": {
+     "cords:25": true
+    },
+    "aerial": {
+     "center": [
+      39.8,
+      -85.9
+     ],
+     "zoom": 19,
+     "source": "esri",
+     "runs": [
+      {
+       "id": "a1",
+       "name": "Front eave",
+       "kind": "level",
+       "points": [
+        [
+         39.8,
+         -85.9
+        ],
+        [
+         39.8001,
+         -85.9
+        ]
+       ]
+      },
+      {
+       "id": "a2",
+       "name": "Gable",
+       "kind": "sloped",
+       "pitch": 6,
+       "points": [
+        [
+         39.8,
+         -85.9
+        ],
+        [
+         39.80005,
+         -85.9001
+        ]
+       ]
+      }
+     ]
+    },
+    "lengths": [
+     {
+      "name": "Front eave",
+      "ft": 42.3
+     },
+     {
+      "name": "Garage door",
+      "ft": 16,
+      "via": "measured"
+     }
+    ]
+   },
+   "lineNodeIds": [
+    null,
+    "O01",
+    "K01",
+    "C01",
+    "S01",
+    "L01",
+    "L02",
+    "L03",
+    null,
+    "S02",
+    "L04",
+    "L05",
+    "C02",
+    "L06",
+    "C05",
+    "L14",
+    "C06",
+    "L15",
+    null,
+    "O02",
+    "K02",
+    "C03",
+    "P01",
+    "L07",
+    "C04",
+    "P02",
+    null,
+    "C07",
+    "L16",
+    null,
+    "O03",
+    "T01",
+    "S03",
+    "L08",
+    "L09",
+    "T02",
+    null,
+    null,
+    "O04",
+    "K03",
+    "S04",
+    "L10",
+    "L11",
+    null,
+    "L12",
+    "O05",
+    "K04",
+    "L13",
+    null
+   ],
+   "updatedAt": 1796040000000,
+   "schema": 1
+  }
+ ],
+ "photos": [
+  {
+   "id": "ph-front",
+   "type": "image/png",
+   "width": 1600,
+   "height": 1000,
+   "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+  },
+  {
+   "id": "ph-side",
+   "type": "image/png",
+   "width": 1200,
+   "height": 900,
+   "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+  }
+ ]
+}

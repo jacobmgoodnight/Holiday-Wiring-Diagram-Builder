@@ -25,7 +25,7 @@ import { type Direction, navigate, parentOf } from './model/navigate';
 import { type Change, compareDisplays, copyForNextYear, nextTitle } from './model/season';
 import { type History, initHistory, push, redo, undo } from './model/history';
 import type { Display, DisplayNode, MeasuredLength, NodeKind, PhotoView, Placement } from './model/types';
-import { type BuildResult, buildDisplay } from './outline';
+import { buildDisplay } from './outline';
 import { isIosBrowserTab, keepStorage, noteBackup, noteEdit, readSafety, shouldNudgeBackup, shouldShowIosTip, snoozeBackup, writeSafety } from './browser/safety';
 import { newVersionAvailable } from './browser/update';
 import { syncFromModel } from './outline/sync';
@@ -34,8 +34,9 @@ import { bulbTally, photoNote } from './export/takeoff';
 import { iconFor, presetFromNode, presetText, suggest } from './presets/custom';
 import { PRESETS, type Preset, presetById } from './presets/presets';
 import { noteUsed } from './browser/prefs';
-import type { Snapshot, StoredDisplay } from './store/types';
-import { lineIdsFromStored, toStored } from './store/types';
+import type { Snapshot } from './store/types';
+import { toStored } from './store/types';
+import { type Doc, docFromSnapshot, docFromStored, docFromText, docWithDraft, newId, snapshotOf } from './store/doc';
 import { SAMPLE_OUTLINE } from './sample';
 import {
   features,
@@ -127,33 +128,12 @@ const OVERALL = '__overall__';
 const AUTO_CORDS_KEY = 'wiring-sketchpad.autoCords';
 /** Automatic restore points: at most one per display per this interval while editing. */
 const AUTO_SNAPSHOT_MS = 10 * 60 * 1000;
-interface Doc {
-  id: string;
-  text: string;
-  result: BuildResult;
-}
-
 type SaveState = 'saved' | 'saving' | 'unavailable' | 'failed';
 
 interface Toast {
   message: string;
   canUndo?: boolean;
   key: number;
-}
-
-const newId = () => `d-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-
-function docFromText(id: string, text: string): Doc {
-  return { id, text, result: buildDisplay(text, { id }) };
-}
-
-function docFromStored(rec: StoredDisplay): Doc {
-  const lineNodeIds = lineIdsFromStored(rec);
-  return {
-    id: rec.id,
-    text: rec.text,
-    result: buildDisplay(rec.text, { previous: { display: rec.display, text: rec.text, lineNodeIds } }),
-  };
 }
 
 const isPhone = () => window.matchMedia('(max-width: 720px)').matches;
@@ -388,13 +368,7 @@ export function App() {
         const draft = readDraft(scope());
         if (draft && draft.id === rec.id && draft.at > rec.updatedAt && draft.text !== rec.text) {
           // Recover an edit made just before the page closed.
-          const recovered = {
-            id: rec.id,
-            text: draft.text,
-            result: buildDisplay(draft.text, {
-              previous: { display: stored.result.display, text: stored.text, lineNodeIds: stored.result.lineNodeIds },
-            }),
-          };
+          const recovered = docWithDraft(stored, draft.text);
           open(recovered);
           await saveDisplay(toStored(recovered.text, recovered.result.display, recovered.result.lineNodeIds));
         } else open(stored);
@@ -453,17 +427,6 @@ export function App() {
     window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => void flush(), 400);
   };
-
-  const snapshotOf = (d: Doc, reason: Snapshot['reason']): Omit<Snapshot, 'id'> => ({
-    displayId: d.id,
-    at: Date.now(),
-    reason,
-    title: d.result.display.title,
-    itemCount: Object.keys(d.result.display.nodes).length,
-    text: d.text,
-    display: d.result.display,
-    lineNodeIds: d.result.lineNodeIds.map((x) => x ?? null),
-  });
 
   const commit = (next: Doc, coalesceKey?: string) => {
     if (!hist || busy) return;
@@ -835,10 +798,7 @@ export function App() {
     }
     if (!doc) return;
     void addSnapshot(snapshotOf(doc, 'before-restore'));
-    const prevIds = snap.lineNodeIds.map((x) => x ?? undefined);
-    const restoredDisplay = { ...snap.display, id: doc.id };
-    const result = buildDisplay(snap.text, { previous: { display: restoredDisplay, text: snap.text, lineNodeIds: prevIds } });
-    commit({ id: doc.id, text: snap.text, result });
+    commit(docFromSnapshot(doc.id, snap));
     setDialog(null);
     setSelected(undefined);
     setFitNonce((n) => n + 1);
