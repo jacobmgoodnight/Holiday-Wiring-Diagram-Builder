@@ -24,7 +24,7 @@ import { displayStats, isRun, spliceable } from './model/graph';
 import { type Direction, navigate, parentOf } from './model/navigate';
 import { type Change, compareDisplays, copyForNextYear, nextTitle } from './model/season';
 import { type History, initHistory, push, redo, undo } from './model/history';
-import type { Display, DisplayNode, MeasuredLength, NodeKind, PhotoView, Placement } from './model/types';
+import type { Display, DisplayNode, MeasuredLength, NodeKind } from './model/types';
 import { buildDisplay } from './outline';
 import { isIosBrowserTab, keepStorage, noteBackup, noteEdit, readSafety, shouldNudgeBackup, shouldShowIosTip, snoozeBackup, writeSafety } from './browser/safety';
 import { newVersionAvailable } from './browser/update';
@@ -85,12 +85,9 @@ import {
   addMeasure,
   addPlacedNode,
   addView,
-  CORD_REACH_FT,
   moveFemale,
   nearbyUnplugged,
-  plugIntoCord,
   plugNearbyIntoCord,
-  plugOnPhoto,
   removeFemale,
   removeMeasure,
   removeView,
@@ -99,16 +96,26 @@ import {
   swapEnds,
   updateView,
 } from './photo/actions';
-import { type Pt, drawnAsLights, drawnAsRun, drawsAsArea, hasScale, runLengthFt, scaleOnFor, wiringLines } from './photo/geometry';
+import { type Pt, drawnAsLights, drawnAsRun, drawsAsArea, wiringLines } from './photo/geometry';
+import { placedRunFt } from './photo/runMeasure';
+import { type Mode, finePointer, isPhone, readAutoCords, readLayout, readPhase0, readTab, writeAutoCords, writeLayout, writeTab } from './browser/uiPrefs';
+import { usePhone } from './ui/usePhone';
+import { cordText, photoIntentFor, plugHere as plugOnPhotoOrPlan, pluggedText } from './photo/plugging';
 import { type LightOpts, lightPatch } from './photo/LightOptions';
 import { applyLookToAll, rememberLook, sameKind, withLook } from './photo/lightOpts';
 import { base64ToBlob, blobToBase64, prepareImage } from './photo/image';
 import type { LightNode, PhotoIntent } from './photo/PhotoEditor';
 import { PhotoPane } from './photo/PhotoPane';
+import { PhotoNodeActions } from './photo/PhotoNodeActions';
+import { StartHere } from './photo/StartHere';
 import { Palette } from './ui/Palette';
 import { PresetPicker } from './ui/PresetPicker';
 import { Sheet } from './ui/Sheet';
 import { ThemeButton } from './ui/ThemeButton';
+import { AppMenu } from './ui/AppMenu';
+import { type ConfirmAsk, ConfirmSheet } from './ui/ConfirmSheet';
+import { Notices } from './ui/Notices';
+import { type Toast, ToastBar } from './ui/Toast';
 import { Brand } from './ui/Brand';
 import { BRAND } from './brand';
 import { SyncSheet, ago } from './ui/SyncSheet';
@@ -122,72 +129,10 @@ import { AerialMeasure } from './photo/AerialMeasure';
 import { googleMapsUrl, knownFromAbove } from './photo/aerial';
 import { isUntouchedExample } from './sync/example';
 
-const PHASE0_KEY = 'wiring-sketchpad.phase0.outline';
 const OVERALL = '__overall__';
-/** Photo: add extension cords automatically when a strand does not reach ("1" or "0"). */
-const AUTO_CORDS_KEY = 'wiring-sketchpad.autoCords';
 /** Automatic restore points: at most one per display per this interval while editing. */
 const AUTO_SNAPSHOT_MS = 10 * 60 * 1000;
 type SaveState = 'saved' | 'saving' | 'unavailable' | 'failed';
-
-interface Toast {
-  message: string;
-  canUndo?: boolean;
-  key: number;
-}
-
-const isPhone = () => window.matchMedia('(max-width: 720px)').matches;
-
-type Mode = 'photo' | 'plan' | 'install';
-const TAB_KEY = 'wiring-sketchpad.tab';
-const LAYOUT_KEY = 'wiring-sketchpad.layout';
-/** The tab you were on last (Photo the first time). */
-function readTab(): Mode {
-  try {
-    const t = localStorage.getItem(TAB_KEY);
-    return t === 'plan' || t === 'install' ? t : 'photo';
-  } catch {
-    return 'photo';
-  }
-}
-/** Wide (left to right) or tall (indented): your choice, else tall on phones. */
-function readLayout(): LayoutDirection {
-  try {
-    const v = localStorage.getItem(LAYOUT_KEY);
-    if (v === 'wide' || v === 'tall') return v;
-  } catch {
-    // no storage: use the default
-  }
-  return isPhone() ? 'tall' : 'wide';
-}
-const remember = (key: string, value: string) => {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // private mode: this visit only
-  }
-};
-const finePointer = () => window.matchMedia('(pointer: fine)').matches;
-
-function readPhase0(): string | null {
-  try {
-    return localStorage.getItem(PHASE0_KEY);
-  } catch {
-    return null;
-  }
-}
-
-/** Phone layout (bottom selection bar, details in a sheet) vs. side inspector. */
-function usePhone(): boolean {
-  const [phone, setPhone] = useState(isPhone);
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 720px)');
-    const on = () => setPhone(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
-  return phone;
-}
 
 function targetTitle(t: Target): string {
   if (t.parent === null) return 'Add an outlet or item';
@@ -230,7 +175,7 @@ export function App() {
   /** A newer version of the app has been published. */
   const [updateReady, setUpdateReady] = useState(false);
   /** In-page confirmation (browser confirm() is unavailable in some viewers and jarring on phones). */
-  const [ask, setAsk] = useState<{ title: string; message: string; confirm: string; resolve: (ok: boolean) => void } | null>(null);
+  const [ask, setAsk] = useState<ConfirmAsk | null>(null);
   const confirmInApp = (title: string, message: string, confirm: string) =>
     new Promise<boolean>((resolve) => setAsk({ title, message, confirm, resolve }));
   /** True while another display is being opened: edits wait so they cannot land in the wrong one. */
@@ -239,13 +184,13 @@ export function App() {
   const setMode = useCallback((m: Mode | ((prev: Mode) => Mode)) => {
     setModeState((prev) => {
       const next = typeof m === 'function' ? m(prev) : m;
-      remember(TAB_KEY, next);
+      writeTab(next);
       return next;
     });
   }, []);
   const [direction, setDirectionState] = useState<LayoutDirection>(readLayout);
   const setDirection = (d: LayoutDirection) => {
-    remember(LAYOUT_KEY, d);
+    writeLayout(d);
     setDirectionState(d);
     setFitNonce((n) => n + 1);
   };
@@ -270,13 +215,7 @@ export function App() {
       live = false;
     };
   }, [intent?.type]);
-  const [autoCords, setAutoCords] = useState(() => {
-    try {
-      return localStorage.getItem(AUTO_CORDS_KEY) !== '0';
-    } catch {
-      return true;
-    }
-  });
+  const [autoCords, setAutoCords] = useState(readAutoCords);
   const [photoPicker, setPhotoPicker] = useState(false);
   const [busyPhoto, setBusyPhoto] = useState(false);
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
@@ -893,10 +832,6 @@ export function App() {
   };
 
   /** Close the menu (and any group open in it). */
-  const closeMenu = (e: React.MouseEvent) => {
-    for (let det = (e.currentTarget as HTMLElement).closest('details'); det; det = det.parentElement?.closest('details') ?? null) det.open = false;
-  };
-
   const saveAsPreset = async (nodeId: string, name: string, icon: string) => {
     if (!display) return;
     const p = presetFromNode(display.nodes[nodeId], name, icon, `custom-${Date.now().toString(36)}`);
@@ -1037,10 +972,6 @@ export function App() {
 
   const isNewHere = (d: Display) => (d.copiedFrom ? true : undefined);
 
-  /** What a photo intent puts on the photo: a light item is drawn, anything else placed. */
-  const photoIntentFor = (p: Preset, target?: Target): PhotoIntent =>
-    drawnAsRun(p) ? { type: 'draw', presetId: p.id, name: p.name, target, area: drawnAsLights(p) && drawsAsArea(p) } : { type: 'place', presetId: p.id, name: p.name, target };
-
   /** Remember the look chosen for a kind of light, so the next one matches. */
   const remembered = (r: ActionResult, node: Pick<DisplayNode, 'kind' | 'label' | 'category'>, opts?: LightOpts): ActionResult =>
     opts && drawnAsLights(node) ? { ...r, display: rememberLook(r.display, node, opts) } : r;
@@ -1049,28 +980,13 @@ export function App() {
    * Plug in on the photo (adding an extension cord when a strand does not reach). Into a zip
    * cord with no female named, a female goes where the item is nearest.
    */
-  const plugHere = (d: Display, childId: string, target: Target) => {
-    if (!photoView) return replug(d, childId, target);
-    const opts = { autoCord: autoCords, isNew: isNewHere(d) };
-    const into = target.parent ? d.nodes[target.parent] : undefined;
-    if (spliceable(into) && !target.port) return plugIntoCord(d, photoView, childId, target.parent!, opts);
-    return plugOnPhoto(d, photoView, childId, target, { ...opts, reachFt: spliceable(into) ? CORD_REACH_FT : undefined });
-  };
-  /** "Plugged L05 into C01 tap 3 (a new female)". */
-  const pluggedNote = (r: ActionResult, childId: string, parent: string, port?: string) => {
-    const x = r as ActionResult & { port?: string; spliced?: boolean };
-    const where = x.port ?? port;
-    return `Plugged ${childId} into ${parent}${where ? ` ${where.replace(/^tap(\d+)$/, 'tap $1')}` : ''}${x.spliced ? ' (a new female there)' : ''}`;
-  };
+  const plugHere = (d: Display, childId: string, target: Target) => plugOnPhotoOrPlan(d, photoView, childId, target, { autoCord: autoCords, isNew: isNewHere(d) });
+  const pluggedNote = pluggedText;
   /** Says so when plugging in added an extension cord; true if it did. */
   const cordNote = (res: ActionResult, parent: string | null | undefined) => {
-    const r = res as ActionResult & { cordId?: string; cordFt?: number };
-    if (r.cordId)
-      showToast(
-        `Added ${r.cordId}, ${r.cordFt ? `a ${r.cordFt} ft` : 'an'} extension cord, to reach ${parent}${r.cordFt ? '' : ' (measure the photo to size it)'}`,
-        true,
-      );
-    return !!r.cordId;
+    const text = cordText(res, parent);
+    if (text) showToast(text, true);
+    return !!text;
   };
 
   /**
@@ -1350,7 +1266,7 @@ export function App() {
         mode === 'photo' && photoView ? (
           <PhotoNodeActions
             placement={selNode.placements?.[photoView.id]}
-            lengthFt={selNode.placements?.[photoView.id] ? runLengthFt(selNode.placements[photoView.id], photoView, selNode.smooth, scaleOnFor(photoView, selNode, selNode.placements[photoView.id])) : undefined}
+            lengthFt={selNode.placements?.[photoView.id] ? placedRunFt(selNode, selNode.placements[photoView.id], photoView) : undefined}
             drawn={drawnAsRun(selNode)}
             canBush={drawnAsLights(selNode)}
             canSplice={isRun(selNode) && selNode.placements?.[photoView.id]?.kind === 'path'}
@@ -1413,6 +1329,9 @@ export function App() {
     />
   );
 
+  /** Synced in the last two weeks: the plans are on another device too, so no backup reminder. */
+  const syncedLately = !!sync.state?.lastSyncAt && Date.now() - sync.state.lastSyncAt < 14 * 24 * 60 * 60 * 1000;
+
   return (
     <div className={`app${phone && mode === 'photo' && intent ? ' photo-focus' : ''}`}>
       <header className="bar">
@@ -1463,94 +1382,35 @@ export function App() {
             <span className="wide-only">Back up</span>
             <span className="narrow-only" aria-hidden="true">💾</span>
           </button>
-          <details className="menu">
-            <summary aria-label="More display actions">⋯</summary>
-            <div className="menu-list" role="menu">
-              <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setNaming('rename'); }}>
-                Rename this plan…
-              </button>
-              <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); setDialog('copy'); }}>
-                Copy for next year…
-              </button>
-              <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setShopping({}); }}>
-                Shopping list…
-              </button>
-              {features().gear && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={!persist.current}
-                  onClick={(e) => {
-                    closeMenu(e);
-                    void flush().then(refreshList).then(() => setGearOpen(true));
-                  }}
-                >
-                  Your gear across plans…
-                </button>
-              )}
-              {features().loads && (
-                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setLoadCheck(true); }}>
-                  Load check…
-                </button>
-              )}
-              {features().sync && (server || sync.state) && (
-                <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); setSyncOpen({}); }}>
-                  Sync with other devices…
-                </button>
-              )}
-              {/* The rest, folded into groups (one open at a time): every option is still here. */}
-              <details className="menu-group" name="menu-group">
-                <summary>🖨 Print and labels</summary>
-                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setInstallSheet({}); }}>
-                  Install sheet (print or PDF)…
-                </button>
-                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setLabels({}); }}>
-                  Labels and zip ties…
-                </button>
-                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setDiagramPrint(true); }}>
-                  Print the plan diagram…
-                </button>
-              </details>
-              <details className="menu-group" name="menu-group">
-                <summary>🕘 History</summary>
-                <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); setDialog('restore'); }}>
-                  Restore points…
-                </button>
-                {display.copiedFrom && (
-                  <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); void openChanges(); }}>
-                    Changes since last year…
-                  </button>
-                )}
-              </details>
-              <details className="menu-group" name="menu-group">
-                <summary>📁 Backup and files</summary>
-                <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); void exportBackup(); }}>
-                  Back up all displays (JSON)
-                </button>
-                <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); importInput.current?.click(); }}>
-                  Import a backup…
-                </button>
-                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); void exportExcel(); }}>
-                  Download as Excel (.xlsx)
-                </button>
-                <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); excelInput.current?.click(); }}>
-                  Import from Excel…
-                </button>
-                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); exportCsv(); }}>
-                  Download items as CSV
-                </button>
-                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); void exportDevices(); }}>
-                  Device list for dashboard (JSON)
-                </button>
-                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setMode((m) => (m === 'install' ? 'plan' : m)); setTextOpen(true); }}>
-                  Edit as text…
-                </button>
-              </details>
-              <button type="button" role="menuitem" className="danger" disabled={!persist.current} onClick={(e) => { closeMenu(e); void removeCurrent(); }}>
-                Delete this display
-              </button>
-            </div>
-          </details>
+          <AppMenu
+            canSave={!!persist.current}
+            gear={features().gear}
+            loads={features().loads}
+            sync={features().sync && !!(server || sync.state)}
+            copiedFrom={!!display.copiedFrom}
+            onRename={() => setNaming('rename')}
+            onCopy={() => setDialog('copy')}
+            onShopping={() => setShopping({})}
+            onGear={() => void flush().then(refreshList).then(() => setGearOpen(true))}
+            onLoadCheck={() => setLoadCheck(true)}
+            onSync={() => setSyncOpen({})}
+            onInstallSheet={() => setInstallSheet({})}
+            onLabels={() => setLabels({})}
+            onDiagramPrint={() => setDiagramPrint(true)}
+            onRestore={() => setDialog('restore')}
+            onChanges={() => void openChanges()}
+            onBackup={() => void exportBackup()}
+            onImportBackup={() => importInput.current?.click()}
+            onExportExcel={() => void exportExcel()}
+            onImportExcel={() => excelInput.current?.click()}
+            onExportCsv={() => exportCsv()}
+            onExportDevices={() => void exportDevices()}
+            onEditText={() => {
+              setMode((m) => (m === 'install' ? 'plan' : m));
+              setTextOpen(true);
+            }}
+            onDelete={() => void removeCurrent()}
+          />
           <input
             ref={importInput}
             type="file"
@@ -1578,46 +1438,16 @@ export function App() {
           {features().themes && <ThemeButton />}
         </div>
       </header>
-      {(() => {
-        // One notice at a time: an update first, then a backup reminder, then the iPhone tip.
-        if (updateReady && features().updates)
-          return (
-            <div className="notice" role="status">
-              <span>A new version of the app is ready.</span>
-              <button type="button" className="primary" onClick={() => location.reload()}>
-                Reload
-              </button>
-              <button type="button" onClick={() => setUpdateReady(false)}>
-                Later
-              </button>
-            </div>
-          );
-        const syncedLately = !!sync.state?.lastSyncAt && Date.now() - sync.state.lastSyncAt < 14 * 24 * 60 * 60 * 1000;
-        if (features().safety && persist.current && !syncedLately && shouldNudgeBackup(safety, Date.now()))
-          return (
-            <div className="notice" role="status">
-              <span>Your plans are only on this device. Back up so nothing is lost if the browser clears its data.</span>
-              <button type="button" className="primary" onClick={() => void exportBackup()}>
-                Back up now
-              </button>
-              <button type="button" onClick={() => updateSafety((s) => snoozeBackup(s, Date.now()))}>
-                Later
-              </button>
-            </div>
-          );
-        if (features().safety && persist.current && shouldShowIosTip(safety, iosTab))
-          return (
-            <div className="notice" role="status">
-              <span>
-                On iPhone, add this app to your Home Screen so Safari keeps your plans: tap <b>Share</b>, then <b>Add to Home Screen</b>.
-              </span>
-              <button type="button" onClick={() => updateSafety((s) => ({ ...s, iosTipDone: true }))}>
-                Got it
-              </button>
-            </div>
-          );
-        return null;
-      })()}
+      <Notices
+        update={updateReady && features().updates}
+        backup={features().safety && !!persist.current && !syncedLately && shouldNudgeBackup(safety, Date.now())}
+        iosTip={features().safety && !!persist.current && shouldShowIosTip(safety, iosTab)}
+        onReload={() => location.reload()}
+        onUpdateLater={() => setUpdateReady(false)}
+        onBackup={() => void exportBackup()}
+        onBackupLater={() => updateSafety((s) => snoozeBackup(s, Date.now()))}
+        onIosDone={() => updateSafety((s) => ({ ...s, iosTipDone: true }))}
+      />
 
       <nav className="views" aria-label="View">
         <div className="seg" role="group" aria-label="Mode">
@@ -1807,11 +1637,7 @@ export function App() {
               onToggleAutoCords={() => {
                 const next = !autoCords;
                 setAutoCords(next);
-                try {
-                  localStorage.setItem(AUTO_CORDS_KEY, next ? '1' : '0');
-                } catch {
-                  // private mode: the choice lasts for this visit only
-                }
+                writeAutoCords(next);
               }}
               blocked={intent?.type === 'move' ? subtreeOf(intent.nodeId) : undefined}
               fitKey={`${doc.id}:${fitNonce}`}
@@ -2076,174 +1902,17 @@ export function App() {
           }}
         />
       )}
-      {ask && (
-        <Sheet
-          title={ask.title}
-          onClose={() => {
-            ask.resolve(false);
-            setAsk(null);
-          }}
-        >
-          <p>{ask.message}</p>
-          <div className="row confirm-row">
-            <button
-              type="button"
-              onClick={() => {
-                ask.resolve(false);
-                setAsk(null);
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="danger-solid"
-              onClick={() => {
-                ask.resolve(true);
-                setAsk(null);
-              }}
-            >
-              {ask.confirm}
-            </button>
-          </div>
-        </Sheet>
-      )}
+      {ask && <ConfirmSheet ask={ask} onDone={() => setAsk(null)} />}
       {toast && (
-        <div className="toast" role="status" key={toast.key}>
-          <span>{toast.message}</span>
-          {toast.canUndo && (
-            <button
-              type="button"
-              onClick={() => {
-                doUndo();
-                setToast(null);
-              }}
-            >
-              Undo
-            </button>
-          )}
-        </div>
+        <ToastBar
+          key={toast.key}
+          toast={toast}
+          onUndo={() => {
+            doUndo();
+            setToast(null);
+          }}
+        />
       )}
     </div>
-  );
-}
-
-function PhotoNodeActions(props: {
-  placement?: Placement;
-  lengthFt?: number;
-  /** Drawn as a run (lights, zip cord) rather than placed as a marker. */
-  drawn: boolean;
-  /** Lights can also light a bush. */
-  canBush: boolean;
-  /** A run drawn on this photo: inline females can be spliced in. */
-  canSplice: boolean;
-  /** A zip cord: unplugged items close to it that "Plug in nearby" would plug in. */
-  nearby?: number;
-  onPlugNearby?: () => void;
-  /** Lights that are outlined as a bush (net lights, wraps) rather than drawn as a run. */
-  defaultArea: boolean;
-  onPlace: () => void;
-  onDraw: (area: boolean) => void;
-  onSplice: () => void;
-  onSwapEnds: () => void;
-  onRemove: () => void;
-  onUseLength: (ft: number) => void;
-  /** A cord that no longer reaches on this photo (see WiringLine.short). */
-  short?: { have: number; need: number; fix?: number };
-  onFixShort: (ft: number) => void;
-}) {
-  const { placement, lengthFt, drawn, canBush, defaultArea, short } = props;
-  const ft = lengthFt !== undefined ? Math.round(lengthFt) : undefined;
-  const area = placement && placement.kind !== 'point' ? placement.kind === 'area' : defaultArea;
-  return (
-    <>
-      {short &&
-        (short.fix ? (
-          <button type="button" className="danger-solid" onClick={() => props.onFixShort(short.fix!)}>
-            📏 Needs ~{short.need} ft: use a {short.fix} ft cord
-          </button>
-        ) : (
-          <span className="short-note">
-            The cords here add up to {short.have} ft; this gap needs about {short.need} ft.
-          </span>
-        ))}
-      {drawn ? (
-        <>
-          <button type="button" className="primary" onClick={() => props.onDraw(area)}>
-            {area ? '🌳' : '✏️'} {placement && placement.kind !== 'point' ? 'Redraw on photo' : area ? 'Outline on photo' : 'Draw on photo'}
-          </button>
-          {!!props.nearby && (
-            <button type="button" className="primary" onClick={props.onPlugNearby}>
-              🔌 Plug in {props.nearby} nearby
-            </button>
-          )}
-          {props.canSplice && (
-            <button type="button" onClick={props.onSplice}>
-              ✂️ Add inline female
-            </button>
-          )}
-          {placement?.kind === 'path' && (
-            <button type="button" onClick={props.onSwapEnds} title="Make the other end the plug (male) end">
-              ⇄ Swap plug and end
-            </button>
-          )}
-          {canBush && (
-            <button type="button" onClick={() => props.onDraw(!area)}>
-              {area ? '✏️ Draw as a run' : '🌳 Light a bush'}
-            </button>
-          )}
-        </>
-      ) : (
-        <button type="button" className={placement ? '' : 'primary'} onClick={props.onPlace}>
-          📍 {placement ? 'Move on photo' : 'Place on photo'}
-        </button>
-      )}
-      {placement && (
-        <button type="button" onClick={props.onRemove}>
-          Remove from photo
-        </button>
-      )}
-      {ft !== undefined && ft > 0 && (
-        <button type="button" onClick={() => props.onUseLength(ft)}>
-          Use ~{ft} ft as length
-        </button>
-      )}
-    </>
-  );
-}
-
-/**
- * "Start here" at the top of "+ Add item" on a photo without an outlet or a scale yet:
- * everything plugs into an outlet, and measuring makes lengths and cords come out right.
- */
-function StartHere({ display, view, onPlace }: { display: Display; view: Pick<PhotoView, 'id' | 'feetPerPx' | 'yard'>; onPlace: (it: PhotoIntent) => void }) {
-  const onPhoto = Object.values(display.nodes).filter((n) => n.placements?.[view.id]);
-  const hasOutlet = onPhoto.some((n) => n.kind === 'outlet');
-  if (hasOutlet && hasScale(view)) return null;
-  const waiting = Object.values(display.nodes).find((n) => n.kind === 'outlet' && !n.placements?.[view.id]);
-  return (
-    <section className="start-here" aria-label="Start here">
-      <h3>Start here</h3>
-      <p className="muted small">
-        {!hasOutlet ? 'Put an outlet on the photo first: everything plugs into one.' : ''}
-        {!hasScale(view) ? ' Measuring the photo makes lengths, bulbs and cords come out right.' : ''}
-      </p>
-      <div className="start-row">
-        {!hasOutlet && (
-          <button
-            type="button"
-            className="primary"
-            onClick={() => onPlace(waiting ? { type: 'place', nodeId: waiting.id, name: `${waiting.id} ${waiting.label}` } : { type: 'place', presetId: 'outlet', name: 'Outlet' })}
-          >
-            🔌 {waiting ? `Place ${waiting.id} ${waiting.label}` : 'Add an outlet'}
-          </button>
-        )}
-        {!hasScale(view) && (
-          <button type="button" onClick={() => onPlace({ type: 'scale' })}>
-            📏 Measure the photo
-          </button>
-        )}
-      </div>
-    </section>
   );
 }
