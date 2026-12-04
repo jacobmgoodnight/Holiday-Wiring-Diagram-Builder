@@ -4,7 +4,7 @@ import { takeoff } from '../export/takeoff';
 import type { Display, PhotoView } from '../model/types';
 import { renderPicture } from '../photo/Picture';
 import { PlanDiagrams } from './PlanDiagrams';
-import { tiesFor } from '../export/labels';
+import { tiesFor } from '../export/ties';
 import { TieDots } from './TieDots';
 
 interface Props {

@@ -8,7 +8,7 @@ import { homeLink } from '../model/actions';
 import { isRun, socketLabels } from '../model/graph';
 import type { Display, DisplayNode } from '../model/types';
 import { photoItems } from './takeoff';
-import { storyName, tiesFor, tiesText } from './labels';
+import { storyName, tiesFor, tiesText } from './ties';
 
 export interface InstallStep {
   /** 1, 2, 3… in order. */

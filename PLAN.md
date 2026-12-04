@@ -972,3 +972,14 @@ steps into its takedown checklist).
   "Add 2 ties."; colours without stories always one tie. Put-up steps and marks-off output are
   unchanged. Where the dots sit beside a take-down step they are hidden from screen readers,
   since the sentence already says it.
+* **D79. Colours by place, and enough colours for a big house.** Ground stakes (`pathway`
+  lights and yard-stake splitters) get brown and trees and bushes (`tree` lights, anything drawn
+  as an area on a photo, or named or tagged tree, bush, shrub, hedge, trunk…) green, instead of
+  their outlet's colour: those ties sit in mulch and leaves, and those items are usually next to
+  their outlet anyway. `marks.ground` and `marks.greenery` hold the colour (`false` = their
+  outlet's); they are set to brown and green the first time colours are turned on, so plans that
+  already had colours on keep their ties until you choose. Any item's own `tieColor` wins over
+  both (each row shows "Auto: Green (trees)" otherwise). New outlet colours skip the colours kept
+  for places, and when there are more outlets than colours they come round again in outline
+  order. The tie logic now lives in `src/export/ties.ts`, free of the diagram layout.
+

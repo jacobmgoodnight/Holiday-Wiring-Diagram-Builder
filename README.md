@@ -212,7 +212,11 @@ data model, phases and the decisions that need your review.
     labels can be flags too. Bigger text if you like. Print sheets at 100% (actual size).
   * **Zip ties, both optional:** a colour for each outlet (everything it powers gets that
     colour; pick black, white or green to blend in), and one tie per story (1 = first floor,
-    2 = second story). The sheet counts the labels and ties to get ready. The Install tab
+    2 = second story). Ground stakes (stake lights, yard stakes) get **brown** and trees and
+    bushes **green**, to blend in; change either, or set it to "Their outlet's colour". Any
+    item can have its own colour (Set up, next to its story). Outlets skip the colours kept for
+    stakes and trees; a big house with more outlets than colours gets them round again (the
+    outlet's row says "also O07"). The sheet counts the labels and ties to get ready. The Install tab
     and install sheet show the same dots, and steps say "(2nd story)". Take-down steps say which
     ties to put on as each thing comes down: "Unplug L02 C9 upper peak from L01's end female
     (2nd story). Add 2 red ties. Store in T-001." (cords: "at each end").

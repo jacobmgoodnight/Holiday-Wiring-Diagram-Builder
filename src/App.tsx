@@ -71,7 +71,7 @@ import { DiagramPrint } from './ui/PlanDiagrams';
 import { BinLabels } from './ui/BinLabels';
 import { ChangesDialog, CopyDialog, NameDialog, RestoreDialog } from './ui/Dialogs';
 import { LabelSheet } from './ui/LabelSheet';
-import { assignTieColors } from './export/labels';
+import { setMarks } from './export/labels';
 import { FindBox } from './ui/FindBox';
 import { HelpSheet } from './ui/HelpSheet';
 import { NodePanel } from './ui/NodePanel';
@@ -2072,14 +2072,9 @@ export function App() {
           initialScope={labels.scope}
           onPatchMany={(ids, patch) => patchMany(ids, patch, `Marked ${ids.length} label${ids.length === 1 ? '' : 's'} as printed`)}
           onPatch={(id, patch) => act((d) => updateNode(d, id, patch))}
-          onMarks={(m) =>
-            act((d) => {
-              // Turning colours on hands each outlet without one a different colour.
-              let out: Display = { ...d, marks: m };
-              if (m.colors) for (const [id, c] of Object.entries(assignTieColors(out))) out = updateNode(out, id, { tieColor: c }).display;
-              return { display: out };
-            })
-          }
+          // Turning colours on hands each outlet without one a colour, and (the first time) brown
+          // to ground stakes and green to trees and bushes.
+          onMarks={(m) => act((d) => ({ display: setMarks(d, m) }))}
           onDownloadCsv={(csv) => downloadText(csv, `${fileSlug(title)}-labels.csv`, 'text/csv')}
           onClose={() => setLabels(null)}
         />

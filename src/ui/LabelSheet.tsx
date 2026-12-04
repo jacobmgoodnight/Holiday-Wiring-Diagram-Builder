@@ -2,7 +2,8 @@ import { PRINT_LABEL_SHEET } from '../printStyles';
 import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 import { clusterList, clusterMembers, clusterTitle } from '../diagram/layout';
 import { toCsv } from '../export/csv';
-import { type Label, type LabelOptions, TIE_COLORS, labelCandidates, labelPrep, labelsFor, storyName, tieHex, tieName, tiesText } from '../export/labels';
+import { type Label, type LabelOptions, labelCandidates, labelPrep, labelsFor } from '../export/labels';
+import { TIE_COLORS, TIE_PLACES, autoTieColor, storyName, tieHex, tieName, tiesText } from '../export/ties';
 import { photoItems } from '../export/takeoff';
 import type { NodePatch } from '../model/actions';
 import type { Display, Marks } from '../model/types';
@@ -106,6 +107,24 @@ function Inline({ value, label, placeholder, type = 'text', onCommit }: { value:
   );
 }
 
+/** An item's own tie colour, or Auto (its place's colour, else its outlet's). */
+function ItemColor({ id, own, auto, onPick }: { id: string; own?: string; auto: ReturnType<typeof autoTieColor>; onPick: (c: string | undefined) => void }) {
+  const why = auto.from === 'outlet' ? 'outlet' : TIE_PLACES.find((p) => p.id === auto.from)?.short;
+  return (
+    <span className="ls-color ls-item-color">
+      <span className="tie-swatch" style={{ background: tieHex(own ?? auto.color) ?? 'transparent' }} aria-hidden="true" />
+      <select aria-label={`Zip-tie colour for ${id}`} value={own ?? ''} onChange={(e) => onPick(e.target.value || undefined)}>
+        <option value="">{auto.color ? `Auto: ${tieName(auto.color)} (${why})` : 'Auto: no colour'}</option>
+        {TIE_COLORS.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </select>
+    </span>
+  );
+}
+
 /**
  * Labels for cords, gear, lights and props: the ID big and one useful line. Choose which
  * (one outlet or photo, new this year, not printed yet, untick any), the stock (plain paper,
@@ -130,6 +149,11 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
   const [startAt, setStartAt] = useState(1);
   const [copied, setCopied] = useState(false);
   const marks = display.marks ?? {};
+  // Colours kept for a place ("brown" → "Ground stakes"), and outlets sharing a colour (a big house).
+  const placeOwner = new Map(TIE_PLACES.filter((p) => marks.colors && marks[p.id]).map((p) => [marks[p.id] as string, p.name]));
+  const sharing = new Map<string, string[]>();
+  for (const n of Object.values(display.nodes)) if (n.kind === 'outlet' && n.tieColor && !n.retired) sharing.set(n.tieColor, [...(sharing.get(n.tieColor) ?? []), n.id]);
+  for (const ids of sharing.values()) ids.sort();
 
   const ids = useMemo(() => {
     const [kind, id] = scope.split(':');
@@ -308,6 +332,25 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
             <input type="checkbox" checked={!!marks.colors} onChange={(e) => onMarks({ ...marks, colors: e.target.checked })} />
             A colour for each outlet
           </label>
+          {marks.colors &&
+            TIE_PLACES.map((p) => (
+              <label key={p.id} className="ls-place">
+                <span>
+                  {p.name} <span className="muted small">({p.hint})</span>
+                </span>
+                <span className="ls-color">
+                  <span className="tie-swatch" style={{ background: tieHex(marks[p.id] || undefined) ?? 'transparent' }} aria-hidden="true" />
+                  <select aria-label={`Zip-tie colour for ${p.name.toLowerCase()}`} value={marks[p.id] || ''} onChange={(e) => onMarks({ ...marks, [p.id]: e.target.value || false })}>
+                    <option value="">Their outlet's colour</option>
+                    {TIE_COLORS.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </span>
+              </label>
+            ))}
           <label className="check">
             <input type="checkbox" checked={!!marks.stories} onChange={(e) => onMarks({ ...marks, stories: e.target.checked })} />
             One tie per story (1 = first floor, 2 = second story)
@@ -347,10 +390,14 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
                       {TIE_COLORS.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
+                          {placeOwner.get(c.id) ? ` (${placeOwner.get(c.id)!.toLowerCase()})` : ''}
                         </option>
                       ))}
                     </select>
                   </label>
+                )}
+                {marks.colors && g.root.kind === 'outlet' && g.root.tieColor && (sharing.get(g.root.tieColor)?.length ?? 0) > 1 && (
+                  <span className="muted small ls-shared">also {sharing.get(g.root.tieColor)!.filter((o) => o !== g.root.id).join(', ')}</span>
                 )}
               </h3>
               <ul>
@@ -384,6 +431,7 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
                           ))}
                         </span>
                       )}
+                      {marks.colors && <ItemColor id={id} own={n.tieColor} auto={autoTieColor(display, id)} onPick={(c) => onPatch(id, { tieColor: c })} />}
                     </li>
                   );
                 })}

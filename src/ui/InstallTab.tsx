@@ -4,7 +4,7 @@ import type { Display } from '../model/types';
 import { useWakeLock } from './useWakeLock';
 import type { NodePatch } from '../model/actions';
 import { PackView } from './PackView';
-import { tiesFor } from '../export/labels';
+import { tiesFor } from '../export/ties';
 import { TieDots } from './TieDots';
 
 export type InstallDirection = 'up' | 'down' | 'pack';

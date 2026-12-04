@@ -134,13 +134,17 @@ describe('Excel export and import', () => {
     source = updateNode(source, 'C02', { story: 2, labelText: 'Porch to splitter', labelPrinted: true }).display;
     source = updateNode(source, 'S02', { labelSkip: true }).display;
     const { display } = workbookToDisplay(displayToWorkbook(source), 'imported');
-    expect(display.marks).toEqual({ colors: true, stories: true });
+    // Place colours unset come back off ("outlet colour"): the same ties.
+    expect(display.marks).toEqual({ colors: true, stories: true, ground: false, greenery: false });
     expect(display.nodes.O01.tieColor).toBe('red');
     expect(display.nodes.C02).toMatchObject({ story: 2, labelText: 'Porch to splitter', labelPrinted: true });
     expect(display.nodes.S02.labelSkip).toBe(true);
     // Through the outline (as saving does): still there.
     const synced = syncFromModel(display).result.display;
-    expect(synced.marks).toEqual({ colors: true, stories: true });
+    expect(synced.marks).toEqual({ colors: true, stories: true, ground: false, greenery: false });
+    // Ground stakes and trees and bushes keep their colours.
+    const places = workbookToDisplay(displayToWorkbook({ ...source, marks: { colors: true, ground: 'brown', greenery: 'green' } }), 'places').display;
+    expect(places.marks).toEqual({ colors: true, ground: 'brown', greenery: 'green' });
     expect(synced.nodes.C02.story).toBe(2);
     // Typed by hand: a colour name works too.
     const typed = workbookToDisplay(

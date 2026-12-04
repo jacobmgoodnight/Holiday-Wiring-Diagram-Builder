@@ -731,6 +731,9 @@ kbd { font: 600 0.8rem ui-monospace, Menlo, monospace; padding: 1px 6px; border:
 .ls-input { flex: 1 1 170px; min-height: 38px; font: inherit; font-size: 16px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); max-width: 260px; }
 .ls-input[type='number'] { flex: 0 0 80px; }
 .ls-story button { min-height: 36px; min-width: 36px; padding: 0; }
+.ls-place { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: space-between; padding: 4px 0 4px 26px; }
+.ls-shared { flex-basis: 100%; text-align: right; }
+.ls-item-color select { max-width: 200px; }
 @media print {
   .label.flag { break-inside: avoid; }
 }
