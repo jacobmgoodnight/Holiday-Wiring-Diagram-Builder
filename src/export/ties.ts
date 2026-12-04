@@ -101,3 +101,15 @@ export function tiesText(t: Ties | undefined): string {
   if (!t) return '';
   return `${t.count} ${t.color ? `${tieName(t.color).toLowerCase()} ` : ''}tie${t.count === 1 ? '' : 's'}`;
 }
+
+/**
+ * The plan diagram's key for zip ties, or undefined when marks are off:
+ * "Colour = outlet (brown = stakes, green = trees) · dots = story".
+ */
+export function tieKeyText(marks: Marks | undefined): string | undefined {
+  if (!marks?.colors && !marks?.stories) return undefined;
+  const places = TIE_PLACES.filter((p) => placeColor(marks, p.id)).map((p) => `${tieName(placeColor(marks, p.id)).toLowerCase()} = ${p.short}`);
+  const parts = [marks.colors ? `Colour = outlet${places.length ? ` (${places.join(', ')})` : ''}` : '', marks.stories ? `${marks.colors ? 'dots' : 'Dots'} = story` : ''];
+  return parts.filter(Boolean).join(' · ');
+}
+

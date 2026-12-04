@@ -188,6 +188,8 @@ button.link { border: 0; background: none; padding: 0; min-height: 32px; color: 
 .dn-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dn-id { font-family: ui-monospace, Menlo, monospace; }
 .dn-meta { font-size: 11.5px; line-height: 16px; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Zip ties at the card's foot (D81); kept clear of the + on the right edge. */
+.dn-ties { display: flex; align-items: center; gap: 2px; font-size: 11.5px; line-height: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 16px; }
 .dn.ghost { border-style: dashed; padding: 5px 10px; }
 .dn.selected { box-shadow: 0 0 0 3px var(--sel); }
 .tone-power { background: var(--power-fill); border-color: var(--power-line); color: var(--power-text); }
@@ -214,7 +216,12 @@ button.danger { color: var(--err); }
 .dg-key { display: flex; flex-wrap: wrap; gap: 4px 10px; max-width: min(460px, calc(100% - 24px)); padding: 4px 8px; border-radius: 8px; background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--line); font-size: 11.5px; color: var(--muted); pointer-events: none; }
 .dg-key-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .dg-key-item i { width: 12px; height: 10px; border: 1.5px solid; border-radius: 3px; }
-@media (max-width: 719px) { .dg-key { display: none; } } /* phones: ⋯ → Shortcuts and colours */
+@media (max-width: 719px) {
+  /* phones: ⋯ → Shortcuts and colours; only the zip-tie key stays on the plan */
+  .dg-key:not(.has-ties) { display: none; }
+  .dg-key.has-ties .dg-key-item:not(.dg-key-ties) { display: none; }
+}
+.dg-key-ties { white-space: normal; }
 .dn-add { position: absolute; right: -14px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; min-height: 28px; padding: 0; border-radius: 50%; border: 1.5px solid currentColor; background: var(--panel); color: inherit; font-size: 18px; line-height: 1; display: grid; place-items: center; box-shadow: 0 1px 3px rgb(0 0 0 / 0.15); cursor: pointer; z-index: 2; }
 .dn-add::before { content: ''; position: absolute; inset: -8px; }
 .dn.ghost { cursor: pointer; }
@@ -719,6 +726,8 @@ kbd { font: 600 0.8rem ui-monospace, Menlo, monospace; padding: 1px 6px; border:
 .tie-dots { display: inline-flex; gap: 2px; align-items: center; }
 .tie-dots i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #333; display: inline-block; }
 .tie-dots i.none { background: transparent; }
+/* Tie colours print as colours (browsers drop backgrounds otherwise). */
+.tie-dots i, .tie-swatch { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .tie-swatch { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--line); flex: none; }
 .ls-prep { margin: 6px 0; }
 .ls-setup { margin: 8px 0; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; background: var(--panel); }

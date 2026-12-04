@@ -153,6 +153,17 @@ test('labels: ground stakes brown, trees and bushes green; each can be changed, 
   await expect(down.locator('li', { hasText: 'Bush mini lights' })).toContainText('Add 1 green tie at the plug.');
   await expect(down.locator('li', { hasText: 'Pathway lights' })).toContainText('Add 1 red tie at the plug.');
   await expect(down.locator('li', { hasText: 'Lit tree' })).toContainText('Add 1 white tie at the plug.');
+
+  // The plan diagram: each card says its ties, each outlet its colour, and a key says what they mean.
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  const all = page.getByRole('button', { name: 'All outlets', exact: true });
+  if ((await all.isVisible()) && (await all.getAttribute('aria-pressed')) !== 'true') await all.click();
+  const card = (id: string) => page.locator(`.react-flow__node[aria-label^="${id}"]`);
+  await expect(card('L02').locator('.dn-ties')).toHaveText('1 green tie');
+  await expect(card('L02')).toHaveAttribute('aria-label', /, 1 green tie$/);
+  await expect(card('L04').locator('.dn-ties')).toHaveText('1 white tie');
+  await expect(card('O01').locator('.dn-ties')).toHaveText('Red ties');
+  await expect(page.locator('.dg-key-ties')).toHaveText('Zip ties: Colour = outlet (green = trees)');
 });
 
 test('labels: from the Install tab or one item; Avery sheets from any label; only what is not printed yet', async ({ page }) => {

@@ -6,6 +6,7 @@
 import { subtreeIds } from '../model/actions';
 import { isRun, powerChildren, runSockets, socketLabels, unusedSockets } from '../model/graph';
 import type { Display, DisplayNode, SignalType } from '../model/types';
+import { type Ties, tieKeyText, tieName, tiesFor, tiesText } from '../export/ties';
 
 /** Socket names for people: "tap1" reads "tap 1". */
 export const prettyPort = (p: string | undefined) => (p && /^tap\d+$/.test(p) ? `tap ${p.slice(3)}` : p);
@@ -37,6 +38,12 @@ export interface LayoutNode {
   branch?: boolean;
   /** Items: collapsed, hiding this many items below it. */
   collapsed?: number;
+  /**
+   * Zip-tie marks on (D81): an item's ties, or an outlet's colour (`ties.count` 0), with their
+   * words ("2 red ties", "Red ties") on a row of their own at the card's foot.
+   */
+  ties?: Ties;
+  tiesText?: string;
 }
 
 export interface LayoutEdge {
@@ -73,6 +80,8 @@ export interface Layout {
   clusters: Cluster[];
   width: number;
   height: number;
+  /** Zip-tie key when marks are on: "Colour = outlet (brown = stakes, green = trees) · dots = story". */
+  tieKey?: string;
 }
 
 export interface LayoutOptions {
@@ -93,6 +102,8 @@ export const GHOST_H = 30;
 export const LINE_H = 17;
 const PAD_Y = 9;
 const META_H = 16;
+/** The zip-tie row at a card's foot (marks on only). */
+export const TIES_H = 16;
 const WRAP = 27;
 const MAX_LINES = 3;
 export const CLUSTER_HEADER = 30;
@@ -160,10 +171,20 @@ export function metaOf(node: DisplayNode, watts = true): string | undefined {
   return parts.length ? parts.join(' · ') : undefined;
 }
 
-function itemBox(node: DisplayNode, options: LayoutOptions): Pick<LayoutNode, 'lines' | 'meta' | 'w' | 'h'> {
+/** An item's ties, or an outlet's colour (count 0), when zip-tie marks are on. */
+function tieRow(display: Display, node: DisplayNode): Pick<LayoutNode, 'ties' | 'tiesText'> {
+  if (node.kind === 'outlet') {
+    return display.marks?.colors && node.tieColor ? { ties: { color: node.tieColor, count: 0 }, tiesText: `${tieName(node.tieColor)} ties` } : {};
+  }
+  const ties = tiesFor(display, node.id);
+  return ties ? { ties, tiesText: tiesText(ties) } : {};
+}
+
+function itemBox(display: Display, node: DisplayNode, options: LayoutOptions): Pick<LayoutNode, 'lines' | 'meta' | 'w' | 'h' | 'ties' | 'tiesText'> {
   const lines = wrap(`${node.id} ${node.label || '(no name)'}`);
   const meta = [metaOf(node, options.watts ?? true), options.note?.(node)].filter(Boolean).join(' · ') || undefined;
-  return { lines, meta, w: NODE_W, h: PAD_Y * 2 + lines.length * LINE_H + (meta ? META_H : 0) };
+  const tie = tieRow(display, node);
+  return { lines, meta, ...tie, w: NODE_W, h: PAD_Y * 2 + lines.length * LINE_H + (meta ? META_H : 0) + (tie.ties ? TIES_H : 0) };
 }
 
 /** Root ids in outline order, plus the members of each root's tree. */
@@ -246,7 +267,7 @@ export function layoutDisplay(display: Display, options: LayoutOptions = {}): La
 
     for (const id of cluster.members) {
       const node = display.nodes[id];
-      boxes.set(id, { id, type: 'item', nodeId: id, label: node.label, cluster: cluster.id, x: 0, y: 0, tone: toneOf(node), ...itemBox(node, options) });
+      boxes.set(id, { id, type: 'item', nodeId: id, label: node.label, cluster: cluster.id, x: 0, y: 0, tone: toneOf(node), ...itemBox(display, node, options) });
     }
     for (const id of cluster.members) {
       const box = boxes.get(id)!;
@@ -371,7 +392,8 @@ export function layoutDisplay(display: Display, options: LayoutOptions = {}): La
     edges.push({ id: link.id, source: link.from, target: link.to, kind: 'signal', label: link.signalType?.toUpperCase(), signalType: link.signalType, reference: true });
   }
 
-  return { direction: options.direction ?? 'wide', nodes, edges, clusters, width, height: Math.max(0, cursorY - CLUSTER_GAP) };
+  const tieKey = tieKeyText(display.marks);
+  return { direction: options.direction ?? 'wide', nodes, edges, clusters, width, height: Math.max(0, cursorY - CLUSTER_GAP), ...(tieKey ? { tieKey } : {}) };
 }
 
 /** Cluster ids with titles, for the "One outlet" picker. */

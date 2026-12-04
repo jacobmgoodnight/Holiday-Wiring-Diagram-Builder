@@ -19,6 +19,7 @@ import '@xyflow/react/dist/style.css';
 import { createContext, memo, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Target } from '../model/actions';
 import { type Cluster, type Layout, type LayoutNode, TRUNK, prettyPort } from './layout';
+import { TieDots } from '../ui/TieDots';
 import { TONE_COLORS } from './svg';
 
 type ItemNode = Node<{ ln: LayoutNode; selected: boolean; tall: boolean }, 'item'>;
@@ -120,6 +121,13 @@ const ItemView = memo(function ItemView({ data }: NodeProps<ItemNode>) {
         )
       )}
       {ln.meta && <div className="dn-meta">{ln.meta}</div>}
+      {!ghost && ln.ties && (
+        // Zip ties (D81): dots and their words, clear of the + on the card's edge.
+        <div className="dn-ties">
+          <TieDots ties={{ ...ln.ties, count: Math.max(1, ln.ties.count) }} decorative trailing />
+          {ln.tiesText}
+        </div>
+      )}
       {!ghost && id && ln.collapsed !== undefined && (
         <button
           type="button"
@@ -299,7 +307,7 @@ function DiagramInner(props: DiagramProps) {
         width: ln.w,
         height: ln.h,
         zIndex: drag?.id === ln.id ? 10 : 0,
-        ariaLabel: ln.type === 'ghost' ? `${ln.lines[0]}${ln.port ? ` ${prettyPort(ln.port)}` : ''} on ${ln.parentId}: add an item` : ln.lines.join(' '),
+        ariaLabel: ln.type === 'ghost' ? `${ln.lines[0]}${ln.port ? ` ${prettyPort(ln.port)}` : ''} on ${ln.parentId}: add an item` : [ln.lines.join(' '), ln.tiesText].filter(Boolean).join(', '),
       })),
     ],
     [layout, selectedId, drag, canDrag],
@@ -551,7 +559,7 @@ function DiagramInner(props: DiagramProps) {
             />
           )}
           {layout.nodes.length > 0 && !movingId && (
-            <Panel position="bottom-left" className="dg-key" aria-label="Colours">
+            <Panel position="bottom-left" className={`dg-key${layout.tieKey ? ' has-ties' : ''}`} aria-label="Colours">
               {(
                 [
                   ['power', 'Power'],
@@ -565,6 +573,15 @@ function DiagramInner(props: DiagramProps) {
                   {name}
                 </span>
               ))}
+              {layout.tieKey && (
+                <span className="dg-key-item dg-key-ties">
+                  <span className="tie-dots" aria-hidden="true">
+                    <i />
+                    <i />
+                  </span>
+                  Zip ties: {layout.tieKey}
+                </span>
+              )}
             </Panel>
           )}
           {movingId && (

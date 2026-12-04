@@ -988,4 +988,14 @@ steps into its takedown checklist).
   stay on: a **wrap** label-maker format (each line three times, for flexible laminated tape
   wrapped round the cord) and an optional **which outlet** line ("on O03"), which settles two
   outlets that share a tie colour on a big house. Both are off unless chosen.
+* **D81. Zip ties on the plan and the photo.** The layout gives each item card its ties and
+  each outlet card its colour (from `ties.ts`, which imports no layout, so no cycle), on a row of
+  its own at the card's foot: the card grows by that row only when marks are on, so nothing
+  overlaps its text or the + on its edge, and with marks off cards are unchanged. The row is dots
+  (outlined, so white shows; printed in colour) and words ("2 red ties"), which screen readers
+  read as part of the card and black-and-white printing keeps. The SVG export and the printed
+  plan draw the same, with the key under the title. The photo stays clean: only the selected item
+  shows its ties (by its plug end), and the take-down install sheet's photo shows each item's under
+  its number. `tieMarks()` draws none unless asked and none at night, so Night, Save picture and a
+  host's picture for mockups (`renderPicture` without `ties`) never show them.
 

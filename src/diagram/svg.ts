@@ -1,6 +1,7 @@
 /** Standalone, print-friendly SVG of a layout (always light colours). Pure; no DOM needed. */
 import type { Layout, LayoutEdge, LayoutNode, Tone } from './layout';
 import { INDENT, LINE_H, TRUNK } from './layout';
+import { type Ties, tieHex } from '../export/ties';
 
 export const TONE_COLORS: Record<Tone, { fill: string; stroke: string; text: string }> = {
   power: { fill: '#dbeafe', stroke: '#2563eb', text: '#1e3a8a' },
@@ -56,8 +57,26 @@ function nodeSvg(n: LayoutNode): string {
     parts.push(`<text x="${tx}" y="${n.type === 'ghost' ? n.y + n.h / 2 + 4 : ty}" font-size="13" fill="${c.text}"${style}>${content}</text>`);
     ty += LINE_H;
   });
-  if (n.meta) parts.push(`<text x="${tx}" y="${ty}" font-size="11.5" fill="${c.text}" opacity="0.8">${esc(n.meta)}</text>`);
+  if (n.meta) {
+    parts.push(`<text x="${tx}" y="${ty}" font-size="11.5" fill="${c.text}" opacity="0.8">${esc(n.meta)}</text>`);
+    ty += 16;
+  }
+  if (n.ties) parts.push(tiesSvg(n.ties, n.tiesText ?? '', tx, ty, c.text));
   return parts.join('');
+}
+
+/**
+ * Zip ties on a card (D81): a dot per tie in its colour, outlined so white shows, then the
+ * words ("2 red ties"), so they read in black and white too. An outlet's colour is one dot.
+ */
+export function tiesSvg(t: Ties, text: string, x: number, baseline: number, color: string): string {
+  const hex = tieHex(t.color);
+  const n = Math.max(1, Math.min(t.count, 4));
+  const dots = Array.from(
+    { length: n },
+    (_, i) => `<circle cx="${x + 5 + i * 11}" cy="${baseline - 4}" r="4.5" fill="${hex ?? 'none'}" stroke="#111827" stroke-width="1.2"/>`,
+  );
+  return `<g class="tie-row">${dots.join('')}<text x="${x + n * 11 + 4}" y="${baseline}" font-size="11.5" font-weight="600" fill="${color}">${esc(text)}</text></g>`;
 }
 
 function edgeSvg(e: LayoutEdge, byId: Map<string, LayoutNode>, tall: boolean): string {
@@ -80,7 +99,7 @@ function edgeSvg(e: LayoutEdge, byId: Map<string, LayoutNode>, tall: boolean): s
 
 export function layoutToSvg(layout: Layout, title: string, note = 'Planning aid only: estimates, not an electrical inspection.'): string {
   const margin = 24;
-  const header = 40;
+  const header = layout.tieKey ? 58 : 40;
   const footer = 28;
   const w = Math.ceil(layout.width + margin * 2);
   const h = Math.ceil(layout.height + margin * 2 + header + footer);
@@ -98,6 +117,7 @@ export function layoutToSvg(layout: Layout, title: string, note = 'Planning aid 
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="system-ui, -apple-system, Segoe UI, sans-serif">`,
     `<rect width="100%" height="100%" fill="#ffffff"/>`,
     `<text x="${margin}" y="${margin + 14}" font-size="20" font-weight="700" fill="#0f172a">${esc(title)}</text>`,
+    layout.tieKey ? `<text x="${margin}" y="${margin + 34}" font-size="12" fill="#334155">Zip ties: ${esc(layout.tieKey)}</text>` : '',
     `<g transform="translate(${margin + 6},${margin + header})">${body.join('')}</g>`,
     `<text x="${margin}" y="${h - 12}" font-size="11" fill="#64748b">${esc(note)}</text>`,
     `</svg>`,

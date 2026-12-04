@@ -226,6 +226,11 @@ data model, phases and the decisions that need your review.
     and install sheet show the same dots, and steps say "(2nd story)". Take-down steps say which
     ties to put on as each thing comes down: "Unplug L02 C9 upper peak from L01's end female
     (2nd story). Add 2 red ties at the plug. Store in T-001." (cords: "at each end").
+  * **On the plan and the photo:** with marks on, each card in the plan (on screen, printed and
+    in the SVG) ends with its ties ("●● 2 red ties"; an outlet says "Red ties"), and a key says
+    "Colour = outlet (brown = stakes, green = trees) · dots = story". On the photo only the
+    selected item shows its ties, by its plug, and the take-down install sheet's photo shows
+    each item's under its number. Night, 📸 Save picture and pictures for mockups never show them.
   * IDs are never reused, so a printed label stays right.
 * **Print the plan diagram** (⋯ menu or the Install tab): one outlet per page, wide or tall,
   sideways or upright.
