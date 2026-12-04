@@ -2,7 +2,7 @@ import { PRINT_LABEL_SHEET } from '../printStyles';
 import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 import { clusterList, clusterMembers, clusterTitle } from '../diagram/layout';
 import { toCsv } from '../export/csv';
-import { type Label, type LabelOptions, labelCandidates, labelPrep, labelsFor } from '../export/labels';
+import { type Label, type LabelOptions, labelCandidates, labelPrep, labelsFor, wrapText } from '../export/labels';
 import { TIE_COLORS, TIE_PLACES, autoTieColor, storyName, tieHex, tieName, tiesText } from '../export/ties';
 import { photoItems } from '../export/takeoff';
 import type { NodePatch } from '../model/actions';
@@ -26,7 +26,8 @@ const STOCKS = {
   custom: { name: 'Custom size', w: 2.5, h: 0.75 },
 } satisfies Record<string, Stock>;
 type StockId = keyof typeof STOCKS;
-type Format = StockId | 'maker';
+/** `maker`: one line each; `wrap`: the line three times, to wrap around the cord. */
+type Format = StockId | 'maker' | 'wrap';
 
 interface Saved extends Omit<LabelOptions, 'only' | 'ids'> {
   format: Format;
@@ -37,7 +38,7 @@ interface Saved extends Omit<LabelOptions, 'only' | 'ids'> {
   bigText: boolean;
 }
 const OPTS_KEY = 'wiring-sketchpad.labels';
-const DEFAULTS: Saved = { format: 'flag', flag: true, customW: 2.5, customH: 0.75, bigText: false, includeLoads: true, bothEnds: true, route: false, storage: false, cordLine: 'length', lightLine: 'where' };
+const DEFAULTS: Saved = { format: 'flag', flag: true, customW: 2.5, customH: 0.75, bigText: false, includeLoads: true, bothEnds: true, route: false, storage: false, outlet: false, cordLine: 'length', lightLine: 'where' };
 function readSaved(): Saved {
   try {
     return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(OPTS_KEY) ?? '{}') };
@@ -65,6 +66,7 @@ function LabelFace({ l, tall }: { l: Label; tall: boolean }) {
     <div className="label-face">
       <div className="label-top">
         <span className="label-id">{l.heading}</span>
+        {l.outlet && <span className="label-outlet">{l.outlet}</span>}
         <TieDots ties={l.ties} />
       </div>
       <div className="label-sub">{l.sub}</div>
@@ -163,13 +165,15 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
     return undefined;
   }, [display, scope]);
   const opts: LabelOptions = { ...content, only, ids };
-  const labels = useMemo(() => labelsFor(display, opts), [display, content.includeLoads, content.bothEnds, content.route, content.storage, content.cordLine, content.lightLine, only, ids]);
+  const labels = useMemo(() => labelsFor(display, opts), [display, content.includeLoads, content.bothEnds, content.route, content.storage, content.outlet, content.cordLine, content.lightLine, only, ids]);
   const candidates = useMemo(() => labelCandidates(display, opts), [display, content.includeLoads, only, ids]);
   const prep = labelPrep(labels);
   const printedIds = [...new Set(labels.map((l) => l.id))];
-  const plain = labels.map((l) => l.text).join('\n');
+  const maker = format === 'maker' || format === 'wrap';
+  const line = (l: Label) => (format === 'wrap' ? wrapText(l.text) : l.text);
+  const plain = labels.map(line).join('\n');
 
-  const stock: Stock | undefined = format === 'maker' ? undefined : format === 'custom' ? { ...STOCKS.custom, w: customW, h: customH } : STOCKS[format];
+  const stock: Stock | undefined = maker ? undefined : format === 'custom' ? { ...STOCKS.custom, w: customW, h: customH } : STOCKS[format];
   const canFlag = !!stock && stock.w >= 2.2 && format !== 'flag';
   const isFlag = format === 'flag' || (canFlag && flag);
   const tall = !!stock && stock.h >= 0.7;
@@ -266,6 +270,7 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
                 </option>
               ))}
               <option value="maker">Label maker (one line each)</option>
+              <option value="wrap">Label maker: wrap around the cord</option>
             </select>
           </label>
           {format === 'custom' && (
@@ -323,6 +328,10 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
           <label className="check">
             <input type="checkbox" checked={!!content.storage} onChange={(e) => set({ storage: e.target.checked })} />
             Storage spot
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={!!content.outlet} onChange={(e) => set({ outlet: e.target.checked })} />
+            Which outlet ("on O03"){marks.colors && [...sharing.values()].some((o) => o.length > 1) ? ': some outlets share a tie colour' : ''}
           </label>
         </fieldset>
 
@@ -442,7 +451,7 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
         </details>
 
         <div className="labels-actions">
-          {format === 'maker' ? (
+          {maker ? (
             <>
               <button
                 type="button"
@@ -460,7 +469,7 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
                 type="button"
                 onClick={() =>
                   onDownloadCsv(
-                    toCsv([['label', 'id', 'line2', 'zip ties', 'where', 'storage'], ...labels.map((l) => [l.text, l.id, l.sub, tiesText(l.ties), l.route ?? '', l.storage ?? ''])]),
+                    toCsv([['label', 'id', 'line2', 'zip ties', 'where', 'storage', 'outlet'], ...labels.map((l) => [line(l), l.id, l.sub, tiesText(l.ties), l.route ?? '', l.storage ?? '', l.outlet?.replace(/^on /, '') ?? ''])]),
                   )
                 }
               >
@@ -480,16 +489,18 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
               ? 'Print at 100% (actual size), margins: default. Try a plain sheet first and hold it over the labels.'
               : isFlag
                 ? 'Cut out, fold around the cord so the two halves meet, and tape.'
-                : format === 'maker'
-                  ? ''
-                  : 'Cut along the lines.'}
+                : format === 'wrap'
+                  ? 'Wrap each one around the cord just behind the male plug, with its ties. Use flexible laminated tape (Brother TZe-FX, Dymo Rhino nylon); clear tape hides best. Wipe the cord with rubbing alcohol first and put them on indoors.'
+                  : format === 'maker'
+                    ? 'Laminated tape (Brother TZe, Dymo Rhino) lasts outdoors. Wrap it around the cord just behind the male plug: flat on a plug it peels.'
+                    : 'Cut along the lines.'}
           </span>
         </div>
       </div>
 
-      {format === 'maker' ? (
+      {maker ? (
         <pre className="labels-maker" aria-label="Label maker text">
-          {labels.length ? labels.map((l) => `${l.text}${l.ties ? `   (${tiesText(l.ties)})` : ''}`).join('\n') : 'Nothing to label yet.'}
+          {labels.length ? labels.map((l) => `${line(l)}${l.ties ? `   (${tiesText(l.ties)})` : ''}`).join('\n') : 'Nothing to label yet.'}
         </pre>
       ) : sheet ? (
         <div className="label-sheets print-area" style={style} aria-label="Labels to print">

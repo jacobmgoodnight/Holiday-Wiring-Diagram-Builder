@@ -68,6 +68,12 @@ test('labels: paper sheet prints only the labels; label-maker text and CSV', asy
   await sheet.getByLabel('Format').selectOption('maker');
   await sheet.getByRole('checkbox', { name: 'Where it plugs in' }).check();
   await expect(sheet.getByLabel('Label maker text')).toContainText('C02 10 ft · into K01 left');
+  // Which outlet, and wrap-around labels: the line three times, to read from any side.
+  await sheet.getByRole('checkbox', { name: /Which outlet/ }).check();
+  await expect(sheet.getByLabel('Label maker text')).toContainText(/C02 10 ft · on O\d+ · into K01 left/);
+  await sheet.getByLabel('Format').selectOption('wrap');
+  await expect(sheet.getByLabel('Label maker text')).toContainText(/(C02 10 ft · on O\d+ · into K01 left {3}){2}C02 10 ft/);
+  await expect(sheet.getByText(/Wrap each one around the cord just behind the male plug/)).toBeVisible();
   const dl = page.waitForEvent('download');
   await sheet.getByRole('button', { name: 'Download CSV for label software' }).click();
   expect((await dl).suggestedFilename()).toBe('halloween-2026-labels.csv');
@@ -112,9 +118,9 @@ test('labels: zip ties by outlet colour and story, where lights go; marks show o
   // On take-down day the step says which ties to put on; the dots beside it are just a picture.
   await page.getByRole('button', { name: 'Take down', exact: true }).click();
   const down = page.getByRole('list', { name: 'Steps to take it down' });
-  await expect(down.locator('li', { hasText: 'L01' })).toContainText('Unplug L01 C9 roofline run from C01 (2nd story). Add 2 red ties.');
+  await expect(down.locator('li', { hasText: 'L01' })).toContainText('Unplug L01 C9 roofline run from C01 (2nd story). Add 2 red ties at the plug.');
   await expect(down.locator('li', { hasText: 'C01 green' })).toContainText('Add 1 red tie at each end.');
-  await expect(down.locator('li', { hasText: 'L02' })).toContainText('Add 1 white tie.');
+  await expect(down.locator('li', { hasText: 'L02' })).toContainText('Add 1 white tie at the plug.');
   await expect(down.locator('li', { hasText: 'L01' }).locator('.tie-dots')).toHaveAttribute('aria-hidden', 'true');
 });
 
@@ -144,9 +150,9 @@ test('labels: ground stakes brown, trees and bushes green; each can be changed, 
   await page.getByRole('button', { name: 'Install', exact: true }).click();
   await page.getByRole('button', { name: 'Take down', exact: true }).click();
   const down = page.getByRole('list', { name: 'Steps to take it down' });
-  await expect(down.locator('li', { hasText: 'Bush mini lights' })).toContainText('Add 1 green tie.');
-  await expect(down.locator('li', { hasText: 'Pathway lights' })).toContainText('Add 1 red tie.');
-  await expect(down.locator('li', { hasText: 'Lit tree' })).toContainText('Add 1 white tie.');
+  await expect(down.locator('li', { hasText: 'Bush mini lights' })).toContainText('Add 1 green tie at the plug.');
+  await expect(down.locator('li', { hasText: 'Pathway lights' })).toContainText('Add 1 red tie at the plug.');
+  await expect(down.locator('li', { hasText: 'Lit tree' })).toContainText('Add 1 white tie at the plug.');
 });
 
 test('labels: from the Install tab or one item; Avery sheets from any label; only what is not printed yet', async ({ page }) => {

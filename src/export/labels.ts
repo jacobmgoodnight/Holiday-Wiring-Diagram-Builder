@@ -11,7 +11,7 @@ import { clusterMembers } from '../diagram/layout';
 import { homeLink } from '../model/actions';
 import { powerChildren, socketLabels } from '../model/graph';
 import type { Display, DisplayNode, Marks } from '../model/types';
-import { TIE_COLORS, TIE_PLACES, type Ties, placeColor, tiesFor } from './ties';
+import { TIE_COLORS, TIE_PLACES, type Ties, outletOf, placeColor, tiesFor } from './ties';
 
 // The zip-tie helpers used to live here.
 export { TIE_COLORS, TIE_PLACES, type Ties, autoTieColor, outletOf, placeOf, storyName, tieHex, tieName, tiesFor, tiesText } from './ties';
@@ -25,6 +25,8 @@ export interface LabelOptions {
   route?: boolean;
   /** Add the storage spot when one is set. */
   storage?: boolean;
+  /** Add the outlet it is powered from ("on O03"): settles two outlets sharing a tie colour. */
+  outlet?: boolean;
   /** Cords: the length (default) or the name on the second line. */
   cordLine?: 'length' | 'name';
   /** Lights and props: where they go (default) or the name on the second line. */
@@ -49,6 +51,8 @@ export interface Label {
   /** "K01 left → S02" (when asked for). */
   route?: string;
   storage?: string;
+  /** "on O03" (when asked for). */
+  outlet?: string;
   ties?: Ties;
   /** One-line text for label makers: "C02 25 ft". */
   text: string;
@@ -149,11 +153,13 @@ export function labelsFor(display: Display, opts: LabelOptions = {}): Label[] {
     const sub = labelSub(n, opts);
     const storage = opts.storage && n.storage ? n.storage : undefined;
     const ties = tiesFor(display, id);
+    const powered = opts.outlet ? outletOf(display, id)?.id : undefined;
+    const outlet = powered ? `on ${powered}` : undefined;
     const from = where(display, id);
     const to = feeds(display, id);
     const make = (key: string, route: string | undefined, end?: Label['end']): Label => {
-      const text = [`${id} ${sub}`, route, storage].filter(Boolean).join(' · ');
-      return { key, id, heading: id, sub, name: n.label, end, route, storage, ties, text };
+      const text = [`${id} ${sub}`, outlet, route, storage].filter(Boolean).join(' · ');
+      return { key, id, heading: id, sub, name: n.label, end, route, storage, outlet, ties, text };
     };
     if (n.kind === 'cord' && opts.bothEnds !== false) {
       // The same label on both ends, so the two ends of one cord are easy to pair up.
@@ -166,6 +172,12 @@ export function labelsFor(display: Display, opts: LabelOptions = {}): Label[] {
   }
   return out;
 }
+
+/**
+ * A label maker's text for a wrap-around label (Brother TZe-FX "Flexible ID", Dymo Rhino nylon):
+ * the text three times with a gap, so it reads from any side once wrapped around the cord.
+ */
+export const wrapText = (text: string, times = 3) => Array.from({ length: times }, () => text).join('   ');
 
 /** What to get ready: labels, and zip ties by colour ('' = no colour). */
 export function labelPrep(labels: Label[]): { labels: number; ties: { color: string; count: number }[] } {

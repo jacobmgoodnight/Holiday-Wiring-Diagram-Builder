@@ -713,6 +713,7 @@ kbd { font: 600 0.8rem ui-monospace, Menlo, monospace; padding: 1px 6px; border:
 .label-wrap { flex: none; width: 0.5in; border-left: 1px dotted #999; border-right: 1px dotted #999; background: repeating-linear-gradient(135deg, transparent 0 4px, #eee 4px 5px); }
 .label-face { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
 .label-top { display: flex; align-items: center; gap: 6px; }
+.label-outlet { font-size: calc(var(--sub-pt, 10pt) * 0.9); font-weight: 700; }
 .label-sub { font-size: 10pt; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .large .label-sub { font-size: 13pt; }
 .tie-dots { display: inline-flex; gap: 2px; align-items: center; }

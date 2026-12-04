@@ -203,13 +203,19 @@ data model, phases and the decisions that need your review.
   photo's items) or an item's details (🏷 Print a label for C05). Small labels with the ID
   big and one useful line: a cord's length on both ends (`C02 · 25 ft`), where lights and
   props go (`L02 · Garage peak`), or the gear's name; switch either to the name, or give any
-  item its own label text. Optionally where it plugs in and the storage spot.
+  item its own label text. Optionally where it plugs in, the storage spot, and which outlet
+  powers it (`L02 Garage peak · on O03`, for two outlets sharing a tie colour).
   * **Which:** everything, one outlet or one photo; all, new this year, or not printed yet
     (**✓ Mark these as printed** after printing); untick any item to leave it out.
   * **Paper:** plain paper (a flag that folds around a cord, small, large), **Avery 5160/8160**
     (30 per sheet) or **5167/8167** (80 small labels) with **Start at label #** for a partly
     used sheet, any custom size, or a label maker (copy, or CSV for P-touch / Dymo). Wide
     labels can be flags too. Bigger text if you like. Print sheets at 100% (actual size).
+  * **Labels that stay on all season:** a label maker with laminated tape survives outdoors.
+    **Label maker: wrap around the cord** repeats each label three times, so it reads from
+    any side once wrapped round the cord just behind the male plug (flexible tape such as
+    Brother TZe-FX or Dymo Rhino nylon; clear tape hides best). At the plug it sits at the
+    outlet or connection, out of sight, so it never needs to come off.
   * **Zip ties, both optional:** a colour for each outlet (everything it powers gets that
     colour; pick black, white or green to blend in), and one tie per story (1 = first floor,
     2 = second story). Ground stakes (stake lights, yard stakes) get **brown** and trees and
@@ -219,7 +225,7 @@ data model, phases and the decisions that need your review.
     outlet's row says "also O07"). The sheet counts the labels and ties to get ready. The Install tab
     and install sheet show the same dots, and steps say "(2nd story)". Take-down steps say which
     ties to put on as each thing comes down: "Unplug L02 C9 upper peak from L01's end female
-    (2nd story). Add 2 red ties. Store in T-001." (cords: "at each end").
+    (2nd story). Add 2 red ties at the plug. Store in T-001." (cords: "at each end").
   * IDs are never reused, so a printed label stays right.
 * **Print the plan diagram** (⋯ menu or the Install tab): one outlet per page, wide or tall,
   sideways or upright.

@@ -982,4 +982,10 @@ steps into its takedown checklist).
   both (each row shows "Auto: Green (trees)" otherwise). New outlet colours skip the colours kept
   for places, and when there are more outlets than colours they come round again in outline
   order. The tie logic now lives in `src/export/ties.ts`, free of the diagram layout.
+* **D80. Marks go at the plug.** Ties and labels go just behind the male plug, which sits at
+  the outlet or the connection, out of sight, so nothing has to come off for the season.
+  Take-down steps say "Add 2 red ties at the plug." (cords still "at each end"). For labels that
+  stay on: a **wrap** label-maker format (each line three times, for flexible laminated tape
+  wrapped round the cord) and an optional **which outlet** line ("on O03"), which settles two
+  outlets that share a tie colour on a big house. Both are off unless chosen.
 

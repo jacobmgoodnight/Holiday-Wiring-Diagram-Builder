@@ -4,7 +4,7 @@ import type { Display, Marks } from '../model/types';
 import { buildDisplay } from '../outline/build';
 import { addView, setPlacement } from '../photo/actions';
 import { takedownSteps } from './installSteps';
-import { assignTieColors, labelPrep, labelsFor, setMarks } from './labels';
+import { assignTieColors, labelPrep, labelsFor, setMarks, wrapText } from './labels';
 import { autoTieColor, placeOf, tiesFor, tiesText } from './ties';
 
 const text = `# Yard
@@ -87,12 +87,12 @@ describe('zip-tie colours by place (D79)', () => {
   it('take-down steps use the place colour', () => {
     const steps = takedownSteps(plan({ colors: true, stories: true })).map((s) => s.text);
     expect(steps).toEqual([
-      'Unplug L05 Wreath from O02. Add 1 blue tie.',
-      'Unplug L04 Lit tree from O02. Add 1 green tie.',
-      'Unplug L03 Front hedge from S01 socket 1. Add 1 green tie.',
-      'Unplug S01 3-way yard stake from O01. Add 1 brown tie.',
-      'Unplug L02 Walkway stakes from C01 socket 2. Add 1 brown tie.',
-      'Unplug L01 C9 roofline run from C01 socket 1. Add 1 red tie.',
+      'Unplug L05 Wreath from O02. Add 1 blue tie at the plug.',
+      'Unplug L04 Lit tree from O02. Add 1 green tie at the plug.',
+      'Unplug L03 Front hedge from S01 socket 1. Add 1 green tie at the plug.',
+      'Unplug S01 3-way yard stake from O01. Add 1 brown tie at the plug.',
+      'Unplug L02 Walkway stakes from C01 socket 2. Add 1 brown tie at the plug.',
+      'Unplug L01 C9 roofline run from C01 socket 1. Add 1 red tie at the plug.',
       'Unplug C01 green cord 25 ft from O01. Add 1 red tie at each end.',
     ]);
   });
@@ -112,3 +112,22 @@ describe('zip-tie colours by place (D79)', () => {
     expect(Object.values(assignTieColors(off))).toEqual(['red', 'blue', 'yellow', 'orange', 'purple', 'white', 'black', 'green', 'pink', 'gray', 'brown', 'red']);
   });
 });
+
+describe('labels that stay on the plug (D80)', () => {
+  it('can say which outlet, so two outlets sharing a colour are told apart', () => {
+    const d = plan({ colors: true });
+    expect(labelsFor(d, { outlet: true, ids: new Set(['L01', 'L04', 'C01']) }).map((l) => [l.key, l.outlet, l.text])).toEqual([
+      ['C01:plug', 'on O01', 'C01 25 ft · on O01'],
+      ['C01:far', 'on O01', 'C01 25 ft · on O01'],
+      ['L01', 'on O01', 'L01 C9 roofline run · on O01'],
+      ['L04', 'on O02', 'L04 Lit tree · on O02'],
+    ]);
+    // Off by default: the labels read as before.
+    expect(labelsFor(d, { ids: new Set(['L01']) })[0]).toMatchObject({ outlet: undefined, text: 'L01 C9 roofline run' });
+  });
+
+  it('wrap labels repeat the text so it reads from any side', () => {
+    expect(wrapText('L02 Garage peak · on O03')).toBe('L02 Garage peak · on O03   L02 Garage peak · on O03   L02 Garage peak · on O03');
+  });
+});
+
