@@ -826,6 +826,9 @@ kbd { font: 600 0.8rem ui-monospace, Menlo, monospace; padding: 1px 6px; border:
 .bin-labels.two .bin-label ul { columns: 3; font-size: 11pt; }
 .bin-label li { break-inside: avoid; }
 .bin-sub { color: #444; }
+.bin-label .bin-tie-key { display: block; font-size: 9pt; color: #333; }
+.bin-ties { white-space: nowrap; }
+.bin-ties .tie-dots { margin-right: 3px; }
 @media print {
   .bin-labels { padding: 0; max-width: none; }
   .bin-label { break-inside: avoid; }

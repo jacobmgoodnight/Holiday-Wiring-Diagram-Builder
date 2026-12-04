@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { binsOf } from '../export/bins';
 import { labelSub } from '../export/labels';
+import { tieKeyText, tiesFor, tiesText } from '../export/ties';
 import type { Display } from '../model/types';
+import { TieDots } from './TieDots';
 
 type Size = 'four' | 'two';
 const SIZE_NAME: Record<Size, string> = {
@@ -9,10 +11,15 @@ const SIZE_NAME: Record<Size, string> = {
   two: '2 per page (8½ × 5½ in)',
 };
 
-/** One label per storage bin: its name big, and what goes in it. Print or save as PDF. */
+/**
+ * One label per storage bin: its name big, and what goes in it. Print or save as PDF.
+ * With zip-tie marks on, each item also shows its ties (dots and words), so what comes out of
+ * the bin can be matched to its outlet and story; a key line says what the colours mean.
+ */
 export function BinLabels({ display, onClose }: { display: Display; onClose: () => void }) {
   const [size, setSize] = useState<Size>('four');
   const { bins } = binsOf(display);
+  const tieKey = tieKeyText(display.marks);
   return (
     <div className="labels-page" role="dialog" aria-modal="true" aria-label="Bin labels">
       <div className="labels-controls no-print">
@@ -44,29 +51,41 @@ export function BinLabels({ display, onClose }: { display: Display; onClose: () 
         </div>
       </div>
       <div className={`bin-labels ${size} print-area`}>
-        {bins.map((b) => (
-          <article key={b.name} className="bin-label" aria-label={`Bin label ${b.name}`}>
-            <header>
-              <h2>{b.name}</h2>
-              <span>
-                {display.title} · {b.items.length} item{b.items.length === 1 ? '' : 's'}
-              </span>
-            </header>
-            <ul>
-              {b.items.map((id) => {
-                const n = display.nodes[id];
-                const sub = labelSub(n);
-                return (
-                  <li key={id}>
-                    <b>{id}</b> {n.label}
-                    {sub !== n.label ? <span className="bin-sub"> · {sub}</span> : null}
-                    {n.fix ? ' 🔧' : ''}
-                  </li>
-                );
-              })}
-            </ul>
-          </article>
-        ))}
+        {bins.map((b) => {
+          const withTies = b.items.some((id) => tiesFor(display, id));
+          return (
+            <article key={b.name} className="bin-label" aria-label={`Bin label ${b.name}`}>
+              <header>
+                <h2>{b.name}</h2>
+                <span>
+                  {display.title} · {b.items.length} item{b.items.length === 1 ? '' : 's'}
+                </span>
+                {tieKey && withTies ? <span className="bin-tie-key">Zip ties: {tieKey}</span> : null}
+              </header>
+              <ul>
+                {b.items.map((id) => {
+                  const n = display.nodes[id];
+                  const sub = labelSub(n);
+                  const ties = tiesFor(display, id);
+                  return (
+                    <li key={id}>
+                      <b>{id}</b> {n.label}
+                      {sub !== n.label ? <span className="bin-sub"> · {sub}</span> : null}
+                      {ties ? (
+                        <span className="bin-ties">
+                          {' · '}
+                          <TieDots ties={ties} trailing decorative />
+                          {tiesText(ties)}
+                        </span>
+                      ) : null}
+                      {n.fix ? ' 🔧' : ''}
+                    </li>
+                  );
+                })}
+              </ul>
+            </article>
+          );
+        })}
       </div>
     </div>
   );

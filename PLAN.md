@@ -998,4 +998,10 @@ steps into its takedown checklist).
   shows its ties (by its plug end), and the take-down install sheet's photo shows each item's under
   its number. `tieMarks()` draws none unless asked and none at night, so Night, Save picture and a
   host's picture for mockups (`renderPicture` without `ties`) never show them.
+* **D82. Zip ties on bin labels.** With marks on, each item a bin label lists ends with its
+  ties, dots and words ("L01 C9 roofline run · 2 red ties"), and the label carries the same key
+  as the plan ("Zip ties: Colour = outlet (brown = stakes, green = trees) · dots = story"), but
+  only when something in that bin has ties. Unpacking at install, what comes out of a bin can be
+  matched to its outlet and story before the ties come off. The words make it readable printed
+  in black and white; the dots print in colour. Marks off: the labels are as before.
 

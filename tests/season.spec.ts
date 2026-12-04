@@ -143,9 +143,30 @@ test('pack: give everything a bin, rename one, find where something is, tick it 
   await page.getByRole('button', { name: '🖨 Bin labels' }).click();
   const labels = page.getByRole('dialog', { name: 'Bin labels' });
   await expect(labels.getByRole('article')).toHaveCount(2);
-  await expect(labels.getByRole('article', { name: 'Bin label Roofline tote' })).toContainText('L01 C9 roofline run');
+  const tote = labels.getByRole('article', { name: 'Bin label Roofline tote' });
+  await expect(tote).toContainText('L01 C9 roofline run');
+  // Zip-tie marks off: no ties on the bin labels.
+  await expect(labels.locator('.bin-ties, .bin-tie-key')).toHaveCount(0);
   await labels.getByRole('button', { name: 'Close bin labels' }).click();
   await expectText(page, { contains: 'C01 green cord 25ft' });
+
+  // Marks on (the porch outlet is red, the roofline is on the 2nd story): each item on a bin
+  // label shows its ties, in words as well as dots, with a key.
+  await menuItem(page, 'Labels and zip ties…');
+  const sheet = page.getByRole('dialog', { name: 'Labels' });
+  await sheet.getByRole('checkbox', { name: 'A colour for each outlet' }).check();
+  await sheet.getByText(/^Set up/).click();
+  await sheet.getByRole('checkbox', { name: /One tie per story/ }).check();
+  await sheet.getByRole('group', { name: 'Story for L01' }).getByRole('button', { name: '2' }).click();
+  await sheet.getByRole('button', { name: 'Close labels' }).click();
+  await page.getByRole('button', { name: 'Install', exact: true }).click();
+  await page.getByRole('button', { name: 'Pack', exact: true }).click();
+  await page.getByRole('button', { name: '🖨 Bin labels' }).click();
+  await expect(tote.locator('li')).toHaveText('L01 C9 roofline run · 2 red ties');
+  await expect(tote).toContainText('Zip ties: Colour = outlet (brown = stakes, green = trees) · dots = story');
+  await expect(tote.locator('.tie-dots i')).toHaveCount(2);
+  await expect(labels.getByRole('article', { name: 'Bin label Cords and wreath' })).toContainText('L02 Wreath · 1 red tie');
+  await labels.getByRole('button', { name: 'Close bin labels' }).click();
 });
 
 test('take down: flag what needs fixing; it shows on the shopping list and carries into next year', async ({ page }) => {

@@ -194,7 +194,7 @@ data model, phases and the decisions that need your review.
     bin…"), **Put all N in** one bin, rename a bin, tick things as packed, and search
     **Where is** ("wreath" → L02 Wreath → 📦 Cords and wreath). Take down says where each
     thing goes. **🖨 Bin labels** prints one big label per bin listing what is in it (4 or 2
-    per page).
+    per page), with each item's zip ties when those marks are on.
 * **Install sheet** (Install tab, ⋯ menu, or the photo's ⋯): prints or saves as PDF the photo
   with numbered items, the steps (put up or take down) with boxes to tick, what to buy, and
   the plan diagram. Leave out what you do not need (no shopping list when you already have
