@@ -961,3 +961,14 @@ Decisions:
   same check in its build (`tsconfig.core.json`, with `types/core.d.ts` for `structuredClone`
   and `Blob`), so browser-only code in the core fails here first.
 
+## Zip ties at takedown
+
+The ties go on as things come down, so the take-down checklist says so (the CRM turns these
+steps into its takedown checklist).
+
+* **D78. Take-down steps say which ties to add.** When marks are on, each step gets
+  "Add 2 red ties." after the story note and before the storage spot (`tiesText`, the same words
+  as the labels); a cord gets "at each end", like its labels. Stories without a colour say
+  "Add 2 ties."; colours without stories always one tie. Put-up steps and marks-off output are
+  unchanged. Where the dots sit beside a take-down step they are hidden from screen readers,
+  since the sentence already says it.

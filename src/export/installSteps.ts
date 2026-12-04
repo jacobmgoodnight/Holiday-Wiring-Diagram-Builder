@@ -8,7 +8,7 @@ import { homeLink } from '../model/actions';
 import { isRun, socketLabels } from '../model/graph';
 import type { Display, DisplayNode } from '../model/types';
 import { photoItems } from './takeoff';
-import { storyName } from './labels';
+import { storyName, tiesFor, tiesText } from './labels';
 
 export interface InstallStep {
   /** 1, 2, 3… in order. */
@@ -79,8 +79,18 @@ export function installSteps(display: Display, opts: { viewId?: string } = {}): 
 }
 
 /**
+ * " Add 2 red ties." when zip-tie marks are on (D50): the ties go on as it comes down, so next
+ * year the colour says which outlet and the count which story. Cords are labelled at both
+ * ends, so their ties go on both ends too.
+ */
+function tieNote(display: Display, n: DisplayNode): string {
+  const ties = tiesFor(display, n.id);
+  return ties ? ` Add ${tiesText(ties)}${n.kind === 'cord' ? ' at each end' : ''}.` : '';
+}
+
+/**
  * Take-down steps: the install steps backwards, so things come down from the far end back
- * to the wall. Outlets stay. "Unplug L05 Wreath from C01 tap 2. Store in Bin 3."
+ * to the wall. Outlets stay. "Unplug L05 Wreath from C01 tap 2. Add 1 red tie. Store in Bin 3."
  * `done` means packed.
  */
 export function takedownSteps(display: Display, opts: { viewId?: string } = {}): InstallStep[] {
@@ -91,7 +101,7 @@ export function takedownSteps(display: Display, opts: { viewId?: string } = {}):
     const into = intoText(display, s.id);
     const home = homeLink(display, s.id);
     const what = into ? (home?.kind === 'signal' ? `Disconnect ${itemName(n)} from ${into}` : `Unplug ${itemName(n)} from ${into}`) : `Take down ${itemName(n)}`;
-    out.push({ ...s, text: `${withStory(`${what}.`, n)}${n.storage ? ` Store in ${n.storage}.` : ''}`, done: !!n.packed });
+    out.push({ ...s, text: `${withStory(`${what}.`, n)}${tieNote(display, n)}${n.storage ? ` Store in ${n.storage}.` : ''}`, done: !!n.packed });
   }
   return out.map((s, i) => ({ ...s, n: i + 1 }));
 }

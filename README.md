@@ -213,7 +213,9 @@ data model, phases and the decisions that need your review.
   * **Zip ties, both optional:** a colour for each outlet (everything it powers gets that
     colour; pick black, white or green to blend in), and one tie per story (1 = first floor,
     2 = second story). The sheet counts the labels and ties to get ready. The Install tab
-    and install sheet show the same dots, and steps say "(2nd story)".
+    and install sheet show the same dots, and steps say "(2nd story)". Take-down steps say which
+    ties to put on as each thing comes down: "Unplug L02 C9 upper peak from L01's end female
+    (2nd story). Add 2 red ties. Store in T-001." (cords: "at each end").
   * IDs are never reused, so a printed label stays right.
 * **Print the plan diagram** (⋯ menu or the Install tab): one outlet per page, wide or tall,
   sideways or upright.

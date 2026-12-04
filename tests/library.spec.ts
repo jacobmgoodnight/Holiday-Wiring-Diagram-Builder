@@ -108,6 +108,14 @@ test('labels: zip ties by outlet colour and story, where lights go; marks show o
   const step = page.getByRole('list', { name: 'Steps to put it up' }).locator('li', { hasText: 'L01' });
   await expect(step).toContainText('Plug L01 C9 roofline run into C01 (2nd story).');
   await expect(step.getByRole('img', { name: '2 red ties' })).toBeVisible();
+
+  // On take-down day the step says which ties to put on; the dots beside it are just a picture.
+  await page.getByRole('button', { name: 'Take down', exact: true }).click();
+  const down = page.getByRole('list', { name: 'Steps to take it down' });
+  await expect(down.locator('li', { hasText: 'L01' })).toContainText('Unplug L01 C9 roofline run from C01 (2nd story). Add 2 red ties.');
+  await expect(down.locator('li', { hasText: 'C01 green' })).toContainText('Add 1 red tie at each end.');
+  await expect(down.locator('li', { hasText: 'L02' })).toContainText('Add 1 white tie.');
+  await expect(down.locator('li', { hasText: 'L01' }).locator('.tie-dots')).toHaveAttribute('aria-hidden', 'true');
 });
 
 test('labels: from the Install tab or one item; Avery sheets from any label; only what is not printed yet', async ({ page }) => {

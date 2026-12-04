@@ -100,7 +100,7 @@ export function InstallTab(p: Props) {
           <section className="it-next" aria-label="Next step">
             <span className="it-next-label">Next</span>
             <p>
-              <b>{next.n}.</b> <TieDots ties={tiesFor(p.display, next.id)} trailing />{next.text}
+              <b>{next.n}.</b> <TieDots ties={tiesFor(p.display, next.id)} trailing decorative={!up} />{next.text}
             </p>
             <div className="it-next-actions">
               <button type="button" className="primary big" onClick={() => p.onToggle(next)}>
@@ -153,7 +153,7 @@ export function InstallTab(p: Props) {
                     <label className="it-step">
                       <input type="checkbox" checked={s.done} onChange={() => p.onToggle(s)} />
                       <span>
-                        <b className="it-n">{s.n}.</b> <TieDots ties={tiesFor(p.display, s.id)} trailing />
+                        <b className="it-n">{s.n}.</b> <TieDots ties={tiesFor(p.display, s.id)} trailing decorative={!up} />
                         {s.text}
                       </span>
                     </label>

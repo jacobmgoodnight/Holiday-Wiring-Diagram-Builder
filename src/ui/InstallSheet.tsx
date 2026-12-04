@@ -142,7 +142,7 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose }: Pro
                   <span className="box" aria-hidden="true">
                     {s.done ? '☑' : '☐'}
                   </span>
-                  <b className="num">{s.n}.</b> <TieDots ties={tiesFor(display, s.id)} trailing />{s.text}
+                  <b className="num">{s.n}.</b> <TieDots ties={tiesFor(display, s.id)} trailing decorative={opts.takedown} />{s.text}
                   {s.done && <span className="sr-only"> (done)</span>}
                 </li>
               ))}

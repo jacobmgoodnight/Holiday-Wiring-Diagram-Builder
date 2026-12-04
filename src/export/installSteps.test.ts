@@ -69,4 +69,70 @@ describe('install steps', () => {
     ]);
     expect(steps.filter((s) => s.done).map((s) => s.id)).toEqual(['L07']);
   });
+
+  describe('zip ties on take-down (D50)', () => {
+    const ties = `# Ties
+O01 Garage outlet
+  C01 green cord 25ft
+    L01 C9 lower eave
+      end: L02 C9 upper peak
+O02 Porch outlet
+  Spotlight
+`;
+    const base = () => {
+      let d = buildDisplay(ties, { id: 't' }).display;
+      d = updateNode(d, 'O01', { tieColor: 'red' }).display;
+      d = updateNode(d, 'L01', { outputs: 1 }).display;
+      d = updateNode(d, 'L02', { story: 2, storage: 'T-001' }).display;
+      d = updateNode(d, 'L03', { story: 3 }).display;
+      return d;
+    };
+    const steps = (marks?: { colors?: boolean; stories?: boolean }) => takedownSteps({ ...base(), marks }).map((s) => s.text);
+
+    it('says nothing about ties when marks are off, exactly as before', () => {
+      expect(steps()).toEqual([
+        'Unplug L03 Spotlight from O02 (3rd story).',
+        "Unplug L02 C9 upper peak from L01's end female (2nd story). Store in T-001.",
+        'Unplug L01 C9 lower eave from C01.',
+        'Unplug C01 green cord 25 ft from O01.',
+      ]);
+      expect(steps({})).toEqual(steps());
+    });
+
+    it('colours only: one tie in the outlet colour; an outlet with no colour gets nothing', () => {
+      expect(steps({ colors: true })).toEqual([
+        'Unplug L03 Spotlight from O02 (3rd story).',
+        "Unplug L02 C9 upper peak from L01's end female (2nd story). Add 1 red tie. Store in T-001.",
+        'Unplug L01 C9 lower eave from C01. Add 1 red tie.',
+        'Unplug C01 green cord 25 ft from O01. Add 1 red tie at each end.',
+      ]);
+    });
+
+    it('stories only: one tie per story, no colour', () => {
+      expect(steps({ stories: true })).toEqual([
+        'Unplug L03 Spotlight from O02 (3rd story). Add 3 ties.',
+        "Unplug L02 C9 upper peak from L01's end female (2nd story). Add 2 ties. Store in T-001.",
+        'Unplug L01 C9 lower eave from C01. Add 1 tie.',
+        'Unplug C01 green cord 25 ft from O01. Add 1 tie at each end.',
+      ]);
+    });
+
+    it('both: the colour and the count, after the story and before the storage spot', () => {
+      expect(steps({ colors: true, stories: true })).toEqual([
+        'Unplug L03 Spotlight from O02 (3rd story). Add 3 ties.',
+        "Unplug L02 C9 upper peak from L01's end female (2nd story). Add 2 red ties. Store in T-001.",
+        'Unplug L01 C9 lower eave from C01. Add 1 red tie.',
+        'Unplug C01 green cord 25 ft from O01. Add 1 red tie at each end.',
+      ]);
+    });
+
+    it('a cord up on the second story gets its ties at each end', () => {
+      const d = updateNode({ ...base(), marks: { colors: true, stories: true } }, 'C01', { story: 2 }).display;
+      expect(takedownSteps(d).find((s) => s.id === 'C01')?.text).toBe('Unplug C01 green cord 25 ft from O01 (2nd story). Add 2 red ties at each end.');
+    });
+
+    it('put-up steps do not change', () => {
+      expect(installSteps({ ...base(), marks: { colors: true, stories: true } }).map((s) => s.text)).toEqual(installSteps(base()).map((s) => s.text));
+    });
+  });
 });
