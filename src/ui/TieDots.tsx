@@ -1,4 +1,4 @@
-import { type Ties, tieHex, tiesText } from '../export/labels';
+import { type Ties, tieHex, tiesText } from '../export/ties';
 
 /** Zip ties as dots: their colour (or outlined when there is none), one per tie. */
 /** `trailing`: a space after the dots (so text next to them reads the same with or without). */

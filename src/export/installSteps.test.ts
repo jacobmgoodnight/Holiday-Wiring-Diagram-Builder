@@ -102,26 +102,26 @@ O02 Porch outlet
     it('colours only: one tie in the outlet colour; an outlet with no colour gets nothing', () => {
       expect(steps({ colors: true })).toEqual([
         'Unplug L03 Spotlight from O02 (3rd story).',
-        "Unplug L02 C9 upper peak from L01's end female (2nd story). Add 1 red tie. Store in T-001.",
-        'Unplug L01 C9 lower eave from C01. Add 1 red tie.',
+        "Unplug L02 C9 upper peak from L01's end female (2nd story). Add 1 red tie at the plug. Store in T-001.",
+        'Unplug L01 C9 lower eave from C01. Add 1 red tie at the plug.',
         'Unplug C01 green cord 25 ft from O01. Add 1 red tie at each end.',
       ]);
     });
 
     it('stories only: one tie per story, no colour', () => {
       expect(steps({ stories: true })).toEqual([
-        'Unplug L03 Spotlight from O02 (3rd story). Add 3 ties.',
-        "Unplug L02 C9 upper peak from L01's end female (2nd story). Add 2 ties. Store in T-001.",
-        'Unplug L01 C9 lower eave from C01. Add 1 tie.',
+        'Unplug L03 Spotlight from O02 (3rd story). Add 3 ties at the plug.',
+        "Unplug L02 C9 upper peak from L01's end female (2nd story). Add 2 ties at the plug. Store in T-001.",
+        'Unplug L01 C9 lower eave from C01. Add 1 tie at the plug.',
         'Unplug C01 green cord 25 ft from O01. Add 1 tie at each end.',
       ]);
     });
 
     it('both: the colour and the count, after the story and before the storage spot', () => {
       expect(steps({ colors: true, stories: true })).toEqual([
-        'Unplug L03 Spotlight from O02 (3rd story). Add 3 ties.',
-        "Unplug L02 C9 upper peak from L01's end female (2nd story). Add 2 red ties. Store in T-001.",
-        'Unplug L01 C9 lower eave from C01. Add 1 red tie.',
+        'Unplug L03 Spotlight from O02 (3rd story). Add 3 ties at the plug.',
+        "Unplug L02 C9 upper peak from L01's end female (2nd story). Add 2 red ties at the plug. Store in T-001.",
+        'Unplug L01 C9 lower eave from C01. Add 1 red tie at the plug.',
         'Unplug C01 green cord 25 ft from O01. Add 1 red tie at each end.',
       ]);
     });

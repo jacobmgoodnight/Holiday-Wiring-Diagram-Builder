@@ -120,7 +120,10 @@ export interface DisplayNode {
   ratedAmpsApprox?: boolean;
   location?: string;
   storage?: string;
-  /** Outlets: the zip-tie colour for everything plugged into it (when colours are on). */
+  /**
+   * Outlets: the zip-tie colour for everything plugged into it (when colours are on). Any other
+   * item: its own colour, over its place's and its outlet's.
+   */
   tieColor?: string;
   /** Which story it goes on (1 = ground or first floor, 2 = second story…): zip ties to put on it. */
   story?: number;
@@ -277,6 +280,14 @@ export interface Marks {
   colors?: boolean;
   /** As many ties as the story it goes on (1 = first floor, 2 = second story). */
   stories?: boolean;
+  /**
+   * With colours on: ground stakes (stake lights, yard stakes) get this colour instead of their
+   * outlet's. `false` = off (their outlet's colour); unset = off, and turned on as brown the first
+   * time colours are turned on.
+   */
+  ground?: string | false;
+  /** The same for trees and bushes (green when first turned on). */
+  greenery?: string | false;
 }
 
 /** Bulb colours, spacing, wire colour and smoothing chosen for a kind of light. */

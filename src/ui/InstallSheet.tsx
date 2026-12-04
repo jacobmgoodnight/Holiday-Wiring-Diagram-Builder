@@ -4,7 +4,7 @@ import { takeoff } from '../export/takeoff';
 import type { Display, PhotoView } from '../model/types';
 import { renderPicture } from '../photo/Picture';
 import { PlanDiagrams } from './PlanDiagrams';
-import { tiesFor } from '../export/labels';
+import { tiesFor } from '../export/ties';
 import { TieDots } from './TieDots';
 
 interface Props {
@@ -130,7 +130,7 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose }: Pro
         </header>
 
         {opts.picture &&
-          shown.map((v) => <InstallPicture key={v.id} display={display} view={v} photoUrl={photoUrls[v.photoId]} steps={steps} />)}
+          shown.map((v) => <InstallPicture key={v.id} display={display} view={v} photoUrl={photoUrls[v.photoId]} steps={steps} ties={opts.takedown} />)}
 
         {opts.steps && (
         <section className="install-steps" aria-label="Steps">
@@ -184,7 +184,7 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose }: Pro
 }
 
 /** One photo with numbered badges for the items on it (numbers follow the steps). */
-function InstallPicture({ display, view, photoUrl, steps }: { display: Display; view: PhotoView; photoUrl?: string; steps: ReturnType<typeof installSteps> }) {
+function InstallPicture({ display, view, photoUrl, steps, ties }: { display: Display; view: PhotoView; photoUrl?: string; steps: ReturnType<typeof installSteps>; ties: boolean }) {
   const [url, setUrl] = useState<string>();
   const [error, setError] = useState('');
   useEffect(() => {
@@ -193,7 +193,8 @@ function InstallPicture({ display, view, photoUrl, steps }: { display: Display; 
     let made: string | undefined;
     const numbers: Record<string, number> = {};
     for (const s of steps) if (display.nodes[s.id]?.placements?.[view.id]) numbers[s.id] = s.n;
-    renderPicture(display, view, photoUrl, { night: false, items: true, cables: true, numbers })
+    // Take-down: each item's zip ties beside its number (D81).
+    renderPicture(display, view, photoUrl, { night: false, items: true, cables: true, numbers, ties })
       .then((blob) => {
         if (!live) return;
         made = URL.createObjectURL(blob);
@@ -204,7 +205,7 @@ function InstallPicture({ display, view, photoUrl, steps }: { display: Display; 
       live = false;
       if (made) URL.revokeObjectURL(made);
     };
-  }, [display, view, photoUrl, steps]);
+  }, [display, view, photoUrl, steps, ties]);
   return (
     <figure className="install-figure">
       {url ? <img src={url} alt={`${view.name} with numbered items`} /> : <div className="picture-wait">{error || 'Making the picture…'}</div>}

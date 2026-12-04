@@ -972,3 +972,30 @@ steps into its takedown checklist).
   "Add 2 ties."; colours without stories always one tie. Put-up steps and marks-off output are
   unchanged. Where the dots sit beside a take-down step they are hidden from screen readers,
   since the sentence already says it.
+* **D79. Colours by place, and enough colours for a big house.** Ground stakes (`pathway`
+  lights and yard-stake splitters) get brown and trees and bushes (`tree` lights, anything drawn
+  as an area on a photo, or named or tagged tree, bush, shrub, hedge, trunk…) green, instead of
+  their outlet's colour: those ties sit in mulch and leaves, and those items are usually next to
+  their outlet anyway. `marks.ground` and `marks.greenery` hold the colour (`false` = their
+  outlet's); they are set to brown and green the first time colours are turned on, so plans that
+  already had colours on keep their ties until you choose. Any item's own `tieColor` wins over
+  both (each row shows "Auto: Green (trees)" otherwise). New outlet colours skip the colours kept
+  for places, and when there are more outlets than colours they come round again in outline
+  order. The tie logic now lives in `src/export/ties.ts`, free of the diagram layout.
+* **D80. Marks go at the plug.** Ties and labels go just behind the male plug, which sits at
+  the outlet or the connection, out of sight, so nothing has to come off for the season.
+  Take-down steps say "Add 2 red ties at the plug." (cords still "at each end"). For labels that
+  stay on: a **wrap** label-maker format (each line three times, for flexible laminated tape
+  wrapped round the cord) and an optional **which outlet** line ("on O03"), which settles two
+  outlets that share a tie colour on a big house. Both are off unless chosen.
+* **D81. Zip ties on the plan and the photo.** The layout gives each item card its ties and
+  each outlet card its colour (from `ties.ts`, which imports no layout, so no cycle), on a row of
+  its own at the card's foot: the card grows by that row only when marks are on, so nothing
+  overlaps its text or the + on its edge, and with marks off cards are unchanged. The row is dots
+  (outlined, so white shows; printed in colour) and words ("2 red ties"), which screen readers
+  read as part of the card and black-and-white printing keeps. The SVG export and the printed
+  plan draw the same, with the key under the title. The photo stays clean: only the selected item
+  shows its ties (by its plug end), and the take-down install sheet's photo shows each item's under
+  its number. `tieMarks()` draws none unless asked and none at night, so Night, Save picture and a
+  host's picture for mockups (`renderPicture` without `ties`) never show them.
+

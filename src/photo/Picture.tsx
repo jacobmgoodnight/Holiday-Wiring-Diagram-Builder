@@ -7,6 +7,8 @@ import { Sheet } from '../ui/Sheet';
 import { bulbColors, cablePath, toPx, wiringLines } from './geometry';
 import { BulbDefs, Lights, Marker } from './PhotoEditor';
 import { paintNightSky } from '../browser/night';
+import { TieMark } from './TieMark';
+import { badgeAt, tieMarks } from './tieMarks';
 import { DEFAULT_NIGHT_LEVEL } from './night';
 
 export interface PictureOptions {
@@ -19,23 +21,17 @@ export interface PictureOptions {
   cables: boolean;
   /** Numbered badges (install sheet): item ID → step number. */
   numbers?: Record<string, number>;
-}
-
-/** Where an item's number badge goes: a marker's top right, or the plug end of a run. */
-function badgeAt(p: Placement, view: PhotoView, u: number): [number, number] {
-  if (p.kind === 'point') {
-    const [x, y] = toPx([p.x, p.y], view);
-    return [x + 20 * u, y - 20 * u];
-  }
-  // Runs and bushes carry their label above the plug end: the number goes just below it.
-  const [x, y] = toPx(p.points[0], view);
-  return [x - 10 * u, y + 16 * u];
+  /**
+   * Zip-tie marks beside each item (the take-down install sheet only). Off unless asked for,
+   * and never at night: Save picture and pictures for mockups stay clean.
+   */
+  ties?: boolean;
 }
 
 const none = () => {};
 
 /** The photo's overlay as a standalone SVG, sized for the full photo (no zoom). */
-export function MockupSvg({ display, view, night, items, cables, numbers }: { display: Display; view: PhotoView } & PictureOptions) {
+export function MockupSvg({ display, view, night, items, cables, numbers, ties }: { display: Display; view: PhotoView } & PictureOptions) {
   // As if the whole photo were shown about 1400 px wide: bulbs and labels stay readable.
   const u = Math.max(view.width, view.height) / 1400;
   const placed: { node: DisplayNode; placement: Placement }[] = [];
@@ -86,6 +82,9 @@ export function MockupSvg({ display, view, night, items, cables, numbers }: { di
             </g>
           );
         })}
+      {tieMarks(display, view, { night, ties }, u).map((m) => (
+        <TieMark key={`t-${m.id}`} ties={m.ties} at={m.at} u={u} />
+      ))}
     </svg>
   );
 }

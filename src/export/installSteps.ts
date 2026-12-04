@@ -8,7 +8,7 @@ import { homeLink } from '../model/actions';
 import { isRun, socketLabels } from '../model/graph';
 import type { Display, DisplayNode } from '../model/types';
 import { photoItems } from './takeoff';
-import { storyName, tiesFor, tiesText } from './labels';
+import { storyName, tiesFor, tiesText } from './ties';
 
 export interface InstallStep {
   /** 1, 2, 3… in order. */
@@ -79,18 +79,19 @@ export function installSteps(display: Display, opts: { viewId?: string } = {}): 
 }
 
 /**
- * " Add 2 red ties." when zip-tie marks are on (D50): the ties go on as it comes down, so next
- * year the colour says which outlet and the count which story. Cords are labelled at both
+ * " Add 2 red ties at the plug." when zip-tie marks are on (D50, D80): the ties go on as it
+ * comes down, just behind the male plug, where they sit hidden at the outlet or connection next
+ * year; the colour says which outlet and the count which story. Cords are labelled at both
  * ends, so their ties go on both ends too.
  */
 function tieNote(display: Display, n: DisplayNode): string {
   const ties = tiesFor(display, n.id);
-  return ties ? ` Add ${tiesText(ties)}${n.kind === 'cord' ? ' at each end' : ''}.` : '';
+  return ties ? ` Add ${tiesText(ties)}${n.kind === 'cord' ? ' at each end' : ' at the plug'}.` : '';
 }
 
 /**
  * Take-down steps: the install steps backwards, so things come down from the far end back
- * to the wall. Outlets stay. "Unplug L05 Wreath from C01 tap 2. Add 1 red tie. Store in Bin 3."
+ * to the wall. Outlets stay. "Unplug L05 Wreath from C01 tap 2. Add 1 red tie at the plug. Store in Bin 3."
  * `done` means packed.
  */
 export function takedownSteps(display: Display, opts: { viewId?: string } = {}): InstallStep[] {

@@ -68,6 +68,12 @@ test('labels: paper sheet prints only the labels; label-maker text and CSV', asy
   await sheet.getByLabel('Format').selectOption('maker');
   await sheet.getByRole('checkbox', { name: 'Where it plugs in' }).check();
   await expect(sheet.getByLabel('Label maker text')).toContainText('C02 10 ft · into K01 left');
+  // Which outlet, and wrap-around labels: the line three times, to read from any side.
+  await sheet.getByRole('checkbox', { name: /Which outlet/ }).check();
+  await expect(sheet.getByLabel('Label maker text')).toContainText(/C02 10 ft · on O\d+ · into K01 left/);
+  await sheet.getByLabel('Format').selectOption('wrap');
+  await expect(sheet.getByLabel('Label maker text')).toContainText(/(C02 10 ft · on O\d+ · into K01 left {3}){2}C02 10 ft/);
+  await expect(sheet.getByText(/Wrap each one around the cord just behind the male plug/)).toBeVisible();
   const dl = page.waitForEvent('download');
   await sheet.getByRole('button', { name: 'Download CSV for label software' }).click();
   expect((await dl).suggestedFilename()).toBe('halloween-2026-labels.csv');
@@ -112,10 +118,52 @@ test('labels: zip ties by outlet colour and story, where lights go; marks show o
   // On take-down day the step says which ties to put on; the dots beside it are just a picture.
   await page.getByRole('button', { name: 'Take down', exact: true }).click();
   const down = page.getByRole('list', { name: 'Steps to take it down' });
-  await expect(down.locator('li', { hasText: 'L01' })).toContainText('Unplug L01 C9 roofline run from C01 (2nd story). Add 2 red ties.');
+  await expect(down.locator('li', { hasText: 'L01' })).toContainText('Unplug L01 C9 roofline run from C01 (2nd story). Add 2 red ties at the plug.');
   await expect(down.locator('li', { hasText: 'C01 green' })).toContainText('Add 1 red tie at each end.');
-  await expect(down.locator('li', { hasText: 'L02' })).toContainText('Add 1 white tie.');
+  await expect(down.locator('li', { hasText: 'L02' })).toContainText('Add 1 white tie at the plug.');
   await expect(down.locator('li', { hasText: 'L01' }).locator('.tie-dots')).toHaveAttribute('aria-hidden', 'true');
+});
+
+test('labels: ground stakes brown, trees and bushes green; each can be changed, and any item can have its own colour', async ({ page }) => {
+  await load(page, '# Yard\nO01 Garage outlet\n  Pathway lights\n  Bush mini lights\n  C9 roofline run\nO02 Porch outlet\n  Lit tree\n');
+  await menu(page, 'Labels and zip ties…');
+  const sheet = page.getByRole('dialog', { name: 'Labels' });
+  const prep = sheet.getByRole('status');
+  await sheet.getByRole('checkbox', { name: 'A colour for each outlet' }).check();
+  await expect(sheet.getByLabel('Zip-tie colour for ground stakes')).toHaveValue('brown');
+  await expect(sheet.getByLabel('Zip-tie colour for trees and bushes')).toHaveValue('green');
+  await expect(prep).toHaveText('4 labels · zip ties: 1 red, 2 green, 1 brown');
+
+  // Each item shows what it gets on its own (Auto), and can be given its own colour.
+  await sheet.getByText(/^Set up/).click();
+  const tree = sheet.getByLabel('Zip-tie colour for L04');
+  await expect(tree.locator('option').first()).toHaveText('Auto: Green (trees)');
+  await expect(sheet.getByLabel('Zip-tie colour for L03').locator('option').first()).toHaveText('Auto: Red (outlet)');
+  await tree.selectOption('white');
+  await expect(prep).toHaveText('4 labels · zip ties: 1 red, 1 white, 1 green, 1 brown');
+
+  // Ground stakes back to their outlet's colour.
+  await sheet.getByLabel('Zip-tie colour for ground stakes').selectOption('');
+  await expect(prep).toHaveText('4 labels · zip ties: 2 red, 1 white, 1 green');
+  await sheet.getByRole('button', { name: 'Close labels' }).click();
+
+  await page.getByRole('button', { name: 'Install', exact: true }).click();
+  await page.getByRole('button', { name: 'Take down', exact: true }).click();
+  const down = page.getByRole('list', { name: 'Steps to take it down' });
+  await expect(down.locator('li', { hasText: 'Bush mini lights' })).toContainText('Add 1 green tie at the plug.');
+  await expect(down.locator('li', { hasText: 'Pathway lights' })).toContainText('Add 1 red tie at the plug.');
+  await expect(down.locator('li', { hasText: 'Lit tree' })).toContainText('Add 1 white tie at the plug.');
+
+  // The plan diagram: each card says its ties, each outlet its colour, and a key says what they mean.
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  const all = page.getByRole('button', { name: 'All outlets', exact: true });
+  if ((await all.isVisible()) && (await all.getAttribute('aria-pressed')) !== 'true') await all.click();
+  const card = (id: string) => page.locator(`.react-flow__node[aria-label^="${id}"]`);
+  await expect(card('L02').locator('.dn-ties')).toHaveText('1 green tie');
+  await expect(card('L02')).toHaveAttribute('aria-label', /, 1 green tie$/);
+  await expect(card('L04').locator('.dn-ties')).toHaveText('1 white tie');
+  await expect(card('O01').locator('.dn-ties')).toHaveText('Red ties');
+  await expect(page.locator('.dg-key-ties')).toHaveText('Zip ties: Colour = outlet (green = trees)');
 });
 
 test('labels: from the Install tab or one item; Avery sheets from any label; only what is not printed yet', async ({ page }) => {

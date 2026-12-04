@@ -47,6 +47,8 @@ import { installSteps } from '../export/installSteps';
 import { bulbTally } from '../export/takeoff';
 import { paintNightSky } from '../browser/night';
 import { DEFAULT_NIGHT_LEVEL, nightVars } from './night';
+import { TieMark } from './TieMark';
+import { tieMarks } from './tieMarks';
 
 const FOLLOW_KEY = 'wiring-sketchpad.followEdges';
 const readFollow = () => {
@@ -1036,6 +1038,10 @@ export function PhotoEditor(props: PhotoEditorProps) {
               }),
             )}
 
+            {/* The selected item's zip ties, by its plug end (D81); the photo stays clean otherwise, and at night. */}
+            {!intent &&
+              selectedId &&
+              tieMarks(live, view, { night, ties: true, only: selectedId }, u).map((m) => <TieMark key={`t-${m.id}`} ties={m.ties} at={m.at} u={u} />)}
             {selectedConn && (
               <g pointerEvents="none">
                 {selectedConn.plug &&

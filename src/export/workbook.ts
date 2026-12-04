@@ -31,7 +31,7 @@ import {
   type Status,
 } from '../model/types';
 import { type Cell, type Sheet, readXlsx, writeXlsx } from './xlsx';
-import { TIE_COLORS } from './labels';
+import { TIE_COLORS, TIE_PLACES, tieName } from './ties';
 
 export const WORKBOOK_FORMAT = 'wiring-sketchpad-items';
 export const WORKBOOK_VERSION = 1;
@@ -163,6 +163,8 @@ export function displaySheetRows(display: Display): Cell[][] {
     ['version', WORKBOOK_VERSION],
     ['zip_tie_colors', display.marks?.colors ? 'yes' : 'no'],
     ['zip_ties_per_story', display.marks?.stories ? 'yes' : 'no'],
+    ['zip_ties_ground_stakes', display.marks?.ground ? tieName(display.marks.ground) : 'outlet colour'],
+    ['zip_ties_trees_and_bushes', display.marks?.greenery ? tieName(display.marks.greenery) : 'outlet colour'],
     ['note', 'Items and wiring only. Photos and light looks are in the JSON backup.'],
   ];
 }
@@ -209,7 +211,19 @@ function marksFrom(sheets: Sheet[]): Marks | undefined {
   for (const r of findSheet(sheets, DISPLAY_SHEET)?.rows.slice(1) ?? []) if (r && str(r[0])) info.set(normHeader(r[0]), r[1]);
   const colors = truthy(info.get('zip_tie_colors')) || undefined;
   const stories = truthy(info.get('zip_ties_per_story')) || undefined;
-  return colors || stories ? { colors, stories } : undefined;
+  if (!colors && !stories) return undefined;
+  const m: Marks = { colors, stories };
+  // A colour name, or "outlet colour" (off). Missing (an older sheet): left unset.
+  const place = (key: string) => {
+    if (!info.has(key)) return undefined;
+    const c = tieColorFrom(info.get(key));
+    return c && TIE_COLORS.some((t) => t.id === c) ? c : false;
+  };
+  for (const [p, key] of [[TIE_PLACES[0]!.id, 'zip_ties_ground_stakes'], [TIE_PLACES[1]!.id, 'zip_ties_trees_and_bushes']] as const) {
+    const v = place(key);
+    if (v !== undefined) m[p] = v;
+  }
+  return m;
 }
 
 /** A tie colour typed as a name ("Red") becomes the colour id ("red"). */

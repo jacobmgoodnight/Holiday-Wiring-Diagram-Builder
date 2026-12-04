@@ -4,13 +4,17 @@
  * a cord's length ("C02 · 25 ft"), where lights go ("L02 · Garage peak"), or the gear's name.
  * Optionally where it plugs in, and the storage spot.
  *
- * Zip-tie marks (optional, per display): one colour per outlet, and as many ties as the story
- * the item goes on (1 = ground or first floor, 2 = second story).
+ * Zip-tie marks (optional, per display) are in ./ties: the colour (outlet, or its place), and
+ * as many ties as the story the item goes on.
  */
 import { clusterMembers } from '../diagram/layout';
 import { homeLink } from '../model/actions';
 import { powerChildren, socketLabels } from '../model/graph';
-import type { Display, DisplayNode } from '../model/types';
+import type { Display, DisplayNode, Marks } from '../model/types';
+import { TIE_COLORS, TIE_PLACES, type Ties, outletOf, placeColor, tiesFor } from './ties';
+
+// The zip-tie helpers used to live here.
+export { TIE_COLORS, TIE_PLACES, type Ties, autoTieColor, outletOf, placeOf, storyName, tieHex, tieName, tiesFor, tiesText } from './ties';
 
 export interface LabelOptions {
   /** Also label lights and props, not just cords and gear (default true). */
@@ -21,6 +25,8 @@ export interface LabelOptions {
   route?: boolean;
   /** Add the storage spot when one is set. */
   storage?: boolean;
+  /** Add the outlet it is powered from ("on O03"): settles two outlets sharing a tie colour. */
+  outlet?: boolean;
   /** Cords: the length (default) or the name on the second line. */
   cordLine?: 'length' | 'name';
   /** Lights and props: where they go (default) or the name on the second line. */
@@ -29,13 +35,6 @@ export interface LabelOptions {
   only?: 'all' | 'new' | 'unprinted';
   /** Only these items (one outlet, one photo, one item). */
   ids?: ReadonlySet<string>;
-}
-
-export interface Ties {
-  /** Zip-tie colour (a name from TIE_COLORS), when colours are on and the outlet has one. */
-  color?: string;
-  /** How many ties: the story (1 when stories are off). */
-  count: number;
 }
 
 export interface Label {
@@ -52,71 +51,45 @@ export interface Label {
   /** "K01 left → S02" (when asked for). */
   route?: string;
   storage?: string;
+  /** "on O03" (when asked for). */
+  outlet?: string;
   ties?: Ties;
   /** One-line text for label makers: "C02 25 ft". */
   text: string;
 }
 
-/** Zip-tie colours sold in mixed packs. Black, white and green blend in with light wire. */
-export const TIE_COLORS: { id: string; name: string; hex: string }[] = [
-  { id: 'red', name: 'Red', hex: '#dc2626' },
-  { id: 'blue', name: 'Blue', hex: '#2563eb' },
-  { id: 'yellow', name: 'Yellow', hex: '#facc15' },
-  { id: 'orange', name: 'Orange', hex: '#f97316' },
-  { id: 'purple', name: 'Purple', hex: '#9333ea' },
-  { id: 'white', name: 'White', hex: '#f8fafc' },
-  { id: 'black', name: 'Black', hex: '#111827' },
-  { id: 'green', name: 'Green', hex: '#16a34a' },
-  { id: 'pink', name: 'Pink', hex: '#ec4899' },
-  { id: 'gray', name: 'Gray', hex: '#9ca3af' },
-  { id: 'brown', name: 'Brown', hex: '#92400e' },
-];
-export const tieHex = (id: string | undefined) => TIE_COLORS.find((c) => c.id === id)?.hex;
-export const tieName = (id: string | undefined) => TIE_COLORS.find((c) => c.id === id)?.name ?? id ?? '';
-
-/** "1st", "2nd", "3rd". */
-export const storyName = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
-
-/** The outlet an item is powered from (walking up what it plugs into), if any. */
-export function outletOf(display: Display, id: string): DisplayNode | undefined {
-  const seen = new Set<string>();
-  let cur: string | undefined = id;
-  while (cur && !seen.has(cur)) {
-    seen.add(cur);
-    const n: DisplayNode | undefined = display.nodes[cur];
-    if (!n) return undefined;
-    if (n.kind === 'outlet') return n;
-    const home = homeLink(display, cur);
-    cur = home?.kind === 'power' ? home.from : undefined;
-  }
-  return undefined;
-}
-
-/** The zip ties an item gets, or undefined when marks are off (outlets get none). */
-export function tiesFor(display: Display, id: string): Ties | undefined {
-  const m = display.marks;
-  const n = display.nodes[id];
-  if (!n || n.kind === 'outlet' || (!m?.colors && !m?.stories)) return undefined;
-  const color = m.colors ? outletOf(display, id)?.tieColor : undefined;
-  if (!m.stories && !color) return undefined;
-  return { color, count: m.stories ? Math.max(1, Math.round(n.story ?? 1)) : 1 };
-}
-
-/** "2 red ties", "1 tie". */
-export function tiesText(t: Ties | undefined): string {
-  if (!t) return '';
-  return `${t.count} ${t.color ? `${tieName(t.color).toLowerCase()} ` : ''}tie${t.count === 1 ? '' : 's'}`;
-}
-
-/** Distinct colours for outlets that do not have one yet, in outline order. */
+/**
+ * Colours for outlets that do not have one yet, in outline order: the ones no outlet uses
+ * first, then (a big house has more outlets than colours) round again, so far-apart outlets
+ * share. Colours kept for ground stakes or trees and bushes are left for them.
+ */
 export function assignTieColors(display: Display): Record<string, string> {
   const outlets = clusterMembers(display)
     .map((g) => display.nodes[g.root])
     .filter((n) => n?.kind === 'outlet');
+  const kept = new Set(TIE_PLACES.map((p) => placeColor(display.marks, p.id)).filter(Boolean));
+  const palette = TIE_COLORS.map((c) => c.id).filter((c) => !kept.has(c));
   const used = new Set(outlets.map((o) => o.tieColor).filter(Boolean));
-  const free = TIE_COLORS.map((c) => c.id).filter((c) => !used.has(c));
+  let free = palette.filter((c) => !used.has(c));
   const out: Record<string, string> = {};
-  for (const o of outlets) if (!o.tieColor && free.length) out[o.id] = free.shift()!;
+  for (const o of outlets) {
+    if (o.tieColor) continue;
+    if (!free.length) free = [...palette];
+    out[o.id] = free.shift()!;
+  }
+  return out;
+}
+
+/**
+ * New zip-tie settings for a display. The first time colours are turned on, ground stakes get
+ * brown and trees and bushes green (each can be changed or turned off), and each outlet without
+ * a colour gets one.
+ */
+export function setMarks(display: Display, marks: Marks): Display {
+  const m: Marks = { ...marks };
+  if (m.colors && !display.marks?.colors) for (const p of TIE_PLACES) if (m[p.id] === undefined) m[p.id] = p.color;
+  let out: Display = { ...display, marks: m };
+  if (m.colors) for (const [id, c] of Object.entries(assignTieColors(out))) out = { ...out, nodes: { ...out.nodes, [id]: { ...out.nodes[id], tieColor: c } } };
   return out;
 }
 
@@ -180,11 +153,13 @@ export function labelsFor(display: Display, opts: LabelOptions = {}): Label[] {
     const sub = labelSub(n, opts);
     const storage = opts.storage && n.storage ? n.storage : undefined;
     const ties = tiesFor(display, id);
+    const powered = opts.outlet ? outletOf(display, id)?.id : undefined;
+    const outlet = powered ? `on ${powered}` : undefined;
     const from = where(display, id);
     const to = feeds(display, id);
     const make = (key: string, route: string | undefined, end?: Label['end']): Label => {
-      const text = [`${id} ${sub}`, route, storage].filter(Boolean).join(' · ');
-      return { key, id, heading: id, sub, name: n.label, end, route, storage, ties, text };
+      const text = [`${id} ${sub}`, outlet, route, storage].filter(Boolean).join(' · ');
+      return { key, id, heading: id, sub, name: n.label, end, route, storage, outlet, ties, text };
     };
     if (n.kind === 'cord' && opts.bothEnds !== false) {
       // The same label on both ends, so the two ends of one cord are easy to pair up.
@@ -197,6 +172,12 @@ export function labelsFor(display: Display, opts: LabelOptions = {}): Label[] {
   }
   return out;
 }
+
+/**
+ * A label maker's text for a wrap-around label (Brother TZe-FX "Flexible ID", Dymo Rhino nylon):
+ * the text three times with a gap, so it reads from any side once wrapped around the cord.
+ */
+export const wrapText = (text: string, times = 3) => Array.from({ length: times }, () => text).join('   ');
 
 /** What to get ready: labels, and zip ties by colour ('' = no colour). */
 export function labelPrep(labels: Label[]): { labels: number; ties: { color: string; count: number }[] } {
