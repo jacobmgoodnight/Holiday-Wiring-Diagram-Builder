@@ -2,11 +2,13 @@ import { type Ties, tieHex, tiesText } from '../export/labels';
 
 /** Zip ties as dots: their colour (or outlined when there is none), one per tie. */
 /** `trailing`: a space after the dots (so text next to them reads the same with or without). */
-export function TieDots({ ties, trailing }: { ties?: Ties; trailing?: boolean }) {
+/** `decorative`: the text beside them already says it ("Add 2 red ties."), so screen readers skip the dots. */
+export function TieDots({ ties, trailing, decorative }: { ties?: Ties; trailing?: boolean; decorative?: boolean }) {
   if (!ties) return null;
   const hex = tieHex(ties.color);
+  const a11y = decorative ? { 'aria-hidden': true as const } : { role: 'img', 'aria-label': tiesText(ties) };
   return (
-    <span className="tie-dots" role="img" aria-label={tiesText(ties)} title={tiesText(ties)}>
+    <span className="tie-dots" {...a11y} title={tiesText(ties)}>
       {Array.from({ length: Math.min(ties.count, 4) }, (_, i) => (
         <i key={i} style={hex ? { background: hex } : undefined} className={hex ? '' : 'none'} />
       ))}
