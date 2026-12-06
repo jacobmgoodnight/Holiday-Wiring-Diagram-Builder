@@ -108,6 +108,32 @@ export function CopyDialog(props: { from: string; suggested: string; onCopy: (ti
   );
 }
 
+/**
+ * Paste a copied plan by hand (D83), when the browser won't hand over the clipboard (no
+ * permission, or Safari's Paste button was dismissed): press and hold in the box, Paste.
+ */
+export function PasteDialog(props: { onPaste: (text: string) => void; onClose: () => void }) {
+  const [text, setText] = useState('');
+  return (
+    <Sheet title="Paste a copied plan" onClose={props.onClose}>
+      <p className="small">
+        First, in the other app: open the plan, then ⋯ → <strong>Copy plan to paste elsewhere</strong>. Then press and hold in
+        the box below and tap <strong>Paste</strong>. The plan comes in as a new display, with its photos; nothing already{' '}
+        {words().where} is changed.
+      </p>
+      <label className="field wide">
+        <span>Copied plan</span>
+        <textarea className="paste-box" rows={4} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} autoCapitalize="off" autoCorrect="off" />
+      </label>
+      <div className="row">
+        <button type="button" className="primary" disabled={!text.trim()} onClick={() => props.onPaste(text)}>
+          Add the plan
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
 const KIND_TITLE: Record<Change['kind'], string> = { added: 'Added', moved: 'Plugged in somewhere else', renamed: 'Renamed', removed: 'Removed' };
 
 export function ChangesDialog(props: { source: string | null; changes: Change[] | null; onShow: (id: string) => void; onClose: () => void }) {

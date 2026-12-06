@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { addNode, deleteNode, nextNodeId, updateNode } from '../model/actions';
 import { buildDisplay } from '../outline/build';
 import { toStored } from '../store/types';
-import { BackupError, makeBackup, parseBackup, planImport } from './backup';
+import { BackupError, looksLikeBackup, makeBackup, parseBackup, photoIdsOf, planCopy, planImport } from './backup';
 import { csvCell, displayToCsv } from './csv';
 import { assignTieColors, labelCandidates, labelPrep, labelsFor, tiesFor, tiesText } from './labels';
 
@@ -150,6 +150,23 @@ describe('JSON backup', () => {
     expect(() => parseBackup(JSON.stringify(bad))).toThrow(/Photo 1/);
     // A version 1 file (no photos) still imports.
     expect(parseBackup(JSON.stringify({ ...makeBackup([rec()]), version: 1, photos: undefined })).displays).toHaveLength(1);
+  });
+
+  it('a copied plan holds that display and only the photos it shows', () => {
+    const r = rec();
+    const view = (id: string, photoId: string) => ({ id, name: id, photoId, width: 10, height: 5 });
+    const withViews = { ...r, display: { ...r.display, views: [view('v1', 'p1'), view('v2', 'p1'), view('v3', 'p3')] } };
+    expect(photoIdsOf(withViews.display)).toEqual(['p1', 'p3']);
+    const photo = (id: string) => ({ id, type: 'image/jpeg', width: 10, height: 5, base64: 'AAAA' });
+    const copy = planCopy(withViews, [photo('p1'), photo('p2'), photo('p3')], new Date('2026-12-05T00:00:00Z'));
+    expect(copy.displays.map((d) => d.id)).toEqual([r.id]);
+    expect(copy.photos!.map((p) => p.id)).toEqual(['p1', 'p3']);
+    const text = JSON.stringify(copy);
+    expect(looksLikeBackup(text)).toBe(true);
+    expect(parseBackup(text).displays[0].title).toBe('Halloween 2026');
+    expect(planCopy(r, [photo('p1')]).photos).toEqual([]);
+    // Whatever else is on the clipboard: a phone number, a link, other JSON.
+    for (const other of ['317-555-0142', 'https://example.test/', '{"a":1}', '']) expect(looksLikeBackup(other)).toBe(false);
   });
 
   it('never overwrites: a display that already exists comes in as a copy', () => {

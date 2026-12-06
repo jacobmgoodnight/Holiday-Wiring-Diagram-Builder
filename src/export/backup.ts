@@ -32,6 +32,22 @@ export function makeBackup(displays: StoredDisplay[], now = new Date(), photos: 
   return { format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: now.toISOString(), displays, photos };
 }
 
+/** The photos a display uses: those its photo views show. */
+export const photoIdsOf = (d: Display): string[] => [...new Set((d.views ?? []).map((v) => v.photoId))];
+
+/**
+ * One plan, for *Copy plan to paste elsewhere*: a backup holding just this display and the
+ * photos it uses, so *Paste a copied plan* in another copy of the app (another phone, or a
+ * host such as the CRM) imports it like a backup file, without the file.
+ */
+export function planCopy(rec: StoredDisplay, photos: BackupPhoto[], now = new Date()): Backup {
+  const ids = new Set(photoIdsOf(rec.display));
+  return makeBackup([rec], now, photos.filter((p) => ids.has(p.id)));
+}
+
+/** Does this pasted text look like a plan or backup at all? (Anything else gets a plain "copy a plan first".) */
+export const looksLikeBackup = (text: string) => text.trimStart().startsWith('{') && text.includes(BACKUP_FORMAT);
+
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
 function checkDisplay(d: unknown, i: number): asserts d is StoredDisplay {

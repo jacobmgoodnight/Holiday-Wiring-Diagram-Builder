@@ -1005,3 +1005,21 @@ steps into its takedown checklist).
   matched to its outlet and story before the ties come off. The words make it readable printed
   in black and white; the dots print in colour. Marks off: the labels are as before.
 
+## One plan, copied and pasted
+
+Moving one plan to another phone, or into a business app built on this editor (the CRM), took a
+backup file: download it, find it, import it. On an iPhone that means the Files app, and a
+Home Screen web app can't be a share target there.
+
+* **D83. Copy plan to paste elsewhere / Paste a copied plan.** ⋯ → 📁 Backup and files. *Copy*
+  puts the open plan on the clipboard as a backup with just that display and the photos its
+  views show (`planCopy`, the same format and version as a backup file, so either way of moving
+  it reads the other). *Paste* reads the clipboard and imports it through the same path as
+  *Import a backup* (`importBackupText`): a new display, photos stored first (a host keeps its
+  own photo ids), and a display already here comes in as "(imported)", never overwritten.
+  Safari allows a clipboard write only straight from the tap, so the text goes over as a promise
+  inside a `ClipboardItem` while it's being made, with `writeText` as the fallback
+  (`browser/clipboard.ts`); if both are refused, the plan downloads as a file instead. If the
+  clipboard can't be read (no permission, or Safari's *Paste* button dismissed), a box opens to
+  paste into by hand. Text that isn't a plan (`looksLikeBackup`) adds nothing and says to copy
+  one first. Nothing changes for anyone who doesn't use it.
