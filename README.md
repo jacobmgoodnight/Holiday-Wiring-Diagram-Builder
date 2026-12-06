@@ -259,9 +259,15 @@ data model, phases and the decisions that need your review.
 * **⋯ menu**: Rename this plan, Copy for next year, Shopping list, Your gear across plans and
   Sync with other devices up top; the rest folds into three groups (tap one to open it):
   **🖨 Print and labels** (Install sheet, Labels and zip ties, Print the plan diagram),
-  **🕘 History** (Restore points, Changes since last year) and **📁 Backup and files** (Back up
-  all displays, Import a backup, Excel download and import, Items as CSV, Device list for
-  dashboard, Edit as text). Delete this display is last.
+  **🕘 History** (Restore points, Changes since last year) and **📁 Backup and files** (Copy plan
+  to paste elsewhere, Paste a copied plan, Back up all displays, Import a backup, Excel download
+  and import, Items as CSV, Device list for dashboard, Edit as text). Delete this display is last.
+* **Move one plan to another phone or app**: ⋯ → 📁 Backup and files → **Copy plan to paste
+  elsewhere** puts the plan and its photos on the clipboard; in the other copy of the app (or a
+  business app built on this editor), ⋯ → **Paste a copied plan** adds it as a new display. No
+  file to save or find, which suits an iPhone; with Apple's Universal Clipboard it also goes from
+  an iPhone to a Mac. If the browser won't share the clipboard, a box opens to paste into by
+  hand, and a copy the browser refuses downloads as a file instead.
 * **My presets**: "Save as preset" on any item; it then shows in the picker.
 * **Back up regularly**: one tap on **Back up** (💾 on a phone) in the top bar downloads every
   display as one JSON file; ⋯ → 📁 Backup and files → **Import a backup** restores it. Everything lives in this browser, and

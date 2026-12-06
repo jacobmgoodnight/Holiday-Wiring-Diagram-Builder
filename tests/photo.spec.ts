@@ -110,6 +110,56 @@ test('photo and placements survive a reload; a backup carries the photo', async 
   expect(withPhoto.display.nodes.O01.placements).toBeTruthy();
 });
 
+test('copy a plan with its photo, and paste it into another copy of the app (D83)', async ({ page, browser, context, isMobile }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await sampleHouse(page);
+  await page.getByRole('button', { name: /Place from plan/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /O01/ }).click();
+  await tap(page, 580, 700);
+  await menuItem(page, 'Copy plan to paste elsewhere');
+  await expect(page.locator('.toast')).toContainText(/Copied "New display \d{4}" and its photo\. In the other app: ⋯ → Paste a copied plan\./);
+  const json = await page.evaluate(() => navigator.clipboard.readText());
+  const copy = JSON.parse(json);
+  expect(copy.displays).toHaveLength(1);
+  expect(copy.photos).toHaveLength(1);
+  expect(copy.displays[0].display.views[0].photoId).toBe(copy.photos[0].id);
+
+  // Another copy of the app (another phone, or the CRM): nothing of this plan there yet.
+  const fresh = async (permissions: string[]) => {
+    const ctx = await browser.newContext({ baseURL: 'http://localhost:4173/', storageState: 'tests/storage-state.json', isMobile, hasTouch: isMobile, viewport: page.viewportSize(), permissions });
+    const other = await ctx.newPage();
+    await other.goto('./');
+    await expect(other.getByRole('combobox', { name: 'Display' })).toBeVisible();
+    return other;
+  };
+  const other = await fresh(['clipboard-read', 'clipboard-write']);
+  // Something else on the clipboard: nothing is added.
+  await other.evaluate(() => navigator.clipboard.writeText('317-555-0142'));
+  await menuItem(other, 'Paste a copied plan');
+  await expect(other.locator('.toast')).toContainText('Nothing to paste yet');
+  await other.evaluate((t) => navigator.clipboard.writeText(t), json);
+  await menuItem(other, 'Paste a copied plan');
+  await expect(other.locator('.toast')).toContainText(/Pasted "New display \d{4}"/);
+  await expect(other.getByRole('combobox', { name: 'Display' })).toContainText(/New display \d{4}/);
+  await other.getByRole('button', { name: 'Photo', exact: true }).click();
+  await expect(other.locator('.photo-stage img')).toBeVisible();
+  await expect(other.getByRole('button', { name: 'O01 Outlet on photo' })).toBeVisible();
+  // Pasting the same plan again never overwrites it: it comes in as a copy.
+  await menuItem(other, 'Paste a copied plan');
+  await expect(other.locator('.toast')).toContainText('as a copy (it was already here)');
+  await other.context().close();
+
+  // A browser that won't hand over the clipboard: paste by hand into the box.
+  const denied = await fresh([]);
+  await menuItem(denied, 'Paste a copied plan');
+  const box = denied.getByRole('dialog', { name: 'Paste a copied plan' });
+  await expect(box).toBeVisible();
+  await box.getByLabel('Copied plan').fill(json);
+  await box.getByRole('button', { name: 'Add the plan' }).click();
+  await expect(denied.locator('.toast')).toContainText(/Pasted "New display \d{4}"/);
+  await denied.context().close();
+});
+
 test('desktop: drag a marker to move it; removing the photo can be undone', async ({ page, isMobile }) => {
   test.skip(!!isMobile, 'mouse drag');
   await sampleHouse(page);

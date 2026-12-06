@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Diagram } from './diagram/Diagram';
 import { downloadBlob, downloadPng, downloadSvg, downloadText, fileSlug } from './browser/exportImage';
-import { BackupError, makeBackup, parseBackup, planImport } from './export/backup';
+import { type BackupPhoto, BackupError, looksLikeBackup, makeBackup, parseBackup, photoIdsOf, planCopy, planImport } from './export/backup';
+import { copyText, pastedText } from './browser/clipboard';
 import { displayToCsv } from './export/csv';
 import { type LayoutDirection, clusterList, clusterOf, layoutDisplay } from './diagram/layout';
 import { layoutToSvg } from './diagram/svg';
@@ -34,7 +35,7 @@ import { bulbTally, photoNote } from './export/takeoff';
 import { iconFor, presetFromNode, presetText, suggest } from './presets/custom';
 import { PRESETS, type Preset, presetById } from './presets/presets';
 import { noteUsed } from './browser/prefs';
-import type { Snapshot, StoredDisplay } from './store/types';
+import type { Snapshot, StoredDisplay, StoredPhoto } from './store/types';
 import { lineIdsFromStored, toStored } from './store/types';
 import { SAMPLE_OUTLINE } from './sample';
 import {
@@ -69,7 +70,7 @@ import { readDraft, readFolded, writeDraft, writeFolded } from './browser/drafts
 import { type InstallDirection, InstallTab } from './ui/InstallTab';
 import { DiagramPrint } from './ui/PlanDiagrams';
 import { BinLabels } from './ui/BinLabels';
-import { ChangesDialog, CopyDialog, NameDialog, RestoreDialog } from './ui/Dialogs';
+import { ChangesDialog, CopyDialog, NameDialog, PasteDialog, RestoreDialog } from './ui/Dialogs';
 import { LabelSheet } from './ui/LabelSheet';
 import { setMarks } from './export/labels';
 import { FindBox } from './ui/FindBox';
@@ -304,7 +305,7 @@ export function App() {
   const [tag, setTag] = useState('');
   /** Plan: highlight what is not on a photo yet. */
   const [missingOnly, setMissingOnly] = useState(false);
-  const [dialog, setDialog] = useState<null | 'restore' | 'copy' | 'changes'>(null);
+  const [dialog, setDialog] = useState<null | 'restore' | 'copy' | 'changes' | 'paste'>(null);
   const [changes, setChanges] = useState<{ source: string | null; list: Change[] | null } | null>(null);
   const lastAuto = useRef(new Map<string, number>());
   const [custom, setCustom] = useState<Preset[]>([]);
@@ -1013,9 +1014,53 @@ export function App() {
     showToast('Device list downloaded. Your dashboard can read this file.');
   };
 
-  const importBackup = async (file: File) => {
+  /**
+   * Copy plan to paste elsewhere (D83): this plan and its photos, as text on the clipboard, for
+   * *Paste a copied plan* in another copy of the app (another phone, or the CRM). It must start
+   * straight from the tap (see browser/clipboard.ts), so the text is still being made when the
+   * copy starts. If the browser won't copy, the same thing downloads as a backup file.
+   */
+  const copyPlan = () => {
+    if (!doc) return;
+    const { id, text, result } = doc;
+    const made = (async () => {
+      await flush();
+      const rec = (persist.current && (await getDisplay(id))) || toStored(text, result.display, result.lineNodeIds);
+      const photos = (await Promise.all(photoIdsOf(rec.display).map((pid) => getPhoto(pid)))).filter((p): p is StoredPhoto => !!p);
+      const copy = planCopy(rec, await Promise.all(photos.map(toBackupPhoto)));
+      return { copy, json: JSON.stringify(copy) };
+    })();
+    void (async () => {
+      const ok = await copyText(made.then((m) => m.json));
+      try {
+        const { copy, json } = await made;
+        const n = copy.photos?.length ?? 0;
+        const what = `"${copy.displays[0].title}"${n ? ` and its photo${n === 1 ? '' : 's'}` : ''}`;
+        if (ok) showToast(`Copied ${what}. In the other app: ⋯ → Paste a copied plan.`);
+        else {
+          downloadText(json, `${fileSlug(copy.displays[0].title)}-plan.json`, 'application/json');
+          showToast(`This browser wouldn't copy, so ${what} downloaded as a file instead. In the other app, bring it in with ⋯ → Import a backup.`);
+        }
+      } catch {
+        showToast('Could not copy this plan.');
+      }
+    })();
+  };
+
+  /** Paste a copied plan (D83): the clipboard's plan comes in as a new display, as a backup file would. */
+  const pastePlan = async () => {
+    const text = await pastedText();
+    // No access to the clipboard (or Safari's Paste button dismissed): a box to paste into.
+    if (text === null) return setDialog('paste');
+    if (!looksLikeBackup(text)) return showToast('Nothing to paste yet. In the other app, open the plan, then ⋯ → Copy plan to paste elsewhere.');
+    await importBackupText(text, true);
+  };
+
+  const importBackup = async (file: File) => importBackupText(await file.text(), false);
+
+  const importBackupText = async (json: string, pasted: boolean) => {
     try {
-      const backup = parseBackup(await file.text());
+      const backup = parseBackup(json);
       await flush();
       const existing = new Set((await listDisplays()).map((d) => d.id));
       const planned = planImport(existing, backup.displays, newId);
@@ -1033,9 +1078,10 @@ export function App() {
       syncSoon.current();
       if (planned.length) await switchTo(planned[0].id);
       const copies = planned.filter((r) => r.title.endsWith('(imported)')).length;
-      showToast(`Imported ${planned.length} display${planned.length === 1 ? '' : 's'}${copies ? `; ${copies} already here came in as copies` : ''}.`);
+      if (pasted && planned.length === 1) showToast(`Pasted "${planned[0].title}"${copies ? ' as a copy (it was already here)' : ''}.`);
+      else showToast(`Imported ${planned.length} display${planned.length === 1 ? '' : 's'}${copies ? `; ${copies} already here came in as copies` : ''}.`);
     } catch (e) {
-      showToast(e instanceof BackupError ? e.message : 'Could not read that file.');
+      showToast(e instanceof BackupError ? e.message : pasted ? 'Could not read the copied plan.' : 'Could not read that file.');
     }
   };
 
@@ -1219,10 +1265,8 @@ export function App() {
     if (p) addPreset(p, it.target ?? { parent: null });
   };
 
-  const exportBackupPhotos = async () => {
-    const all = await allPhotos();
-    return Promise.all(all.map(async (p) => ({ id: p.id, type: p.blob.type || 'image/jpeg', width: p.width, height: p.height, base64: await blobToBase64(p.blob) })));
-  };
+  const toBackupPhoto = async (p: StoredPhoto): Promise<BackupPhoto> => ({ id: p.id, type: p.blob.type || 'image/jpeg', width: p.width, height: p.height, base64: await blobToBase64(p.blob) });
+  const exportBackupPhotos = async () => Promise.all((await allPhotos()).map(toBackupPhoto));
 
   const removeCurrent = async () => {
     if (!doc || !persist.current) return;
@@ -1564,6 +1608,12 @@ export function App() {
               </details>
               <details className="menu-group" name="menu-group">
                 <summary>📁 Backup and files</summary>
+                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); copyPlan(); }}>
+                  Copy plan to paste elsewhere
+                </button>
+                <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); void pastePlan(); }}>
+                  Paste a copied plan
+                </button>
                 <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); void exportBackup(); }}>
                   Back up all displays (JSON)
                 </button>
@@ -1990,6 +2040,16 @@ export function App() {
       )}
       {dialog === 'copy' && (
         <CopyDialog from={title} suggested={nextTitle(title)} onCopy={(t) => void copyDisplay(t)} onClose={() => setDialog(null)} />
+      )}
+      {dialog === 'paste' && (
+        <PasteDialog
+          onPaste={(text) => {
+            setDialog(null);
+            if (looksLikeBackup(text)) void importBackupText(text, true);
+            else showToast('That is not a copied plan. In the other app, open the plan, then ⋯ → Copy plan to paste elsewhere.');
+          }}
+          onClose={() => setDialog(null)}
+        />
       )}
       {dialog === 'changes' && changes && (
         <ChangesDialog source={changes.source} changes={changes.list} onShow={showOnDiagram} onClose={() => setDialog(null)} />

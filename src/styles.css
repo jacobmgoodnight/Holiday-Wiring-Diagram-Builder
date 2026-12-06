@@ -343,6 +343,7 @@ button.danger { color: var(--err); }
 .change-list li { padding: 6px 0; border-top: 1px solid var(--line); }
 .sheet-body .field.wide { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
 .sheet-body .field.wide input { min-height: 44px; font: inherit; font-size: 16px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+.sheet-body .field textarea.paste-box { font-size: 16px; min-height: 96px; word-break: break-all; }
 @media (max-width: 720px) {
   .field-mode { padding: 4px 12px 32px; }
   .menu-list { right: -48px; }
