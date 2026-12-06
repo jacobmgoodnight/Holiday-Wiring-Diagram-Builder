@@ -310,9 +310,11 @@ data model, phases and the decisions that need your review.
 
 ## Device file for other tools
 
-**Device list for dashboard (JSON)** downloads `<display>-devices.json`, a flat list your
-show-control dashboard (or anything else) can read, so devices are entered only here. It is
-an export only; edit devices in this app.
+**Device list for dashboard (JSON)** downloads `<display>-devices.json`, a flat list of the
+devices in a display for other tools to read. It is an export only; edit devices in this app.
+Holiday Show Control cannot import this format yet (it reads its own device-import JSON,
+Projection Studio manifests and old Blueprint backups), so for now the file is for your own
+scripts or a future importer.
 
 ```jsonc
 {
@@ -405,6 +407,9 @@ src/ui/PresetPicker.tsx               icon picker (Recent, Favourites, search)
 src/ui/NodePanel.tsx                  item details panel
 src/model/actions.ts                  add / re-plug / unplug / delete / edit (pure, tested)
 src/model/history.ts                  undo/redo shared by both editors
+src/sync/                             optional end-to-end encrypted sync: code, crypto, merge, engine
+src/loads/loads.ts                    watts/amps load maths (the load check is off in this app)
+src/browser/                          browser-only helpers: clipboard, geocoding, night preview, picture export, drafts, update prompt
 src/outline/sync.ts                   model → outline after diagram edits
 src/presets/presets.ts                preset library
 src/model/season.ts                   copy for next year, compare, restore-point retention
