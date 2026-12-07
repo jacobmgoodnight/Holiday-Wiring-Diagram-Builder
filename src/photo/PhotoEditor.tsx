@@ -11,6 +11,7 @@ import { TONE_COLORS } from '../diagram/svg';
 import {
   scaleOnFor,
   lengthFtAlong,
+  wrapFactor,
   hasScale,
   gapFt,
   drawnAsLights,
@@ -810,7 +811,11 @@ export function PhotoEditor(props: PhotoEditorProps) {
   const drawing = intent?.type === 'draw' ? intent : undefined;
   const draftNode = drawing && draftBase ? { ...draftBase, ...(opts ?? {}) } : undefined;
   const draftPlacement: Placement | undefined =
-    drawing && draft.length >= (drawing.area ? 3 : 2) ? { kind: drawing.area ? 'area' : 'path', points: draft } : undefined;
+    drawing && draft.length >= (drawing.area ? 3 : 2)
+      ? drawing.area
+        ? { kind: 'area', points: draft }
+        : { kind: 'path', points: draft, ...(!fanMode && shapeMode === 'wrap' ? { wrap: true } : {}) }
+      : undefined;
   const corners = segs.reduce((sum, sg) => sum + sg.c, 0);
   /** Drawing a run by tapping along (not a bush, a shape or a mega tree). */
   const freeRun = !!drawing && !drawing.area && !fanMode && shapeMode === 'free';
@@ -1842,7 +1847,8 @@ export function Lights(props: LightsProps) {
       const s = areaSizeFt(placement, view, on);
       if (s) info = ` · ~${Math.round(s.w)}×${Math.round(s.h)} ft`;
     } else {
-      const ft = lengthFtAlong(shape, view, on) ?? 0;
+      // A wrap counts the lights round the post, not the zigzag drawn (D85).
+      const ft = (lengthFtAlong(shape, view, on) ?? 0) * (placement.kind === 'path' && placement.wrap ? wrapFactor(shape) : 1);
       info = ` · ~${Math.round(ft)} ft${style !== 'plain' ? ` · ${bulbCount(ft, spacingInOf(node))} bulbs` : ''}`;
     }
   }

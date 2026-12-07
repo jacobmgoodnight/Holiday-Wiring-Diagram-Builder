@@ -571,6 +571,9 @@ test('a column wrap starts as a spiral and counts the lights going round the pos
   await page.locator('.photo-banner').getByRole('button', { name: 'Done' }).click();
   await expect(page.getByRole('button', { name: 'L01 Column wrap light run' })).toBeVisible();
   await expect(page.getByLabel('Point 3 of L01')).toHaveCount(1); // a zigzag, not a line
+  const label = page.locator('.photo-stage text', { hasText: /^L01 · ~\d+ ft/ });
+  await expect(label).toHaveCount(1);
+  const onPhoto = Number(/~(\d+) ft/.exec((await label.textContent())!)![1]);
 
   // The lights go round the post, a turn every 1.5 ft: ~19 ft, not 8.
   await page.keyboard.press('Escape');
@@ -580,6 +583,7 @@ test('a column wrap starts as a spiral and counts the lights going round the pos
   const ft = Number(/~(\d+) ft/.exec((await lights.textContent())!)![1]);
   expect(ft).toBeGreaterThan(15);
   expect(ft).toBeLessThan(23);
+  expect(onPhoto).toBe(ft); // the photo's label says the same
 });
 
 test('press and hold shows a magnifier; the point lands where you let go; phones give the photo the screen', async ({ page, isMobile }) => {
