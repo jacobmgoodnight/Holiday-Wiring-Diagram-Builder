@@ -121,6 +121,9 @@ data model, phases and the decisions that need your review.
     stringer is wire with sockets, cut to length, with bulbs, plugs and females bought
     separately. The shopping list counts strings for one and a spool, bulbs by colour and
     plugs for the other.
+  * **🏛️ Column wrap**: minis spiralled up a porch column or post. It starts in **🌀 Wrap**
+    (tap the bottom, then the top), and its length is the spiral round the post (an 8 ft post
+    about 1 ft across takes ~19 ft), not the zigzag drawn on the photo.
   * **Measure** several things: they are combined into one scale and the photo says how well
     they agree (a big difference usually means they are at different distances).
   * **Measure** offers common sizes: double garage door 16 ft, single 8–9 ft, front door
@@ -242,6 +245,10 @@ data model, phases and the decisions that need your review.
   and its females, extension cords by length, gear and props. Lengths come from each item,
   or from the measured photo (~). "Only items marked New this year" lists what to buy.
   Copy as text or download a CSV; tap an ID to jump to that item.
+  * **Strands and wire**: a lights item's details take **Strands** (how many strands it uses,
+    counted or planned) and, under **Lights**, its **Wire** colour (green, white, black or
+    brown). Each light line names its wire, so green-wire and white-wire minis are bought
+    apart, and runs, bushes and mega trees with strands counted are bought by the strand.
   * **Prices and budget**: type a price per string, foot, cord or each; the list shows each
     line's cost and **Total · bought · left to buy**. Tick what you have bought. Prices carry
     into next year; the ticks start fresh. The CSV includes the quantities to buy, prices
@@ -249,7 +256,8 @@ data model, phases and the decisions that need your review.
 * **Gear numbers across plans**: extension cords (C), splitters (S), smart plugs and timers
   (K), controllers (P) and totes (T) are numbered across all your plans, so C05 is one
   physical cord with one label even when the front and the back are separate plans. "+ Add"
-  offers **Your gear from other plans** to reuse a cord you already own under its number.
+  keeps **Your gear from other plans** folded at the bottom (most plans are other houses):
+  open it to reuse a cord you already own under its number.
   ⋯ → **Your gear across plans** lists every piece and where it is used, and flags a number
   used for two different things (fix with **Give it a new number** or **Same as**). Example
   plans are left out.

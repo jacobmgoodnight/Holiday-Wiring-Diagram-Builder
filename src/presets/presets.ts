@@ -59,6 +59,7 @@ export const PRESETS: Preset[] = [
   { id: 'mini', name: 'Mini-light string', icon: '✨', group: 'load', kind: 'load', category: 'mini', label: 'Mini lights', outputs: 1, spacingIn: 4, keywords: 'string fairy end to end' },
   { id: 'icicle', name: 'Icicle lights', icon: '🧊', group: 'load', kind: 'load', category: 'icicle', label: 'Icicle lights', outputs: 1, spacingIn: 4, keywords: 'drops eaves' },
   { id: 'net', name: 'Net lights (bush)', icon: '🌳', group: 'load', kind: 'load', category: 'icicle', label: 'Net lights', outputs: 1, spacingIn: 4, keywords: 'bush shrub hedge net' },
+  { id: 'column', name: 'Column wrap', icon: '🏛️', group: 'load', kind: 'load', category: 'mini', label: 'Column wrap', outputs: 1, spacingIn: 4, hint: 'Minis spiralled up a porch column or post', keywords: 'pillar post porch column wrap spiral railing banister' },
   { id: 'bushmini', name: 'Bush wrap (minis)', icon: '🌿', group: 'load', kind: 'load', category: 'mini', label: 'Bush mini lights', outputs: 1, spacingIn: 4, keywords: 'bush shrub hedge wrap twinkle' },
   { id: 'pixel', name: 'Pixel tree', icon: '🌈', group: 'load', kind: 'load', category: 'pixel', label: 'Pixel tree', keywords: 'wled rgb mega tree' },
   { id: 'megatree', name: 'Mega tree', icon: '🎄', group: 'load', kind: 'load', category: 'tree', label: 'Mega tree', outputs: 1, spacingIn: 4, hint: 'Strands from the top to a ring on the ground', keywords: 'pixel mega tree cone strands topper' },

@@ -23,7 +23,9 @@ test('gear across plans: one number per thing, clashes fixed in a tap, gear reus
   await page.locator('.react-flow__node[aria-label^="O01"]').click();
   await page.getByRole('region', { name: 'Selected O01' }).getByRole('button', { name: '+ Plug in' }).click();
   const picker = page.getByRole('dialog', { name: 'Plug into O01' });
-  await expect(picker.getByRole('heading', { name: 'Your gear from other plans' })).toBeVisible();
+  // Folded at the bottom: most plans are other houses with other gear (D84).
+  await expect(picker.getByRole('button', { name: 'Add C02 10 ft black cord' })).toBeHidden();
+  await picker.getByText(/^Your gear from other plans \(\d+\)/).click();
   await picker.getByRole('button', { name: 'Add C02 10 ft black cord' }).click();
   await expectText(page, { contains: 'C02 black cord 10ft' });
   // A brand-new cord gets a number no plan has used.

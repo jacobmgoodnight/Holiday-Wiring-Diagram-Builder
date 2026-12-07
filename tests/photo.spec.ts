@@ -308,7 +308,7 @@ test('save the photo with its lights as a picture, and get a shopping list with 
   await menuItem(page, 'Shopping list…');
   const list = page.getByRole('dialog', { name: 'Shopping list' });
   const lights = list.getByRole('region', { name: 'Lights along the house' });
-  await expect(lights).toContainText('C9/C7 light strings · Warm white · 12″ apart');
+  await expect(lights).toContainText('C9/C7 light strings · Warm white · green wire · 12″ apart');
   await expect(lights).toContainText('~24 ft');
   await expect(lights).toContainText('(25 bulbs)');
   dl = page.waitForEvent('download');
@@ -553,6 +553,33 @@ test('shapes: outline a window from two corners, and a mega tree from three taps
   // It asks what the tree plugs into (L01 has an open end female); answer later.
   await page.locator('.photo-banner').getByRole('button', { name: 'Later' }).click();
   await expectText(page, { contains: 'Mega tree' });
+});
+
+test('a column wrap starts as a spiral and counts the lights going round the post (D85)', async ({ page }) => {
+  await sampleHouse(page);
+  await page.getByRole('button', { name: /Measure/ }).click();
+  await tap(page, 1040, 760);
+  await tap(page, 1340, 760);
+  await page.getByRole('button', { name: 'Double garage door 16 ft' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: '✏️ Draw lights' }).click();
+  await page.getByRole('button', { name: 'Draw Column wrap' }).click();
+  await expect(page.getByRole('group', { name: 'Shape' }).getByRole('button', { name: '🌀 Wrap' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.photo-banner')).toContainText('Tap the bottom, then the top of the post or trunk');
+  await tap(page, 560, 820);
+  await tap(page, 560, 670); // 150 px: an 8 ft post, drawn about 1 ft across
+  await page.locator('.photo-banner').getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('button', { name: 'L01 Column wrap light run' })).toBeVisible();
+  await expect(page.getByLabel('Point 3 of L01')).toHaveCount(1); // a zigzag, not a line
+
+  // The lights go round the post, a turn every 1.5 ft: ~19 ft, not 8.
+  await page.keyboard.press('Escape');
+  await menuItem(page, 'Shopping list…');
+  const lights = page.getByRole('dialog', { name: 'Shopping list' }).getByRole('region', { name: 'Lights along the house' });
+  await expect(lights).toContainText('Mini light strings');
+  const ft = Number(/~(\d+) ft/.exec((await lights.textContent())!)![1]);
+  expect(ft).toBeGreaterThan(15);
+  expect(ft).toBeLessThan(23);
 });
 
 test('press and hold shows a magnifier; the point lands where you let go; phones give the photo the screen', async ({ page, isMobile }) => {

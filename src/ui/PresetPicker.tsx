@@ -12,7 +12,10 @@ interface Props {
   suggested?: Preset[];
   /** Shown above everything when the search is empty (e.g. "Start here" on a new photo). */
   lead?: ReactNode;
-  /** Your gear from other plans (cords, splitters…), added with its own number. */
+  /**
+   * Your gear from other plans (cords, splitters…), added with its own number. Folded at the
+   * bottom, and last in a search: most plans are other houses with other gear (D84).
+   */
   gear?: Preset[];
   onPick: (preset: Preset) => void;
   onClose: () => void;
@@ -38,7 +41,7 @@ export function PresetPicker({ title, custom, onDeleteCustom, suggested = [], le
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const results = searchPresets(query, [...gear, ...custom, ...PRESETS]);
+  const results = searchPresets(query, [...custom, ...PRESETS, ...gear]);
   const favorites = favs.map((id) => presetById(id, custom)).filter((p): p is Preset => !!p);
 
   const tile = (p: Preset, key: string) => (
@@ -122,12 +125,6 @@ export function PresetPicker({ title, custom, onDeleteCustom, suggested = [], le
             </section>
           ) : (
             <>
-              {gear.length > 0 && (
-                <section>
-                  <h3>Your gear from other plans</h3>
-                  <div className="tiles">{gear.map((p) => tile(p, `g-${p.id}`))}</div>
-                </section>
-              )}
               {custom.length > 0 && (
                 <section>
                   <h3>My presets</h3>
@@ -142,6 +139,14 @@ export function PresetPicker({ title, custom, onDeleteCustom, suggested = [], le
                 <h3>Things that use power</h3>
                 <div className="tiles">{PRESETS.filter((p) => p.group === 'load').map((p) => tile(p, p.id))}</div>
               </section>
+              {gear.length > 0 && (
+                <details className="gear-fold">
+                  <summary>
+                    Your gear from other plans ({gear.length})<span className="muted small"> · the same cord or splitter, with its number</span>
+                  </summary>
+                  <div className="tiles">{gear.map((p) => tile(p, `g-${p.id}`))}</div>
+                </details>
+              )}
             </>
           )}
         </div>

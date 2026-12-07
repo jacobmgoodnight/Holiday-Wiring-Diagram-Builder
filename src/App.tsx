@@ -99,7 +99,7 @@ import {
   swapEnds,
   updateView,
 } from './photo/actions';
-import { type Pt, drawnAsLights, drawnAsRun, drawsAsArea, hasScale, runLengthFt, scaleOnFor, wiringLines } from './photo/geometry';
+import { type Pt, drawnAsLights, drawnAsRun, drawsAsArea, hasScale, isPostWrap, runLengthFt, scaleOnFor, wiringLines } from './photo/geometry';
 import { type LightOpts, lightPatch } from './photo/LightOptions';
 import { applyLookToAll, rememberLook, sameKind, withLook } from './photo/lightOpts';
 import { base64ToBlob, blobToBase64, prepareImage } from './photo/image';
@@ -1125,7 +1125,9 @@ export function App() {
 
   /** What a photo intent puts on the photo: a light item is drawn, anything else placed. */
   const photoIntentFor = (p: Preset, target?: Target): PhotoIntent =>
-    drawnAsRun(p) ? { type: 'draw', presetId: p.id, name: p.name, target, area: drawnAsLights(p) && drawsAsArea(p) } : { type: 'place', presetId: p.id, name: p.name, target };
+    drawnAsRun(p)
+      ? { type: 'draw', presetId: p.id, name: p.name, target, area: drawnAsLights(p) && drawsAsArea(p), shape: isPostWrap(p) ? 'wrap' : undefined }
+      : { type: 'place', presetId: p.id, name: p.name, target };
 
   /** Remember the look chosen for a kind of light, so the next one matches. */
   const remembered = (r: ActionResult, node: Pick<DisplayNode, 'kind' | 'label' | 'category'>, opts?: LightOpts): ActionResult =>
@@ -1197,10 +1199,10 @@ export function App() {
     }
   };
 
-  const finishRun = (it: PhotoIntent, points: Pt[], opts?: LightOpts, snap?: Target) => {
+  const finishRun = (it: PhotoIntent, points: Pt[], opts?: LightOpts, snap?: Target, wrap?: boolean) => {
     if (!photoView || it.type !== 'draw') return;
     setIntent(undefined);
-    const placement = it.area ? { kind: 'area' as const, points } : { kind: 'path' as const, points };
+    const placement = it.area ? { kind: 'area' as const, points } : { kind: 'path' as const, points, ...(wrap ? { wrap: true } : {}) };
     if (it.nodeId) {
       const id = it.nodeId;
       act(
@@ -1451,7 +1453,7 @@ export function App() {
             onSplice={() => setIntent({ type: 'splice', nodeId: selNode.id })}
             onSwapEnds={() => act((d) => swapEnds(d, selNode.id, photoView.id), () => showToast(`Swapped the plug and the end of ${selNode.id}`, true))}
             onPlace={() => setIntent({ type: 'place', nodeId: selNode.id, name: `${selNode.id} ${selNode.label}` })}
-            onDraw={(area) => setIntent({ type: 'draw', nodeId: selNode.id, name: `${selNode.id} ${selNode.label}`, area })}
+            onDraw={(area) => setIntent({ type: 'draw', nodeId: selNode.id, name: `${selNode.id} ${selNode.label}`, area, shape: !area && isPostWrap(selNode) ? 'wrap' : undefined })}
             defaultArea={drawnAsLights(selNode) && drawsAsArea(selNode)}
             onRemove={() => act((d) => setPlacement(d, selNode.id, photoView.id, null))}
             onUseLength={(ft) => act((d) => updateNode(d, selNode.id, { lengthFt: ft, lengthApprox: true }))}

@@ -1023,3 +1023,37 @@ Home Screen web app can't be a share target there.
   clipboard can't be read (no permission, or Safari's *Paste* button dismissed), a box opens to
   paste into by hand. Text that isn't a plan (`looksLikeBackup`) adds nothing and says to copy
   one first. Nothing changes for anyone who doesn't use it.
+
+## Other houses, column wraps, strands and wire
+
+Most plans are someone else's house: gear from my own plans is rarely what goes in. Porch
+columns were drawn by hand as a zigzag, and the shopping list could only guess strands from feet.
+
+* **D84. Gear from other plans folded at the bottom of the picker.** *+ New item* and
+  *+ Plug in* open on the kinds of thing (your presets, then built-ins). "Your gear from other
+  plans (N)" is a closed fold under them, opened with a tap, for the plan that reuses my own
+  cords and splitters with their numbers. Search lists it last. Nothing about the gear itself
+  changes; the CRM never shows it.
+* **D85. Column wrap.** A built-in item (🏛️ "Column wrap", minis at 4″) for a porch column,
+  pillar or post. Drawing it on the photo starts in 🌀 Wrap (tap the bottom, then the top), as
+  does any lights item named for a column, pillar or post (`isPostWrap`). A run drawn as a wrap
+  is stored as such (`wrap: true` on its path placement, kept when its points are dragged), and
+  its length is the spiral round the post, not the zigzag on the photo: each half turn on the
+  front is half the circumference across (π/2 × the drawn width) and the rise along
+  (`wrapFactor`, about 1.4× the zigzag). An 8 ft post drawn about 1 ft across, a turn every
+  1.5 ft, takes ~19 ft of lights. Runs drawn before, and any other shape, are measured as
+  before. The CRM already prices a column wrap by its name (`item.column_wrap`, each).
+* **D86. Strands and wire colour.** Lights items get a **Strands** field (*Strands each* when
+  Qty is more than 1) for how many strands it takes, as counted at the install or planned. It is
+  model-only, like notes: not in the outline, kept by text edits, copied with Duplicate.
+  The shopping list buys by it: a run line where every item has strands counted becomes
+  "N strands" (with the measured feet as detail); with some counted, the feet stay and the line
+  notes "N strands counted on L03"; a bush by its strands instead of a net or bush; a mega tree
+  by its count instead of 16. Each light line names its wire ("Mini light strings · Warm white ·
+  green wire · 4″ apart"), as the photo draws it: the colour chosen under Lights, else the
+  colour in the name, else green. Lines that differ only by wire are listed apart. Prices and
+  bought ticks are keyed as before (the name without the wire), so none typed before is lost;
+  when one line splits into two wires, the green keeps the key and the other gets its own, and a
+  line bought by the strand gets a key of its own, so a price per foot is never taken per strand.
+  The plan cards add "3 strands" and a wire that isn't green. No database change: the plan is
+  stored as JSON, and old plans simply have no strands.

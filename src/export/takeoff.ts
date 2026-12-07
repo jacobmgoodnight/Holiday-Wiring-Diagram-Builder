@@ -6,6 +6,7 @@
 import { clusterMembers } from '../diagram/layout';
 import { homeLink } from '../model/actions';
 import { MEGA_TREE_STRANDS } from '../photo/shapes';
+import { lightOptsOf } from '../photo/lightOpts';
 import { inlineFemales, isRun, isStringer } from '../model/graph';
 import type { Display, DisplayNode } from '../model/types';
 import { PALETTES, type Pt, areaSizeFt, areaStyle, bulbColors, bulbCount, drawnAsLights, hasScale, lengthFtAlong, paletteOf, runLengthFt, runStyle, scaleOnFor, spacingInOf, wiringLines } from '../photo/geometry';
@@ -90,6 +91,34 @@ export function lengthOf(display: Display, node: DisplayNode, viewId?: string): 
   return undefined;
 }
 
+/** Light strings come with green, white, black or brown wire: green unless chosen (as drawn). */
+export const wireOf = (n: DisplayNode): string => lightOptsOf(n).wireColor;
+
+/** Light lines whose wire isn't green: when they share a key with a green one, they get their own. */
+const otherWire = new WeakSet<object>();
+
+/**
+ * A light line's name with its wire colour (D86). Its price key stays the name without the
+ * wire, as before, so a price typed before still applies; a line by the strand, where it was
+ * by the foot or bush, gets a key of its own, so a price per foot is not taken per strand.
+ */
+function lightItem(plain: string, n: DisplayNode, byStrand = false): { item: string; key: string } {
+  const wire = wireOf(n);
+  const parts = plain.split(' · ');
+  // The wire goes after the colours: "Mini light strings · Warm white · green wire · 4″ apart".
+  const at = /″/.test(parts[parts.length - 1]) ? parts.length - 1 : parts.length;
+  parts.splice(at, 0, `${wire} wire`);
+  const line = { item: parts.join(' · '), key: byStrand ? `${plain} · by the strand` : plain };
+  if (wire !== 'green') otherWire.add(line);
+  return line;
+}
+
+/** `line`, made from `named` (lightItem), keeps its wire mark. */
+function keep<T extends object>(named: object, line: T): T {
+  if (otherWire.has(named)) otherWire.add(line);
+  return line;
+}
+
 const fmtFt = (ft: number, approx: boolean) => `${approx ? '~' : ''}${Math.round(ft)} ft`;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -137,6 +166,12 @@ export function photoNote(display: Display, node: DisplayNode): { text?: string;
       parts.push(plural(bulbCount(len.ft, spacingInOf(node)) * (node.qty ?? 1), 'bulb'));
     }
   }
+  // Strands as counted, and a wire that isn't the usual green (D86).
+  if (node.kind === 'load' && drawnAsLights(node)) {
+    if (node.strands) parts.push(`${plural(node.strands, 'strand')}${(node.qty ?? 1) > 1 ? ' each' : ''}`);
+    const wire = wireOf(node);
+    if (wire !== 'green') parts.push(`${wire} wire`);
+  }
   if (missing) parts.push('📷 not on a photo');
   return { text: parts.join(' · ') || undefined, missing };
 }
@@ -165,6 +200,11 @@ export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSec
     ids: string[];
     /** Stringers: female ends and inline females to fit. */
     females: number;
+    /** Strands entered (D86), and which items have them. */
+    strands: number;
+    counted: string[];
+    /** The light line's name with its wire: lightItem. */
+    named: { item: string; key: string };
   };
   const runs = new Map<string, RunGroup>();
   // Bushes and trees: one line each.
@@ -193,13 +233,17 @@ export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSec
         const [a, l, r] = pl.points.map((q) => [q[0] * v.width, q[1] * v.height]);
         slant = lengthFtAlong([a as Pt, [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2]], v, scaleOnFor(v, n, pl));
       }
-      bushes.push({
-        item: `${n.label} · ${colorsName(bulbColors(n))}`,
-        qty: `${MEGA_TREE_STRANDS} strands`,
-        buy: { n: MEGA_TREE_STRANDS, unit: 'strand' },
-        detail: slant ? `~${Math.round(slant)} ft each ≈ ${Math.round(slant * MEGA_TREE_STRANDS)} ft of lights` : 'measure the photo for the strand length',
-        ids: [n.id],
-      });
+      const k = n.strands ?? MEGA_TREE_STRANDS;
+      const named = lightItem(`${n.label} · ${colorsName(bulbColors(n))}`, n);
+      bushes.push(
+        keep(named, {
+          ...named,
+          qty: plural(k, 'strand'),
+          buy: { n: k, unit: 'strand' },
+          detail: slant ? `~${Math.round(slant)} ft each ≈ ${Math.round(slant * k)} ft of lights` : 'measure the photo for the strand length',
+          ids: [n.id],
+        }),
+      );
       continue;
     }
     if (n.kind === 'load' && drawnAsLights(n) && onBush(n)) {
@@ -211,13 +255,18 @@ export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSec
           : `about ${Math.round(size.w)} ft across`
         : 'measure the photo for its size';
       const nets = size && net ? Math.max(1, Math.ceil((size.w * size.h) / 24)) : undefined;
-      bushes.push({
-        item: `${n.label} · ${colorsName(bulbColors(n))}`,
-        qty: size ? `~${Math.round(size.w)}×${Math.round(size.h)} ft` : '1 bush',
-        detail,
-        ids: [n.id],
-        buy: nets ? { n: nets, unit: 'net' } : { n: 1, unit: 'bush' },
-      });
+      // Strands as counted win over a guess from the photo (D86).
+      const strands = n.strands ? n.strands * (n.qty ?? 1) : undefined;
+      const named = lightItem(`${n.label} · ${colorsName(bulbColors(n))}`, n, !!strands);
+      bushes.push(
+        keep(named, {
+          ...named,
+          qty: strands ? plural(strands, 'strand') : size ? `~${Math.round(size.w)}×${Math.round(size.h)} ft` : '1 bush',
+          detail: strands && size ? `~${Math.round(size.w)}×${Math.round(size.h)} ft` : strands ? undefined : detail,
+          ids: [n.id],
+          buy: strands ? { n: strands, unit: 'strand' } : nets ? { n: nets, unit: 'net' } : { n: 1, unit: 'bush' },
+        }),
+      );
       continue;
     }
     if (n.kind === 'load' && drawnAsLights(n)) {
@@ -225,8 +274,14 @@ export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSec
       const colors = bulbColors(n);
       const spacing = spacingInOf(n);
       const stringer = isStringer(n);
-      const item = stringer ? `C9 stringer · ${colorsName(colors)} · sockets ${spacing}″ apart` : `${STYLE_NAME[style]} · ${colorsName(colors)} · ${spacing}″ apart`;
-      const g: RunGroup = runs.get(item) ?? { item, style, stringer, ft: 0, approx: false, bulbs: 0, perColor: new Map(), missing: [], ids: [], females: 0 };
+      const plain = stringer ? `C9 stringer · ${colorsName(colors)} · sockets ${spacing}″ apart` : `${STYLE_NAME[style]} · ${colorsName(colors)} · ${spacing}″ apart`;
+      const named = lightItem(plain, n);
+      const item = named.item;
+      const g: RunGroup = runs.get(item) ?? { item, style, stringer, ft: 0, approx: false, bulbs: 0, perColor: new Map(), missing: [], ids: [], females: 0, strands: 0, counted: [], named };
+      if (n.strands) {
+        g.strands += n.strands * (n.qty ?? 1);
+        g.counted.push(n.id);
+      }
       if (stringer && n.outputs !== undefined) g.females += n.outputs;
       const len = lengthOf(display, n, opts.viewId);
       g.ids.push(n.id);
@@ -338,7 +393,13 @@ export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSec
               : !g.stringer && g.style === 'pathway'
                 ? { n: g.bulbs, unit: 'stake' }
                 : { n: Math.ceil(g.ft * 1.1), unit: 'ft' };
-        return { item: g.item, qty: g.ft > 0 ? fmtFt(g.ft, g.approx) : 'length not set', detail: parts.join(' · ') || undefined, ids: g.ids, buy };
+        // Strands as counted (D86): on every run here, they are what to buy; on some, noted.
+        if (!g.stringer && g.counted.length && g.counted.length === g.ids.length) {
+          const measured = g.ft > 0 ? `${fmtFt(g.ft, g.approx)} of lights` : undefined;
+          return keep(g.named, { item: g.item, qty: plural(g.strands, 'strand'), detail: measured, ids: g.ids, buy: { n: g.strands, unit: 'strand' }, key: `${g.named.key} · by the strand` });
+        }
+        if (g.counted.length) parts.push(`${plural(g.strands, 'strand')} counted on ${g.counted.join(', ')}`);
+        return keep(g.named, { item: g.item, qty: g.ft > 0 ? fmtFt(g.ft, g.approx) : 'length not set', detail: parts.join(' · ') || undefined, ids: g.ids, buy, key: g.named.key });
       }),
     });
   if (bushes.length) sections.push({ title: 'Bushes and trees', lines: bushes });
@@ -360,7 +421,19 @@ export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSec
   const each = (g: { item: string; n: number; ids: string[] }): TakeoffLine => ({ item: g.item, qty: `× ${g.n}`, ids: g.ids, buy: { n: g.n, unit: 'each' } });
   if (gear.size) sections.push({ title: 'Splitters, timers and controllers', lines: [...gear.values()].map(each) });
   if (props.size) sections.push({ title: 'Props and other lights', lines: [...props.values()].map(each) });
-  for (const sec of sections) for (const l of sec.lines) l.key = `${sec.title}|${l.item}`.toLowerCase();
+  // Keys: section and name. Two lines that differ only by wire (once one line) can't share
+  // one: the green one keeps it, the other wire gets its full name.
+  for (const sec of sections) {
+    const taken = new Set<string>();
+    const keyOf = (name: string) => `${sec.title}|${name}`.toLowerCase();
+    for (const l of sec.lines) if (!otherWire.has(l)) taken.add((l.key = keyOf(l.key ?? l.item)));
+    for (const l of sec.lines) {
+      if (!otherWire.has(l)) continue;
+      const k = keyOf(l.key ?? l.item);
+      l.key = taken.has(k) ? keyOf(l.key?.endsWith(' · by the strand') ? `${l.item} · by the strand` : l.item) : k;
+      taken.add(l.key);
+    }
+  }
   return sections;
 }
 

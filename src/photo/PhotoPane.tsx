@@ -6,14 +6,14 @@ import { iconFor } from '../presets/custom';
 import { PRESETS } from '../presets/presets';
 import { Sheet } from '../ui/Sheet';
 import type { Target } from '../model/actions';
-import { type Pt, drawnAsLights, drawnAsRun, drawsAsArea, unplaced, hasScale } from './geometry';
+import { type Pt, drawnAsLights, drawnAsRun, drawsAsArea, isPostWrap, unplaced, hasScale } from './geometry';
 import type { LightOpts } from './LightOptions';
 import { type LightNode, PhotoEditor, type PhotoEditorProps, type PhotoIntent } from './PhotoEditor';
 import { PictureSheet } from './Picture';
 import { readNightLevel, saveNightLevel } from '../browser/night';
 
 /** Light styles offered by "Draw lights" (built-in presets): along the house, and on bushes. */
-const RUN_PRESETS = ['c9', 'c9stringer', 'mini', 'icicle', 'pathway'];
+const RUN_PRESETS = ['c9', 'c9stringer', 'mini', 'icicle', 'column', 'pathway'];
 const AREA_PRESETS = ['net', 'bushmini', 'tree', 'megatree'];
 
 interface Props {
@@ -33,7 +33,7 @@ interface Props {
   /** Open the icon picker; the chosen preset is then placed with a tap. */
   onAddItem: () => void;
   onPlacePoint: (intent: PhotoIntent, at: Pt) => void;
-  onFinishRun: (intent: PhotoIntent, points: Pt[], opts?: LightOpts, snap?: Target) => void;
+  onFinishRun: (intent: PhotoIntent, points: Pt[], opts?: LightOpts, snap?: Target, wrap?: boolean) => void;
   onSkipPlacing: (intent: PhotoIntent) => void;
   /** The item or preset being drawn, for the live preview and its light options. */
   draftBase?: LightNode;
@@ -348,7 +348,7 @@ export function PhotoPane(props: Props) {
                       aria-label={g.area && p.id !== 'megatree' ? `Light a bush with ${p.name}` : `Draw ${p.name}`}
                       onClick={() => {
                         setSheet(null);
-                        props.setIntent({ type: 'draw', presetId: p.id, name: p.name, area: g.area });
+                        props.setIntent({ type: 'draw', presetId: p.id, name: p.name, area: g.area, shape: !g.area && isPostWrap(p) ? 'wrap' : undefined });
                       }}
                     >
                       <span className="tile-icon" aria-hidden="true">
@@ -411,7 +411,7 @@ export function PhotoPane(props: Props) {
                     setSheet(null);
                     props.setIntent(
                       drawnAsRun(n)
-                        ? { type: 'draw', nodeId: n.id, name: `${n.id} ${n.label}`, area: drawnAsLights(n) && drawsAsArea(n) }
+                        ? { type: 'draw', nodeId: n.id, name: `${n.id} ${n.label}`, area: drawnAsLights(n) && drawsAsArea(n), shape: isPostWrap(n) ? 'wrap' : undefined }
                         : { type: 'place', nodeId: n.id, name: `${n.id} ${n.label}` },
                     );
                   }}
