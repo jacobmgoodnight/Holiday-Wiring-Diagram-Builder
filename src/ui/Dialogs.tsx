@@ -49,19 +49,22 @@ export function RestoreDialog(props: {
 }
 
 /** Naming a plan: renaming it (⋯ menu), or right after New ("Later" keeps the default). */
-export function NameDialog(props: { heading: string; current: string; fresh?: boolean; onSave: (name: string) => void; onClose: () => void }) {
+/** A name to type: a plan's, or an item's (D87). Opens with the name selected, so typing replaces it. */
+export function NameDialog(props: {
+  heading: string;
+  current: string;
+  fresh?: boolean;
+  /** What the field is called for screen readers and tests. */
+  label?: string;
+  /** Examples under the field. */
+  hint?: string;
+  onSave: (name: string) => void;
+  onClose: () => void;
+}) {
   const [name, setName] = useState(props.current);
   const input = useRef<HTMLInputElement>(null);
-  // After the sheet has taken focus: into the name, all selected, so typing replaces it.
-  useEffect(() => {
-    const t = window.setTimeout(() => {
-      input.current?.focus();
-      input.current?.select();
-    }, 0);
-    return () => window.clearTimeout(t);
-  }, []);
   return (
-    <Sheet title={props.heading} onClose={props.onClose}>
+    <Sheet title={props.heading} onClose={props.onClose} focus={input}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -70,9 +73,9 @@ export function NameDialog(props: { heading: string; current: string; fresh?: bo
       >
         <label className="field wide">
           <span>Name</span>
-          <input ref={input} aria-label="Plan name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+          <input ref={input} aria-label={props.label ?? 'Plan name'} value={name} maxLength={80} enterKeyHint="done" onChange={(e) => setName(e.target.value)} />
         </label>
-        <p className="small muted">For example “Front yard 2026”, “Christmas 2026” or “Halloween backyard”.</p>
+        <p className="small muted">{props.hint ?? 'For example “Front yard 2026”, “Christmas 2026” or “Halloween backyard”.'}</p>
         <div className="row">
           <button type="submit" className="primary" disabled={!name.trim()}>
             Save

@@ -1057,3 +1057,19 @@ columns were drawn by hand as a zigzag, and the shopping list could only guess s
   line bought by the strand gets a key of its own, so a price per foot is never taken per strand.
   The plan cards add "3 strands" and a wire that isn't green. No database change: the plan is
   stored as JSON, and old plans simply have no strands.
+
+## Renaming on a phone
+
+Renaming an item put a small box (13px text) inside the zoomed plan. iPhone Safari zooms the
+page into any text box under 16px, and puts its keyboard up only when the focus happens inside
+the tap, so on a phone a rename could look like nothing happened. On the photo and install tabs,
+Rename only opened the details.
+
+* **D87. Rename in a sheet on phones and off the plan tab.** On a phone (any tab), and on the
+  photo and install tabs on a computer, **Rename** (and tapping the name in the selection bar,
+  or double-tapping an item on the plan) opens "Rename L01": a full-size field (16px) with the
+  name selected, so typing replaces it, and Save / Cancel; Enter (Done) saves. On a computer's
+  plan tab nothing changes: F2, double-click or Rename edit in place. The sheet opens inside the
+  tap (`flushSync`) and focuses its field in a layout effect (`Sheet`'s `focus`), so an iPhone
+  puts the keyboard up at once; *Rename this plan…* opens the same way. The name is saved
+  through the same path as before (`commitRename`), so the outline and undo work as they did.

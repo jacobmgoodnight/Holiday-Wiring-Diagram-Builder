@@ -21,6 +21,8 @@ data model, phases and the decisions that need your review.
 * **Selected item:** a bar of one-tap actions: **+ Plug in**, **+ Into S01** (another item
   next to it), **Duplicate**, **Rename**, **Move…**, **Fold**, **Delete**. Details (kind, qty,
   length, status, tags, notes) are in the panel on the right, or under **Details** on a phone.
+  **Rename** edits the name in place on a computer's plan; on a phone, and on the photo and
+  install tabs, it opens a sheet with the name ready to type over (keyboard up).
 * **Keyboard (computer):** select an item, then <kbd>Tab</kbd> plug something in,
   <kbd>Enter</kbd> add another next to it, <kbd>Ctrl/⌘ D</kbd> duplicate, <kbd>F2</kbd> or
   double-click rename, arrows move around, <kbd>Space</kbd> fold, <kbd>Delete</kbd> remove,
