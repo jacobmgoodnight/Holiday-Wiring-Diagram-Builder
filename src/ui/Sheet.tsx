@@ -1,14 +1,23 @@
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 
 /** Modal sheet (bottom sheet on phones). Escape or tapping outside closes it. */
-export function Sheet({ title, onClose, children, className }: { title: string; onClose: () => void; children: ReactNode; className?: string }) {
+export function Sheet({ title, onClose, children, className, focus }: { title: string; onClose: () => void; children: ReactNode; className?: string; focus?: RefObject<HTMLInputElement | null> }) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
   // Focus the sheet once when it opens (not on every render, which would pull focus out of
-  // the text fields inside it), and close on Escape.
+  // the text fields inside it). With `focus`, that field instead, all selected: a layout
+  // effect, so when the sheet is opened from a tap (flushSync) it runs inside the tap, and an
+  // iPhone puts its keyboard up.
+  useLayoutEffect(() => {
+    if (focus?.current) {
+      focus.current.focus();
+      focus.current.select();
+    } else ref.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Close on Escape.
   useEffect(() => {
-    ref.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

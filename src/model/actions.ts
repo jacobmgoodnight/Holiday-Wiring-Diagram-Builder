@@ -345,6 +345,7 @@ export function duplicateNode(display: Display, id: string): ActionResult {
   );
   const copy = added.display.nodes[added.nodeId!];
   if (n.qty !== undefined) copy.qty = n.qty;
+  if (n.strands !== undefined) copy.strands = n.strands;
   if (n.lengthApprox) copy.lengthApprox = true;
   if (n.breakerAmps !== undefined) copy.breakerAmps = n.breakerAmps;
   if (n.gfci) copy.gfci = true;

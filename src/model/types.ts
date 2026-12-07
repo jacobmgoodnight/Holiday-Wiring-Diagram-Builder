@@ -156,6 +156,12 @@ export interface DisplayNode {
   smooth?: boolean;
   /** Light runs: wire colour (green, white, black, brown). */
   wireColor?: string;
+  /**
+   * Lights: how many strands (strings) it takes, as counted at the install or planned: for a
+   * bush, a column or a tree, what to pull from the tote and what to buy (each, when Qty > 1).
+   * Model-only (D86).
+   */
+  strands?: number;
   /** Where this item sits on each photo view (model-only; survives text edits). */
   placements?: Record<string, Placement>;
   /** Raw outline line content (after indentation) that created this node. */
@@ -347,7 +353,16 @@ export type Placement =
    * A run drawn along the house: at least two points. `taps` places its inline females
    * (tap1, tap2…) as fractions 0..1 along the drawn run, in order.
    */
-  | { kind: 'path'; points: [number, number][]; taps?: number[] }
+  | {
+      kind: 'path';
+      points: [number, number][];
+      taps?: number[];
+      /**
+       * Drawn with 🌀 Wrap up a post or column: each crossing is half a turn round it, so the
+       * lights are longer than the line drawn (`wrapFactor`, D85).
+       */
+      wrap?: boolean;
+    }
   /** Lights covering an area (a bush or tree): a closed outline of at least three points. */
   | { kind: 'area'; points: [number, number][] };
 

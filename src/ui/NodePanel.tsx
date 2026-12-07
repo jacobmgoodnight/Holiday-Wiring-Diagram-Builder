@@ -4,7 +4,8 @@ import { iconFor } from '../presets/custom';
 import type { NodePatch } from '../model/actions';
 import { inlineFemales, isRun } from '../model/graph';
 import { recolour } from '../outline/infer';
-import { bulbCount, drawnAsLights, runStyle } from '../photo/geometry';
+import { areaStyle, bulbCount, drawnAsLights, runStyle } from '../photo/geometry';
+import { MEGA_TREE_STRANDS } from '../photo/shapes';
 import { type LightOpts, LightOptions, lightOptsOf } from '../photo/LightOptions';
 import type { DisplayNode, NodeKind, Status } from '../model/types';
 import { NODE_KINDS, STATUSES } from '../model/types';
@@ -157,9 +158,10 @@ export function NodePanel({ node, below, plugged, onPatch, onKind, onUnplug, onD
   const [saving, setSaving] = useState(false);
   const [presetName, setPresetName] = useState('');
   const [presetIcon, setPresetIcon] = useState('');
-  const num = (key: 'qty' | 'watts' | 'amps' | 'lengthFt' | 'outputs') => (v: string) => {
+  const num = (key: 'qty' | 'watts' | 'amps' | 'lengthFt' | 'outputs' | 'strands') => (v: string) => {
     const n = numOrUndef(v);
-    if (n !== null) onPatch({ [key]: key === 'qty' || key === 'outputs' ? (n === undefined ? undefined : Math.round(n)) : n });
+    const whole = key === 'qty' || key === 'outputs' || key === 'strands';
+    if (n !== null) onPatch({ [key]: whole ? (n === undefined || (key === 'strands' && Math.round(n) === 0) ? undefined : Math.round(n)) : n });
   };
   const str = (v: number | undefined) => (v === undefined ? '' : String(v));
   const isLoad = node.kind === 'load';
@@ -187,6 +189,10 @@ export function NodePanel({ node, below, plugged, onPatch, onKind, onUnplug, onD
         <Field label="Name" value={node.label} wide onCommit={(v) => onPatch({ label: v.replace(/[[\]]/g, '').trim() })} />
         {isLoad && <Field label="Qty" type="number" value={str(node.qty)} onCommit={num('qty')} />}
         {(node.kind === 'cord' || isLoad) && <Field label="Length ft" type="number" value={str(node.lengthFt)} onCommit={num('lengthFt')} />}
+        {isLoad && drawnAsLights(node) && (
+          // Strands as counted at the install or planned (D86): the shopping list buys these.
+          <Field label={(node.qty ?? 1) > 1 ? 'Strands each' : 'Strands'} type="number" value={str(node.strands)} placeholder={areaStyle(node) === 'fan' ? String(MEGA_TREE_STRANDS) : '?'} onCommit={num('strands')} />
+        )}
         {node.kind === 'cord' && (
           <label className="field">
             <span>Colour</span>

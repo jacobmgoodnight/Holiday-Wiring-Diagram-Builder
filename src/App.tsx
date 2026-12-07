@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Diagram } from './diagram/Diagram';
 import { downloadBlob, downloadPng, downloadSvg, downloadText, fileSlug } from './browser/exportImage';
 import { type BackupPhoto, BackupError, looksLikeBackup, makeBackup, parseBackup, photoIdsOf, planCopy, planImport } from './export/backup';
@@ -99,7 +100,7 @@ import {
   swapEnds,
   updateView,
 } from './photo/actions';
-import { type Pt, drawnAsLights, drawnAsRun, drawsAsArea, hasScale, runLengthFt, scaleOnFor, wiringLines } from './photo/geometry';
+import { type Pt, drawnAsLights, drawnAsRun, drawsAsArea, hasScale, isPostWrap, runLengthFt, scaleOnFor, wiringLines } from './photo/geometry';
 import { type LightOpts, lightPatch } from './photo/LightOptions';
 import { applyLookToAll, rememberLook, sameKind, withLook } from './photo/lightOpts';
 import { base64ToBlob, blobToBase64, prepareImage } from './photo/image';
@@ -230,6 +231,8 @@ export function App() {
   /** The item next to the socket being filled, for "Another …" suggestions. */
   const [pickerLike, setPickerLike] = useState<string | undefined>();
   const [renaming, setRenaming] = useState<string | undefined>();
+  /** Item being renamed in a sheet (phones, and the photo and install tabs: D87). */
+  const [renameSheet, setRenameSheet] = useState<string | undefined>();
   const [folded, setFolded] = useState<Set<string>>(new Set());
   const [findOpen, setFindOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -516,7 +519,7 @@ export function App() {
 
   const showToast = (message: string, canUndo = false) => setToast({ message, canUndo, key: Date.now() });
   // A message never covers a dialog or sheet the user just opened.
-  const sheetOpen = !!(dialog || picker || shopping || gearOpen || binLabels || installSheet || labels || diagramPrint || aerialOpen || naming);
+  const sheetOpen = !!(dialog || picker || shopping || gearOpen || binLabels || installSheet || labels || diagramPrint || aerialOpen || naming || renameSheet);
   useEffect(() => {
     if (sheetOpen) setToast(null);
   }, [sheetOpen]);
@@ -613,7 +616,7 @@ export function App() {
           doRedo();
         }
       }
-      const sheetOpen = !!(picker || photoPicker || ask || dialog || textOpen || helpOpen || labelsOpen || shoppingOpen || installSheet || diagramPrint || binLabels || gearOpen || aerialOpen || naming || syncOpen || (phone && detailsOpen));
+      const sheetOpen = !!(picker || photoPicker || ask || dialog || textOpen || helpOpen || labelsOpen || shoppingOpen || installSheet || diagramPrint || binLabels || gearOpen || aerialOpen || naming || renameSheet || syncOpen || (phone && detailsOpen));
       if (e.key === 'Escape' && !picker && !photoPicker && !sheetOpen) {
         if (findOpen) setFindOpen(false);
         else if (intent) setIntent(undefined);
@@ -648,7 +651,7 @@ export function App() {
         duplicateSelected(selected);
       } else if (e.key === 'F2' && mode === 'plan') {
         e.preventDefault();
-        setRenaming(selected);
+        startRename(selected);
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && !mod) {
         e.preventDefault();
         deleteSelected(selected);
@@ -764,6 +767,21 @@ export function App() {
     showToast(`Deleted ${id}${childrenCount(id) ? '; what was plugged into it is now unplugged' : ''}`, true);
   };
   const childrenCount = (id: string) => (display ? subtreeIds(display, id).size - 1 : 0);
+
+  /**
+   * Rename an item: on the plan, in place (mind-map style); on a phone, or on the photo or
+   * install tab, in a sheet with a full-size field (D87). The sheet opens inside the tap
+   * (flushSync), so an iPhone puts its keyboard up at once; a small field in the zoomed plan
+   * made Safari zoom the page instead.
+   */
+  const startRename = (id: string) => {
+    if (phone || mode !== 'plan') {
+      flushSync(() => setRenameSheet(id));
+      return;
+    }
+    jumpTo(id);
+    setRenaming(id);
+  };
 
   const commitRename = (id: string, label: string | null) => {
     setRenaming(undefined);
@@ -1125,7 +1143,9 @@ export function App() {
 
   /** What a photo intent puts on the photo: a light item is drawn, anything else placed. */
   const photoIntentFor = (p: Preset, target?: Target): PhotoIntent =>
-    drawnAsRun(p) ? { type: 'draw', presetId: p.id, name: p.name, target, area: drawnAsLights(p) && drawsAsArea(p) } : { type: 'place', presetId: p.id, name: p.name, target };
+    drawnAsRun(p)
+      ? { type: 'draw', presetId: p.id, name: p.name, target, area: drawnAsLights(p) && drawsAsArea(p), shape: isPostWrap(p) ? 'wrap' : undefined }
+      : { type: 'place', presetId: p.id, name: p.name, target };
 
   /** Remember the look chosen for a kind of light, so the next one matches. */
   const remembered = (r: ActionResult, node: Pick<DisplayNode, 'kind' | 'label' | 'category'>, opts?: LightOpts): ActionResult =>
@@ -1197,10 +1217,10 @@ export function App() {
     }
   };
 
-  const finishRun = (it: PhotoIntent, points: Pt[], opts?: LightOpts, snap?: Target) => {
+  const finishRun = (it: PhotoIntent, points: Pt[], opts?: LightOpts, snap?: Target, wrap?: boolean) => {
     if (!photoView || it.type !== 'draw') return;
     setIntent(undefined);
-    const placement = it.area ? { kind: 'area' as const, points } : { kind: 'path' as const, points };
+    const placement = it.area ? { kind: 'area' as const, points } : { kind: 'path' as const, points, ...(wrap ? { wrap: true } : {}) };
     if (it.nodeId) {
       const id = it.nodeId;
       act(
@@ -1409,12 +1429,7 @@ export function App() {
       onPlugIn={() => openPicker({ parent: selNode.id })}
       onAddBeside={() => addBeside(selNode.id)}
       onDuplicate={() => duplicateSelected(selNode.id)}
-      onRename={() => {
-        if (mode === 'plan') {
-          jumpTo(selNode.id);
-          setRenaming(selNode.id);
-        } else setDetailsOpen(true);
-      }}
+      onRename={() => startRename(selNode.id)}
       onMove={() => {
         if (mode === 'photo') {
           setIntent({ type: 'move', nodeId: selNode.id });
@@ -1451,7 +1466,7 @@ export function App() {
             onSplice={() => setIntent({ type: 'splice', nodeId: selNode.id })}
             onSwapEnds={() => act((d) => swapEnds(d, selNode.id, photoView.id), () => showToast(`Swapped the plug and the end of ${selNode.id}`, true))}
             onPlace={() => setIntent({ type: 'place', nodeId: selNode.id, name: `${selNode.id} ${selNode.label}` })}
-            onDraw={(area) => setIntent({ type: 'draw', nodeId: selNode.id, name: `${selNode.id} ${selNode.label}`, area })}
+            onDraw={(area) => setIntent({ type: 'draw', nodeId: selNode.id, name: `${selNode.id} ${selNode.label}`, area, shape: !area && isPostWrap(selNode) ? 'wrap' : undefined })}
             defaultArea={drawnAsLights(selNode) && drawsAsArea(selNode)}
             onRemove={() => act((d) => setPlacement(d, selNode.id, photoView.id, null))}
             onUseLength={(ft) => act((d) => updateNode(d, selNode.id, { lengthFt: ft, lengthApprox: true }))}
@@ -1550,7 +1565,7 @@ export function App() {
           <details className="menu">
             <summary aria-label="More display actions">⋯</summary>
             <div className="menu-list" role="menu">
-              <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setNaming('rename'); }}>
+              <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); flushSync(() => setNaming('rename')); }}>
                 Rename this plan…
               </button>
               <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); setDialog('copy'); }}>
@@ -1935,7 +1950,8 @@ export function App() {
                   renamingId={renaming}
                   onStartRename={(id) => {
                     setSelected(id);
-                    setRenaming(id);
+                    if (phone) flushSync(() => setRenameSheet(id));
+                    else setRenaming(id);
                   }}
                   onRename={commitRename}
                   onUnfold={(id) => updateFolded((f) => f.delete(id))}
@@ -2025,6 +2041,20 @@ export function App() {
 
       {dialog === 'restore' && doc && (
         <RestoreDialog load={() => listSnapshots(doc.id)} onSaveNow={saveRestorePoint} onRestore={restore} onClose={() => setDialog(null)} />
+      )}
+      {renameSheet && display.nodes[renameSheet] && (
+        <NameDialog
+          heading={`Rename ${renameSheet}`}
+          current={display.nodes[renameSheet].label}
+          label={`Name of ${renameSheet}`}
+          hint="What you call it on site: “Porch rail minis”, “Garage C9s”, “Left column”."
+          onSave={(name) => {
+            const id = renameSheet;
+            setRenameSheet(undefined);
+            commitRename(id, name);
+          }}
+          onClose={() => setRenameSheet(undefined)}
+        />
       )}
       {naming && (
         <NameDialog

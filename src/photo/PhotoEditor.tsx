@@ -11,6 +11,7 @@ import { TONE_COLORS } from '../diagram/svg';
 import {
   scaleOnFor,
   lengthFtAlong,
+  wrapFactor,
   hasScale,
   gapFt,
   drawnAsLights,
@@ -103,7 +104,7 @@ export type PhotoIntent =
   /** Tap once to put an item (or a new one from a preset) on the photo. */
   | { type: 'place'; nodeId?: string; presetId?: string; name: string; target?: Target }
   /** Tap along the house to draw lights; `area` outlines a bush instead. */
-  | { type: 'draw'; nodeId?: string; presetId?: string; name: string; target?: Target; area?: boolean }
+  | { type: 'draw'; nodeId?: string; presetId?: string; name: string; target?: Target; area?: boolean; shape?: DrawShape }
   | { type: 'scale' }
   /** Tap what this item plugs into; `fresh` right after adding it ("Later" instead of Cancel). */
   | { type: 'move'; nodeId: string; fresh?: boolean }
@@ -150,7 +151,7 @@ export interface PhotoEditorProps {
   onCancelIntent: () => void;
   onPlacePoint: (intent: PhotoIntent, at: Pt) => void;
   /** `snap`: the drawing started on an open female, so the new run plugs in there. */
-  onFinishRun: (intent: PhotoIntent, points: Pt[], opts?: LightOpts, snap?: Target) => void;
+  onFinishRun: (intent: PhotoIntent, points: Pt[], opts?: LightOpts, snap?: Target, wrap?: boolean) => void;
   /** Add the new item to the plan without putting it on the photo. */
   onSkipPlacing?: (intent: PhotoIntent) => void;
   /** Measure: a line over something of known length (several are combined). */
@@ -288,7 +289,8 @@ export function PhotoEditor(props: PhotoEditorProps) {
     setFeet('');
     setSnap(undefined);
     setSegs([]);
-    setShapeMode('free');
+    // A column wrap starts in 🌀 Wrap (D85); anything else tapped along.
+    setShapeMode(intent?.type === 'draw' && intent.shape ? intent.shape : 'free');
     setShapeTaps([]);
     setRefName(undefined);
     setGmaps(false);
@@ -559,7 +561,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
       next = { kind: 'point', x, y };
     } else {
       const points = d.vertex !== undefined ? d.base.points.map((q, i) => (i === d.vertex ? shift(q) : q)) : d.base.points.map(shift);
-      next = { kind: d.base.kind, points };
+      next = d.base.kind === 'path' && d.base.wrap ? { kind: 'path', points, wrap: true } : { kind: d.base.kind, points };
     }
     setPreview({ nodeId: d.id, placement: next });
   };
@@ -809,7 +811,11 @@ export function PhotoEditor(props: PhotoEditorProps) {
   const drawing = intent?.type === 'draw' ? intent : undefined;
   const draftNode = drawing && draftBase ? { ...draftBase, ...(opts ?? {}) } : undefined;
   const draftPlacement: Placement | undefined =
-    drawing && draft.length >= (drawing.area ? 3 : 2) ? { kind: drawing.area ? 'area' : 'path', points: draft } : undefined;
+    drawing && draft.length >= (drawing.area ? 3 : 2)
+      ? drawing.area
+        ? { kind: 'area', points: draft }
+        : { kind: 'path', points: draft, ...(!fanMode && shapeMode === 'wrap' ? { wrap: true } : {}) }
+      : undefined;
   const corners = segs.reduce((sum, sg) => sum + sg.c, 0);
   /** Drawing a run by tapping along (not a bush, a shape or a mega tree). */
   const freeRun = !!drawing && !drawing.area && !fanMode && shapeMode === 'free';
@@ -1367,7 +1373,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
                 type="button"
                 className="primary"
                 disabled={fanMode ? shapeTaps.length < 3 : shapeMode !== 'free' ? shapeTaps.length < SHAPE_TAPS[shapeMode] : draft.length < (drawing.area ? 3 : 2)}
-                onClick={() => props.onFinishRun(drawing, draft, opts, snap)}
+                onClick={() => props.onFinishRun(drawing, draft, opts, snap, !fanMode && shapeMode === 'wrap')}
               >
                 Done
               </button>
@@ -1841,7 +1847,8 @@ export function Lights(props: LightsProps) {
       const s = areaSizeFt(placement, view, on);
       if (s) info = ` · ~${Math.round(s.w)}×${Math.round(s.h)} ft`;
     } else {
-      const ft = lengthFtAlong(shape, view, on) ?? 0;
+      // A wrap counts the lights round the post, not the zigzag drawn (D85).
+      const ft = (lengthFtAlong(shape, view, on) ?? 0) * (placement.kind === 'path' && placement.wrap ? wrapFactor(shape) : 1);
       info = ` · ~${Math.round(ft)} ft${style !== 'plain' ? ` · ${bulbCount(ft, spacingInOf(node))} bulbs` : ''}`;
     }
   }

@@ -46,7 +46,9 @@ import {
   smoothPath,
   unplaced,
   wiringLines,
+  wrapFactor,
 } from './geometry';
+import { wrapPoints } from './shapes';
 import { applyLookToAll, lightOptsOf, lightPatch, lookKey, rememberLook, withLook } from './lightOpts';
 
 const halloween = readFileSync(new URL('../../fixtures/halloween-2026.outline.txt', import.meta.url), 'utf8');
@@ -61,6 +63,24 @@ describe('geometry', () => {
     const run = { kind: 'path' as const, points: [[0, 0.5], [0.25, 0.5]] as [number, number][] };
     expect(runLengthFt(run, view)).toBeUndefined();
     expect(runLengthFt(run, { ...view, feetPerPx: fpp })).toBeCloseTo(40);
+  });
+
+  it('a column wrap counts the lights going round the post, not the line drawn (D85)', () => {
+    // A 12 in column 90 in tall, wrapped from bottom to top: 5 turns, 18 in apart.
+    const pts = wrapPoints([0, 90], [0, 0], 12);
+    const drawn = polylineLength(pts);
+    expect(drawn).toBeCloseTo(150); // 10 crossings, 15 in each
+    // Each half turn: half of a 37.7 in circumference, while rising 9 in: 20.9 in, ×10.
+    expect(drawn * wrapFactor(pts)).toBeCloseTo(10 * Math.hypot((Math.PI * 12) / 2, 9), 5);
+    // A straight run is not a wrap.
+    expect(wrapFactor([[0, 0], [10, 0], [20, 0]])).toBe(1);
+    // On a photo: the same run counts longer only when drawn with 🌀 Wrap.
+    const fpp = feetPerPxFrom([0, 0], [0.1, 0], 16, view)!;
+    const frac = wrapPoints([1000, 900], [1000, 100], 80).map(([x, y]) => [x / 2000, y / 1000] as [number, number]);
+    const plain = runLengthFt({ kind: 'path', points: frac }, { ...view, feetPerPx: fpp })!;
+    const wrapped = runLengthFt({ kind: 'path', points: frac, wrap: true }, { ...view, feetPerPx: fpp })!;
+    expect(wrapped / plain).toBeGreaterThan(1.3);
+    expect(wrapped / plain).toBeLessThan(1.6);
   });
 
   it('spaces bulbs evenly along corners', () => {

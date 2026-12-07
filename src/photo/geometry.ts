@@ -278,8 +278,41 @@ export function shapePx(placement: Placement, view: Pick<PhotoView, 'width' | 'h
 /** Length of a drawn run in feet, or undefined until the photo has a scale. */
 export function runLengthFt(placement: Placement, view: PhotoView, smooth?: boolean, on: ScaleOn = scaleOnFor(view, undefined, placement)): number | undefined {
   if (placement.kind !== 'path' || !hasScale(view)) return undefined;
-  return lengthFtAlong(shapePx(placement, view, smooth)!, view, on);
+  const ft = lengthFtAlong(shapePx(placement, view, smooth)!, view, on);
+  return ft !== undefined && placement.wrap ? ft * wrapFactor(placement.points.map((p) => toPx(p, view))) : ft;
 }
+
+/**
+ * How much longer the lights of a wrap up a post are than the line drawn (D85). 🌀 Wrap draws
+ * each half turn as a straight crossing from one side of the post to the other; the lights go
+ * round it, half its circumference (π/2 × the width crossed) while rising the same.
+ */
+export function wrapFactor(points: Pt[]): number {
+  if (points.length < 3) return 1;
+  // The post's axis: from the middle of the first crossing to the middle of the last.
+  const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const a = mid(points[0], points[1]);
+  const z = mid(points[points.length - 2], points[points.length - 1]);
+  const len = Math.hypot(z[0] - a[0], z[1] - a[1]);
+  if (len < 1) return 1;
+  const ux = (z[0] - a[0]) / len;
+  const uy = (z[1] - a[1]) / len;
+  let drawn = 0;
+  let round = 0;
+  for (let i = 1; i < points.length; i++) {
+    const dx = points[i][0] - points[i - 1][0];
+    const dy = points[i][1] - points[i - 1][1];
+    const along = Math.abs(dx * ux + dy * uy);
+    const across = Math.abs(dx * uy - dy * ux);
+    drawn += Math.hypot(dx, dy);
+    round += Math.hypot((Math.PI / 2) * across, along);
+  }
+  return drawn > 0 ? Math.max(1, round / drawn) : 1;
+}
+
+/** A column or post wrap: drawing it starts in 🌀 Wrap (D85). */
+export const isPostWrap = (n: Pick<DisplayNode, 'kind' | 'category' | 'label'>): boolean =>
+  drawnAsLights(n) && /\b(columns?|pillars?|posts?)\b/i.test(n.label);
 
 /** Width and height of a lit bush in feet (at its base, in the yard), once the photo has a scale. */
 export function areaSizeFt(placement: Placement, view: PhotoView, on: ScaleOn = scaleOnFor(view, undefined, placement)): { w: number; h: number } | undefined {
