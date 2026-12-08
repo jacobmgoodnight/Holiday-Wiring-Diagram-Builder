@@ -23,6 +23,10 @@ data model, phases and the decisions that need your review.
   length, status, tags, notes) are in the panel on the right, or under **Details** on a phone.
   **Rename** edits the name in place on a computer's plan; on a phone, and on the photo and
   install tabs, it opens a sheet with the name ready to type over (keyboard up).
+* **Where?** While a light, prop or outlet still has its preset's name, or shares its name, the
+  bar offers places to tap: **Garage** names a C9 run "Garage C9", the next "Garage C9 2";
+  **Other…** opens Rename. The rename sheet has the same places, to change one later. Words
+  that make a thing what it is (stringer, net, bush, column) are kept.
 * **Keyboard (computer):** select an item, then <kbd>Tab</kbd> plug something in,
   <kbd>Enter</kbd> add another next to it, <kbd>Ctrl/⌘ D</kbd> duplicate, <kbd>F2</kbd> or
   double-click rename, arrows move around, <kbd>Space</kbd> fold, <kbd>Delete</kbd> remove,
@@ -236,6 +240,12 @@ data model, phases and the decisions that need your review.
     everything); the choices, and which layout, are remembered.
   * Steps read names first, the code in brackets: "Plug C9 garage run (L02) into the end of
     C9 roofline run (L01)." The numbers match the numbered badges on the photo.
+  * **Same names:** when two things share a name ("C9 roofline run" ×2) the sheet says so;
+    **Name them** lists them with places to tap, so each step says which one.
+  * **The lit-up picture** is your own photo; without one, the plan's **night preview** (the
+    photo with the most lights on it, drawn at night), captioned so. In the CRM, the job's
+    newest photo of the finished lights, and the house's notes and address, fill in until you
+    type your own.
 * **Labels and zip ties**: from the Install tab (🏷 Labels), the ⋯ menu, a photo's ⋯ (that
   photo's items) or an item's details (🏷 Print a label for C05). Small labels, names first:
   the big line is what you need in your hand, a cord's length on both ends (`25 ft`), where

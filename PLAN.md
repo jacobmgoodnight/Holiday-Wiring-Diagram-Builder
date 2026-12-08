@@ -1245,3 +1245,53 @@ only the owner knows (the gate code, the GFCI) and a photo of how it should look
     match what the route sheets carry, and the tree by outlet is the hookup list grouped the
     way those users ask for.
 
+## Names that say where, and a lit-up picture without extra work
+
+The tote page leads with names (D91), so two things called "C9 roofline run" read the same
+on paper. A preset's name says what a thing is; on install day you want where it goes. And
+the lit-up photo was one more thing to remember to take.
+
+* **D93. Names that say where.**
+  * *One tap after drawing.* While a run, light, prop or outlet still has its preset's name,
+    or shares its name with something else in the plan, the selected-item bar asks **Where?**
+    with a row of places for its kind: outlets (Front porch, Garage, Left side…), roof runs
+    (Front eave, Upper eave, Garage, Peak, gables, Porch roof, Windows), wraps (Left column,
+    Porch post, Lamp post), bushes and nets (Left bush, Front bushes, Hedge), stakes and
+    ground lights (Walk, Driveway, Front bed, Fence), props (Front yard, Porch, Door…), and
+    **Other…** for the rename sheet. One tap names it "Garage C9"; a second "Garage C9" is
+    "Garage C9 2". Once it has a name of its own the row goes; the rename sheet keeps the
+    same places as chips under the name, so a place can be changed later ("Garage C9" →
+    "Peak C9"). Gear (cords, splitters, plugs) is named by what it is and gets no row.
+  * *The place goes in front of a short word for the thing* ("C9", "C9 stringer", "net
+    lights", "wrap", "outlet"), or in front of your own name for it ("Porch Inflatable
+    snowman"). A name that already starts with a place, or "Place ·", has it swapped.
+  * *Words that decide what a thing is are kept.* Some behaviour still reads the name: a
+    stringer (sockets on SPT-1), a net or bush drawn as an area, a mega tree, a column wrap
+    drawn as a spiral, where zip ties go. A place name is checked against all of these; if
+    the short name would change any of them, the place is put in front of the whole old name
+    instead ("Garage · C9 stringer"). Codes do not change.
+  * *Shared names on the sheet.* The install sheet says when names are shared ("6 things share
+    a name ("C9 roofline run" ×2, …)") with **Name them**: one list of those items, each with
+    its place chips and a box to type in, renamed in place (each rename is one undo step),
+    and "✓ Every name is different now." when done. It is a note, not a block: the sheet
+    still prints, codes in brackets still tell them apart.
+
+* **D94. The house's info and a lit-up picture, from what is already there.**
+  * *A host can fill in the sheet* (`DisplayBackend.sheetDefaults()`, optional): who and where,
+    notes with a label each ("Access", "Power"), a photo of the finished lights, and where to
+    change them. The sheet shows them while its own boxes are empty: who and where as the
+    line under the title and as the box's placeholder, the notes under your own, and "From the
+    house (change them on the customer's page): …" under the boxes. Nothing is copied into
+    the plan: what you type on the sheet wins, and the house's notes stay the house's. Plug &
+    Glow has no host and shows nothing new.
+  * *The lit-up picture, without taking one.* Your own photo of it lit up comes first (D91);
+    else the host's photo of the finished lights, with that caption; else the plan's own
+    **night preview** (the photo with the most lights placed on it, drawn dark with the lights
+    glowing, at the night level last used on the photo tab), captioned "Night preview" so it
+    is not taken for a real photo. The sheet says which it is using under the photo button.
+    The Include box names it ("Night preview (lit up)" or "Photo of the finished lights") and
+    it can be left off as before.
+  * *The step tree is its own module* (`ui/StepTree.tsx`), so a host can print the same
+    plug-in order elsewhere (the CRM's bin sheet). Loose items that follow one another now
+    share one "Not plugged in yet in the plan" heading.
+
