@@ -58,6 +58,8 @@ export function NameDialog(props: {
   label?: string;
   /** Examples under the field. */
   hint?: string;
+  /** Names by where it goes (D93), one tap fills the field: "Garage" → "Garage C9". */
+  suggestions?: { place: string; name: string }[];
   onSave: (name: string) => void;
   onClose: () => void;
 }) {
@@ -75,6 +77,15 @@ export function NameDialog(props: {
           <span>Name</span>
           <input ref={input} aria-label={props.label ?? 'Plan name'} value={name} maxLength={80} enterKeyHint="done" onChange={(e) => setName(e.target.value)} />
         </label>
+        {props.suggestions && props.suggestions.length > 0 && (
+          <div className="name-places" role="group" aria-label="Where it goes">
+            {props.suggestions.map((c) => (
+              <button key={c.place} type="button" aria-pressed={name === c.name} onClick={() => setName(c.name)}>
+                {c.place}
+              </button>
+            ))}
+          </div>
+        )}
         <p className="small muted">{props.hint ?? 'For example “Front yard 2026”, “Christmas 2026” or “Halloween backyard”.'}</p>
         <div className="row">
           <button type="submit" className="primary" disabled={!name.trim()}>

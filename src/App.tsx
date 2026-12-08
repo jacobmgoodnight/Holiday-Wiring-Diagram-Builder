@@ -78,6 +78,7 @@ import { FindBox } from './ui/FindBox';
 import { HelpSheet } from './ui/HelpSheet';
 import { NodePanel } from './ui/NodePanel';
 import { SelectionBar } from './ui/SelectionBar';
+import { needsPlace, placeChoices } from './export/placeNames';
 import { ShoppingSheet } from './ui/ShoppingSheet';
 import { InstallSheet } from './ui/InstallSheet';
 import { TextSheet } from './ui/TextSheet';
@@ -1485,6 +1486,11 @@ export function App() {
       onAddBeside={() => addBeside(selNode.id)}
       onDuplicate={() => duplicateSelected(selNode.id)}
       onRename={() => startRename(selNode.id)}
+      places={needsPlace(display, selNode) ? placeChoices(display, selNode) : undefined}
+      onPlace={(name) => {
+        commitRename(selNode.id, name);
+        showToast(`${selNode.id} is now “${name}”`, true);
+      }}
       onMove={() => {
         if (mode === 'photo') {
           setIntent({ type: 'move', nodeId: selNode.id });
@@ -2130,6 +2136,7 @@ export function App() {
           current={display.nodes[renameSheet].label}
           label={`Name of ${renameSheet}`}
           hint="What you call it on site: “Porch rail minis”, “Garage C9s”, “Left column”."
+          suggestions={placeChoices(display, display.nodes[renameSheet])}
           onSave={(name) => {
             const id = renameSheet;
             setRenameSheet(undefined);
@@ -2254,6 +2261,7 @@ export function App() {
           onClose={() => setInstallSheet(null)}
           onSheet={changeSheet}
           onSheetPhoto={addSheetPhoto}
+          onRename={(id, label) => commitRename(id, label)}
         />
       )}
       {labels && (

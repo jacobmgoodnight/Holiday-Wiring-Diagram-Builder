@@ -520,7 +520,10 @@ test('install mode ticks items on the photo; the install sheet lists the plug-in
   await expect(steps).toContainText('1. Start at Outlet (O01).');
   await expect(steps).toContainText('2. Plug Inflatable (L01) into Outlet (O01).');
   await expect(steps.locator('li.done')).toHaveCount(2);
-  await expect(sheet.locator('.install-figure img')).toBeVisible();
+  await expect(sheet.getByRole('img', { name: /with numbered items$/ })).toBeVisible();
+  // With no photo of it lit up, the night preview stands in (D94).
+  await expect(sheet.getByRole('img', { name: /night preview$/ })).toBeVisible();
+  await expect(sheet.locator('.install-figure.night figcaption')).toHaveText('Night preview');
   await sheet.getByRole('button', { name: 'Close install sheet' }).click();
 
   // Same ticks as the Install tab (and the outline).
