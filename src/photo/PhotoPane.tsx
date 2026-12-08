@@ -60,6 +60,9 @@ interface Props {
   onMoveTap: (runId: string, index: number, along: number) => void;
   onRemoveFemale: (runId: string, index: number) => void;
   onToggleInstalled: (id: string) => void;
+  /** Open another photo with an item selected (a tag for something on another photo). */
+  onShowOn?: (viewId: string, nodeId: string) => void;
+  onJoinParts?: (nodeId: string, join: boolean) => void;
   /** Add extension cords automatically when a strand does not reach. */
   autoCords: boolean;
   onToggleAutoCords: () => void;
@@ -280,6 +283,8 @@ export function PhotoPane(props: Props) {
         onMoveTap={props.onMoveTap}
         onRemoveFemale={props.onRemoveFemale}
         onToggleInstalled={props.onToggleInstalled}
+        onShowOn={props.onShowOn}
+        onJoinParts={props.onJoinParts}
         blocked={props.blocked}
         night={night}
         nightLevel={nightLevel}

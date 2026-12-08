@@ -15,6 +15,7 @@ import {
   hasScale,
   gapFt,
   drawnAsLights,
+  type PhotoLink,
   type Pt,
   areaBulbs,
   areaSizeFt,
@@ -30,6 +31,9 @@ import {
   nearestOpenSocket,
   runSocketSpots,
   pointsAlong,
+  crossPhotoLinks,
+  partsLengthFt,
+  runParts,
   runStyle,
   shapePx,
   spacingInOf,
@@ -113,7 +117,12 @@ export type PhotoIntent =
   /** Tap along a run to splice inline females into it. */
   | { type: 'splice'; nodeId: string; added?: number }
   /** Install day: tap each item as you put it up (marks it installed, or back to planned). */
-  | { type: 'install' };
+  | { type: 'install' }
+  /**
+   * A run was just drawn here and is on another photo too: is it more of the same strand
+   * (its parts add up) or the same lights again from another angle? (D89)
+   */
+  | { type: 'part'; nodeId: string; otherViewId: string; otherName: string };
 
 /** Things of known size, for measuring the photo. */
 export const MEASURE_REFS: { name: string; ft: number; size: string }[] = [
@@ -183,6 +192,10 @@ export interface PhotoEditorProps {
   onRemoveFemale: (runId: string, index: number) => void;
   /** Install mode: an item was tapped (installed ⇄ planned). */
   onToggleInstalled: (id: string) => void;
+  /** A tag for something on another photo was tapped: open that photo with it selected (D89). */
+  onShowOn?: (viewId: string, nodeId: string) => void;
+  /** Part intent: this run goes on from its other photo (true) or shows the same lights again. */
+  onJoinParts?: (nodeId: string, join: boolean) => void;
   /** Items that cannot be plug targets for the moving item. */
   blocked?: Set<string>;
   night: boolean;
@@ -719,6 +732,17 @@ export function PhotoEditor(props: PhotoEditorProps) {
     return out.sort((a, b) => layer(a.placement) - layer(b.placement) || Number(a.node.id === selectedId) - Number(b.node.id === selectedId));
   }, [live, view.id, selectedId]);
   const lines = useMemo(() => (wiring ? wiringLines(live, view) : []), [live, view, wiring]);
+  // Where things go on to other photos (D89): with Wiring on, or for the selected item.
+  const photoLinks = useMemo(() => {
+    if (night || (!wiring && !selectedId) || (props.display.views?.length ?? 0) < 2) return [];
+    const all = crossPhotoLinks(live, view);
+    return wiring ? all : all.filter((l) => l.nodeId === selectedId || l.otherId === selectedId);
+  }, [live, view, wiring, selectedId, night, props.display.views?.length]);
+  /** A run drawn in parts: the feet of all its parts, for its tag on this part. */
+  const wholeFt = (id: string) => {
+    const n = live.nodes[id];
+    return runParts(n)?.includes(view.id) ? { ft: partsLengthFt(live, n)!.ft } : undefined;
+  };
   // Plugs and females to show: on every run while Wiring is on or while plugging in or drawing,
   // otherwise on the selected run.
   const sockets = useMemo(() => {
@@ -730,8 +754,11 @@ export function PhotoEditor(props: PhotoEditorProps) {
       if (!all && n.id !== only) continue;
       const spots = runSocketSpots(live, n.id, view) ?? [];
       const pl = n.placements?.[view.id];
-      // The plug (male) end of a run: its first point, pointing away from the run.
-      const shape = pl?.kind === 'path' ? shapePx(pl, view, n.smooth) : undefined;
+      // The plug (male) end of a run: its first point, pointing away from the run. A later part
+      // of a run drawn in parts has none: it carries on from its photo before (D89).
+      const parts = runParts(n);
+      const later = !!parts && parts.includes(view.id) && parts[0] !== view.id;
+      const shape = pl?.kind === 'path' && !later ? shapePx(pl, view, n.smooth) : undefined;
       const plug: [Pt, Pt] | undefined = shape && shape.length > 1 ? [shape[0], shape[1]] : undefined;
       if (spots.length || plug) out.push({ runId: n.id, spots, plug });
     }
@@ -965,6 +992,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
                 <Lights
                   key={node.id}
                   {...lightsProps(node, placement)}
+                  whole={wholeFt(node.id)}
                   hideLabel={night}
                   compact={compact}
                   selected={node.id === selectedId}
@@ -1053,6 +1081,16 @@ export function PhotoEditor(props: PhotoEditorProps) {
                 );
               }),
             )}
+
+            {photoLinks.map((l) => (
+              <PhotoLinkTag
+                key={`pl-${l.kind}-${l.nodeId}-${l.otherId}`}
+                link={l}
+                u={cu}
+                hot={l.nodeId === selectedId || l.otherId === selectedId}
+                onTap={props.onShowOn && !intent ? () => props.onShowOn!(l.viewId, l.otherId) : undefined}
+              />
+            ))}
 
             {/* The selected item's zip ties, by its plug end (D81); the photo stays clean otherwise, and at night. */}
             {!intent &&
@@ -1657,7 +1695,20 @@ export function PhotoEditor(props: PhotoEditorProps) {
               </button>
             </>
           )}
-          {!drawing && intent.type !== 'splice' && intent.type !== 'install' && (
+          {intent.type === 'part' && (
+            <>
+              <span>
+                <b>{intent.nodeId}</b> is drawn on <b>{intent.otherName}</b> too. Is this more of the same strand, going on round the house?
+              </span>
+              <button type="button" className="primary" onClick={() => props.onJoinParts?.(intent.nodeId, true)}>
+                🔗 More of {intent.nodeId}: add the lengths
+              </button>
+              <button type="button" onClick={() => props.onJoinParts?.(intent.nodeId, false)}>
+                Same lights again
+              </button>
+            </>
+          )}
+          {!drawing && intent.type !== 'splice' && intent.type !== 'install' && intent.type !== 'part' && (
             <button type="button" onClick={props.onCancelIntent}>
               {intent.type === 'move' && intent.fresh ? 'Later' : 'Cancel'}
             </button>
@@ -1793,6 +1844,8 @@ interface LightsProps {
   hideLabel?: boolean;
   /** A small photo: the tag says just the ID (unless selected). */
   compact?: boolean;
+  /** One part of a run drawn in parts: the feet of all its parts (undefined until each photo has a scale). */
+  whole?: { ft?: number };
   onDown?: (e: RPointerEvent, vertex?: number) => void;
   onMove?: (e: RPointerEvent) => void;
   onUp?: (e: RPointerEvent) => void;
@@ -1876,7 +1929,9 @@ export function Lights(props: LightsProps) {
     } else {
       // A wrap counts the lights round the post, not the spiral drawn (D85, D88).
       const ft = (placement.kind === 'path' && placement.wrap ? wrapLengthFt(placement.points.map((q) => toPx(q, view)), view, on) : undefined) ?? lengthFtAlong(shape, view, on) ?? 0;
-      info = ` · ~${Math.round(ft)} ft${style !== 'plain' ? ` · ${bulbCount(ft, spacingInOf(node))} bulbs` : ''}`;
+      // One part of a strand drawn in parts: this part's feet of the whole (D89).
+      const of = props.whole ? ` of ${props.whole.ft !== undefined ? `~${Math.round(props.whole.ft)}` : '?'}` : '';
+      info = ` · ~${Math.round(ft)}${of} ft${style !== 'plain' ? ` · ${bulbCount(ft, spacingInOf(node))} bulbs` : ''}`;
     }
   }
   const label = `${draft ? 'New' : node.id}${compact && !selected && !draft ? '' : info}`;
@@ -2201,6 +2256,47 @@ function ConnLabel({ at, away, below, u, text, open }: { at: Pt; away?: Pt; belo
     <g transform={`translate(${at[0] + dx} ${at[1] + dy})`} className="conn-label">
       <rect x={-w / 2} y={-8.5 * u} width={w} height={17 * u} rx={8.5 * u} fill={open ? '#dcfce7' : 'rgba(255,255,255,0.95)'} stroke={open ? '#16a34a' : '#0f172a'} strokeWidth={u} />
       <text y={4 * u} fontSize={11 * u} textAnchor="middle" fontWeight={700} fill={open ? '#14532d' : '#0f172a'}>
+        {text}
+      </text>
+    </g>
+  );
+}
+
+/**
+ * A tag where something goes on to another photo (D89): what plugs in where, or a strand
+ * drawn in parts carrying on. Tap it to open that photo with the item selected.
+ */
+function PhotoLinkTag({ link, u, hot, onTap }: { link: PhotoLink; u: number; hot?: boolean; onTap?: () => void }) {
+  const out = link.kind === 'to' || link.kind === 'on';
+  const text = `${out ? '' : '↩ '}${link.text}${out ? ' ↪' : ''}`;
+  const w = (text.length * 6.4 + 16) * u;
+  // Below the point, clear of a run's own label; above a female something plugs into.
+  const dy = (link.kind === 'to' ? -24 : 24) * u;
+  return (
+    <g
+      className={`photo-link${hot ? ' hot' : ''}`}
+      transform={`translate(${link.at[0]} ${link.at[1] + dy})`}
+      role={onTap ? 'button' : 'img'}
+      aria-label={`${
+        link.kind === 'back'
+          ? `${link.otherId} comes round from ${link.viewName}`
+          : link.kind === 'on'
+            ? `${link.otherId} goes on round to ${link.viewName}`
+            : link.kind === 'from'
+              ? `${link.nodeId} plugs into ${link.otherId} on ${link.viewName}`
+              : `${link.otherId} on ${link.viewName} plugs in here`
+      }: show it`}
+      pointerEvents={onTap ? 'auto' : 'none'}
+      onPointerDown={(e) => onTap && e.stopPropagation()}
+      onPointerUp={(e) => {
+        if (!onTap) return;
+        e.stopPropagation();
+        onTap();
+      }}
+    >
+      <line x1={0} y1={0} x2={0} y2={-dy * 0.6} stroke="#0f172a" strokeWidth={1.5 * u} strokeDasharray={`${3 * u} ${2.5 * u}`} />
+      <rect x={-w / 2} y={-10 * u} width={w} height={20 * u} rx={10 * u} fill={hot ? '#fef3c7' : '#eef2ff'} stroke={hot ? '#d97706' : '#4338ca'} strokeWidth={1.5 * u} />
+      <text y={4.5 * u} fontSize={11.5 * u} textAnchor="middle" fontWeight={700} fill={hot ? '#78350f' : '#312e81'}>
         {text}
       </text>
     </g>

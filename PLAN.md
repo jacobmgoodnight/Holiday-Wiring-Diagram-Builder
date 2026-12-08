@@ -1104,3 +1104,38 @@ night.
     colour, so green reads on grass, roofs and a night sky. Night still hides tags, connectors
     and cables (D71); a drawn zip cord stays.
 
+## A strand round the corner
+
+A real house needed one C9 strand to start on the front and carry on down the left side. With
+a photo of each side, the same item drawn on both was always "the same lights again from
+another angle": the shopping list took one photo's length, the bulbs on each photo were the
+whole strand's, and the plug, the end female and the inline females showed on both photos.
+
+* **D89. A run can be drawn in parts across photos.**
+  * *Opt-in.* A run (lights or zip cord) drawn on two or more photos is the same lights
+    again unless told otherwise, as before. Drawing an item on a photo when it is already a
+    run on another asks "Is this more of the same strand, going on round the house?":
+    **🔗 More of L01: add the lengths** or **Same lights again**. A redraw on a photo it was
+    already on does not ask. The selected item offers **🔗 Carries on from Front** later, and
+    **Not one strand** to undo it.
+  * *Stored.* `parts` on the item: its photos (view ids) in order from the plug end. It is
+    inside the plan as it is saved (no new table or column, so no migration in the CRM), and
+    survives text edits like the other photo fields. Taking an item off a photo, making it a
+    marker there, or removing the photo drops that photo from `parts` (fewer than two: gone).
+  * *Lengths.* The parts' lengths add up for the plan's length, the shopping list, the plan
+    card and the bulb count; they add up only once every part's photo has a scale (until
+    then, no length, rather than one part's). A typed length still wins. A photo's bulb chip
+    and its own shopping list count only its part. A part's tag reads "~16 of ~26 ft".
+  * *Ends and females.* The plug is on the first part and the end female on the last; later
+    parts draw no plug. Inline females belong to the part they are on and are numbered on
+    from the parts before (`partTaps`), so adding one on the side photo after two on the
+    front makes tap3. Joining keeps the females already placed on the first part; **Not one
+    strand** keeps the first part's and lets the other photos spread them evenly again.
+    **Swap plug and end** reverses every part and the order of the parts.
+  * *Across photos.* No cable is drawn from an outlet to a later part, or to a female on
+    another photo; a small tag shows where it goes instead ("L01 on Left side ↪", "↩ L01
+    from Front", "L02 into C01 · Front"), and tapping it opens that photo with the item
+    selected. Tags show with Wiring on, or for the selected item; never at night. An item
+    whose plug goes to something only on another photo no longer draws a cable to the next
+    thing up that is on this photo (it was the wrong socket); it gets the tag.
+

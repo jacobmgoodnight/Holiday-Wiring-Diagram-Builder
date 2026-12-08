@@ -96,11 +96,26 @@ import {
   removeMeasure,
   removeView,
   setPlacement,
+  setRunParts,
   spliceFemale,
   swapEnds,
   updateView,
 } from './photo/actions';
-import { type Pt, drawnAsLights, drawnAsRun, drawsAsArea, hasScale, isPostWrap, runLengthFt, scaleOnFor, wiringLines } from './photo/geometry';
+import {
+  type Pt,
+  drawnAsLights,
+  drawnAsRun,
+  drawsAsArea,
+  hasScale,
+  isPostWrap,
+  partBefore,
+  partNames,
+  partsLengthFt,
+  runLengthFt,
+  runParts,
+  scaleOnFor,
+  wiringLines,
+} from './photo/geometry';
 import { type LightOpts, lightPatch } from './photo/LightOptions';
 import { applyLookToAll, rememberLook, sameKind, withLook } from './photo/lightOpts';
 import { base64ToBlob, blobToBase64, prepareImage } from './photo/image';
@@ -938,6 +953,15 @@ export function App() {
       () => message && showToast(message, true),
     );
 
+  /** Open a photo with an item selected (a tag for something on another photo, D89). */
+  const showOn = (viewId: string, id: string) => {
+    setMode('photo');
+    setViewId(viewId);
+    setIntent(undefined);
+    setSelected(id);
+    setFitNonce((k) => k + 1);
+  };
+
   /** Show an item from the Install tab: on a photo it is on (the chosen one first), else on the plan. */
   const showFromInstall = (id: string) => {
     const n = doc?.result.display.nodes[id];
@@ -1223,15 +1247,21 @@ export function App() {
     const placement = it.area ? { kind: 'area' as const, points } : { kind: 'path' as const, points, ...(wrap ? { wrap: true } : {}) };
     if (it.nodeId) {
       const id = it.nodeId;
+      // Redrawn where it already was: no need to ask again whether it carries on from elsewhere.
+      const redraw = !!display?.nodes[id]?.placements?.[photoView.id];
       act(
         (d) => {
           const placed = setPlacement(d, id, photoView.id, placement);
           const looked = opts ? remembered(updateNode(placed.display, id, lightPatch(d.nodes[id], opts)), d.nodes[id], opts) : placed;
           return snap ? plugHere(looked.display, id, snap) : looked;
         },
-        (r) => {
+        (r, next) => {
           setSelected(id);
-          cordNote(r, snap?.parent);
+          if (cordNote(r, snap?.parent)) return;
+          // Drawn on a second photo: more of the same strand, or the same lights again? (D89)
+          const n = next.result.display.nodes[id];
+          const other = placement.kind === 'path' && !redraw ? partBefore(next.result.display, n, photoView.id) : undefined;
+          if (other) setIntent({ type: 'part', nodeId: id, otherViewId: other.id, otherName: other.name });
         },
       );
     } else if (it.presetId) {
@@ -1449,7 +1479,24 @@ export function App() {
         mode === 'photo' && photoView ? (
           <PhotoNodeActions
             placement={selNode.placements?.[photoView.id]}
-            lengthFt={selNode.placements?.[photoView.id] ? runLengthFt(selNode.placements[photoView.id], photoView, selNode.smooth, scaleOnFor(photoView, selNode, selNode.placements[photoView.id])) : undefined}
+            lengthFt={
+              runParts(selNode)?.includes(photoView.id)
+                ? partsLengthFt(display, selNode)?.ft
+                : selNode.placements?.[photoView.id]
+                  ? runLengthFt(selNode.placements[photoView.id], photoView, selNode.smooth, scaleOnFor(photoView, selNode, selNode.placements[photoView.id]))
+                  : undefined
+            }
+            parts={runParts(selNode)?.includes(photoView.id) ? partNames(display, selNode) : undefined}
+            joinWith={selNode.placements?.[photoView.id]?.kind === 'path' ? partBefore(display, selNode, photoView.id)?.name : undefined}
+            onJoin={() => {
+              const before = partBefore(display, selNode, photoView.id);
+              if (!before) return;
+              act(
+                (d) => setRunParts(d, selNode.id, [...(runParts(d.nodes[selNode.id]) ?? [before.id]), photoView.id]),
+                (_r, next) => showToast(`${selNode.id} is one strand: ${partNames(next.result.display, next.result.display.nodes[selNode.id])}. Its lengths add up.`, true),
+              );
+            }}
+            onUnjoin={() => act((d) => setRunParts(d, selNode.id, null), () => showToast(`Each photo shows ${selNode.id} on its own again`, true))}
             drawn={drawnAsRun(selNode)}
             canBush={drawnAsLights(selNode)}
             canSplice={isRun(selNode) && selNode.placements?.[photoView.id]?.kind === 'path'}
@@ -1904,6 +1951,16 @@ export function App() {
               onMoveTap={slideFemale}
               onRemoveFemale={dropFemale}
               onToggleInstalled={(id) => act((d) => updateNode(d, id, { status: d.nodes[id]?.status === 'planned' ? 'installed' : 'planned' }))}
+              onShowOn={showOn}
+              onJoinParts={(id, join) => {
+                const it = intent;
+                setIntent(undefined);
+                if (!join || it?.type !== 'part' || !photoView) return;
+                act(
+                  (d) => setRunParts(d, id, [...(runParts(d.nodes[id]) ?? [it.otherViewId]), photoView.id]),
+                  (_r, next) => showToast(`${id} is one strand: ${partNames(next.result.display, next.result.display.nodes[id])}. Its lengths add up.`, true),
+                );
+              }}
               autoCords={autoCords}
               onShoppingList={(viewId) => setShopping({ viewId })}
               onInstallSheet={(viewId) => setInstallSheet({ viewId })}
@@ -2256,6 +2313,12 @@ export function App() {
 function PhotoNodeActions(props: {
   placement?: Placement;
   lengthFt?: number;
+  /** One strand drawn in parts (D89): its photos in order, "Front → Left side". */
+  parts?: string;
+  /** Drawn on another photo too: the photo it could carry on from. */
+  joinWith?: string;
+  onJoin?: () => void;
+  onUnjoin?: () => void;
   /** Drawn as a run (lights, zip cord) rather than placed as a marker. */
   drawn: boolean;
   /** Lights can also light a bush. */
@@ -2328,9 +2391,25 @@ function PhotoNodeActions(props: {
           Remove from photo
         </button>
       )}
+      {props.parts ? (
+        <>
+          <span className="parts-note" title="One strand drawn in parts on several photos: its lengths add up">
+            🔗 {props.parts}
+          </span>
+          <button type="button" onClick={props.onUnjoin} title="Show the same lights on each photo instead">
+            Not one strand
+          </button>
+        </>
+      ) : (
+        props.joinWith && (
+          <button type="button" onClick={props.onJoin} title={`It goes on from ${props.joinWith} round the house: one strand, its lengths add up`}>
+            🔗 Carries on from {props.joinWith}
+          </button>
+        )
+      )}
       {ft !== undefined && ft > 0 && (
         <button type="button" onClick={() => props.onUseLength(ft)}>
-          Use ~{ft} ft as length
+          Use ~{ft} ft as length{props.parts ? ' (all parts)' : ''}
         </button>
       )}
     </>

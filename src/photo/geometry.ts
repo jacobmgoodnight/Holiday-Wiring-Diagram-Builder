@@ -393,18 +393,116 @@ export function runSocketSpots(display: Display, nodeId: string, view: PhotoView
   const names = runSockets(node);
   if (!names) return undefined;
   const shape = shapePx(placement, view, node.smooth)!;
-  const pos = tapPositions(placement, names.filter((x) => x !== 'end').length);
+  const tapNames = names.filter((x) => x !== 'end');
+  // A run drawn in parts: this photo's own females, numbered on from the parts before; the end
+  // female only on the last part (D89).
+  const part = partTaps(node, tapNames.length)?.get(view.id);
+  const parts = runParts(node);
+  const pos = part ? part.positions : tapPositions(placement, tapNames.length);
+  const here = part ? tapNames.slice(part.offset, part.offset + pos.length) : tapNames;
+  const ends = names.includes('end') && (!parts || !parts.includes(view.id) || parts[parts.length - 1] === view.id) ? ['end'] : [];
   const labels = socketLabels(display, nodeId);
   const plugged = new Map<string, string>();
   for (const l of powerChildren(display, nodeId)) {
     const lab = labels.get(l.id);
     if (lab && l.to) plugged.set(lab, l.to);
   }
-  return names.map((port, i) =>
-    port === 'end'
-      ? { port, at: shape[shape.length - 1], along: 1, childId: plugged.get(port) }
-      : { port, at: pointAlong(shape, pos[i]), along: pos[i], index: i, childId: plugged.get(port) },
-  );
+  return [
+    ...here.map((port, i) => ({ port, at: pointAlong(shape, pos[i]), along: pos[i], index: i, childId: plugged.get(port) })),
+    ...ends.map((port) => ({ port, at: shape[shape.length - 1], along: 1, childId: plugged.get(port) })),
+  ];
+}
+
+// ---- A run drawn in parts across photos (D89)
+
+/** A run drawn in parts: its photos in order from the plug end (two or more), or undefined. */
+export function runParts(node: Pick<DisplayNode, 'parts' | 'placements'> | undefined): string[] | undefined {
+  const parts = (node?.parts ?? []).filter((v, i, all) => all.indexOf(v) === i && node?.placements?.[v]?.kind === 'path');
+  return parts.length >= 2 ? parts : undefined;
+}
+
+/**
+ * The inline females on each part of a run drawn in parts: where they are along that part,
+ * and how many come before it. Each part keeps its own spots; any more than the parts have
+ * spots for go on the last part, spread out.
+ */
+export function partTaps(node: DisplayNode, n: number): Map<string, { offset: number; positions: number[] }> | undefined {
+  const parts = runParts(node);
+  if (!parts) return undefined;
+  const out = new Map<string, { offset: number; positions: number[] }>();
+  let used = 0;
+  parts.forEach((v, i) => {
+    const pl = node.placements![v];
+    const own = i === parts.length - 1 ? n - used : Math.min(pl.kind === 'path' ? (pl.taps?.length ?? 0) : 0, n - used);
+    out.set(v, { offset: used, positions: tapPositions(pl, Math.max(0, own)) });
+    used += Math.max(0, own);
+  });
+  return out;
+}
+
+/** The photo a socket of a run drawn in parts is on (the end female is on the last part). */
+export function partWithSocket(node: DisplayNode, port: string | undefined): string | undefined {
+  const parts = runParts(node);
+  if (!parts) return undefined;
+  if (port === 'end') return parts[parts.length - 1];
+  const m = /^tap(\d+)$/.exec(port ?? '');
+  if (!m) return parts[0];
+  const k = Number(m[1]) - 1;
+  for (const [v, p] of partTaps(node, inlineCount(node))!) if (k >= p.offset && k < p.offset + p.positions.length) return v;
+  return parts[parts.length - 1];
+}
+
+const inlineCount = (node: DisplayNode) => (runSockets(node) ?? []).filter((x) => x !== 'end').length;
+
+/**
+ * The feet of a run drawn in parts: each part's, and their sum (undefined while a part's photo
+ * has no scale).
+ */
+export function partsLengthFt(display: Pick<Display, 'views'>, node: DisplayNode): { ft?: number; each: { viewId: string; ft?: number }[] } | undefined {
+  const parts = runParts(node);
+  if (!parts) return undefined;
+  const each = parts.map((viewId) => {
+    const view = display.views?.find((v) => v.id === viewId);
+    const p = node.placements![viewId];
+    return { viewId, ft: view ? runLengthFt(p, view, node.smooth, scaleOnFor(view, node, p)) : undefined };
+  });
+  return { ft: each.every((e) => e.ft !== undefined) ? each.reduce((s, e) => s + e.ft!, 0) : undefined, each };
+}
+
+/**
+ * The photo a run just drawn here would carry on from, if it is one strand going on round the
+ * house: the last part of a run already drawn in parts, else another photo it is drawn on.
+ */
+export function partBefore(display: Pick<Display, 'views'>, node: DisplayNode, viewId: string): PhotoView | undefined {
+  const parts = runParts(node);
+  if (parts?.includes(viewId)) return undefined;
+  const id = parts ? parts[parts.length - 1] : display.views?.find((v) => v.id !== viewId && node.placements?.[v.id]?.kind === 'path')?.id;
+  return display.views?.find((v) => v.id === id);
+}
+
+/** "Front → Left side": the photos of a run drawn in parts, in order. */
+export function partNames(display: Pick<Display, 'views'>, node: DisplayNode): string {
+  return (runParts(node) ?? []).map((v) => display.views?.find((x) => x.id === v)?.name ?? '?').join(' → ');
+}
+
+/** The photo where an item's plug is: the first part of a run drawn in parts, else the first photo it is on. */
+export function plugView(display: Pick<Display, 'views'>, node: DisplayNode, prefer?: string): string | undefined {
+  const parts = runParts(node);
+  if (parts) return parts[0];
+  if (prefer && node.placements?.[prefer]) return prefer;
+  return display.views?.find((v) => node.placements?.[v.id])?.id;
+}
+
+/**
+ * The photo where `link` (out of `parentId`) plugs in: the part with that socket for a run
+ * drawn in parts, else this photo when the parent is on it, else the first photo it is on.
+ * Undefined when the parent is on no photo.
+ */
+export function socketView(display: Display, parentId: string, linkId: string, viewId: string): string | undefined {
+  const parent = display.nodes[parentId];
+  if (!parent?.placements) return undefined;
+  if (runParts(parent)) return partWithSocket(parent, socketLabels(display, parentId).get(linkId));
+  return plugView(display, parent, viewId);
 }
 
 /** The nearest open female on any run on this photo, within `maxPx` of `p`. */
@@ -556,6 +654,9 @@ export function wiringLines(display: Display, view: PhotoView): WiringLine[] {
   for (const n of Object.values(display.nodes)) {
     const mine = n.placements?.[view.id];
     if (!mine) continue;
+    // A later part of a run drawn in parts: its plug is on the first part's photo (D89).
+    const parts = runParts(n);
+    if (parts && parts.includes(view.id) && parts[0] !== view.id) continue;
     let cur = homeLink(display, n.id);
     const seen = new Set([n.id]);
     const via: string[] = [];
@@ -563,6 +664,10 @@ export function wiringLines(display: Display, view: PhotoView): WiringLine[] {
       seen.add(cur.from);
       const parent = display.nodes[cur.from];
       const up = parent?.placements?.[view.id];
+      // It plugs in on another photo (a socket on another part, or the parent is only there):
+      // no cable here; `crossPhotoLinks` marks where it goes.
+      const there = socketView(display, cur.from, cur.id, view.id);
+      if (there !== undefined && there !== view.id) break;
       if (up) {
         const to = plugPoint(mine, view);
         let from = plugPoint(up, view);
@@ -587,6 +692,71 @@ export function wiringLines(display: Display, view: PhotoView): WiringLine[] {
       }
       if (parent?.kind === 'cord') via.push(parent.id);
       cur = homeLink(display, cur.from);
+    }
+  }
+  return out;
+}
+
+/**
+ * Where something on this photo goes on to another photo (D89), as a small tag to tap:
+ * `from`: the item's plug goes to something on another photo; `to`: something on another photo
+ * plugs in here; `back` and `on`: a run drawn in parts carries on from or to its next part.
+ */
+export interface PhotoLink {
+  kind: 'from' | 'to' | 'back' | 'on';
+  /** The item on this photo the tag is beside. */
+  nodeId: string;
+  /** The item to show on the other photo. */
+  otherId: string;
+  /** The other photo, and its name. */
+  viewId: string;
+  viewName: string;
+  /** Photo pixels. */
+  at: Pt;
+  text: string;
+}
+
+export function crossPhotoLinks(display: Display, view: PhotoView): PhotoLink[] {
+  const out: PhotoLink[] = [];
+  const name = (id: string) => display.views?.find((v) => v.id === id)?.name ?? 'another photo';
+  /** The first item upstream that is on a photo, and the link into the step below it. */
+  const upstream = (id: string) => {
+    let cur = homeLink(display, id);
+    const seen = new Set([id]);
+    while (cur && cur.kind === 'power' && !seen.has(cur.from)) {
+      seen.add(cur.from);
+      if (display.nodes[cur.from]?.placements) return cur;
+      cur = homeLink(display, cur.from);
+    }
+    return undefined;
+  };
+  for (const n of Object.values(display.nodes)) {
+    const mine = n.placements?.[view.id];
+    const parts = runParts(n);
+    // The parts of one strand: where it comes from and where it goes on.
+    if (parts && mine?.kind === 'path') {
+      const i = parts.indexOf(view.id);
+      const shape = shapePx(mine, view, n.smooth)!;
+      if (i > 0) out.push({ kind: 'back', nodeId: n.id, otherId: n.id, viewId: parts[i - 1], viewName: name(parts[i - 1]), at: shape[0], text: `${n.id} from ${name(parts[i - 1])}` });
+      if (i >= 0 && i < parts.length - 1)
+        out.push({ kind: 'on', nodeId: n.id, otherId: n.id, viewId: parts[i + 1], viewName: name(parts[i + 1]), at: shape[shape.length - 1], text: `${n.id} on ${name(parts[i + 1])}` });
+    }
+    const link = upstream(n.id);
+    if (!link) continue;
+    const plug = plugView(display, n, view.id);
+    // Where it plugs in: the photo of its plug, when what it plugs into is on that one too.
+    const at = plug && socketView(display, link.from, link.id, plug);
+    if (!at || !plug || at === plug) continue;
+    if (plug === view.id && mine) {
+      // Its plug is here; what it plugs into is on another photo.
+      out.push({ kind: 'from', nodeId: n.id, otherId: link.from, viewId: at, viewName: name(at), at: plugPoint(mine, view), text: `${n.id} into ${link.from} · ${name(at)}` });
+    } else if (at === view.id) {
+      // It plugs in here, but is drawn on another photo.
+      const port = socketLabels(display, link.from).get(link.id);
+      const spot = runSocketSpots(display, link.from, view)?.find((s) => s.port === port);
+      const parentPl = display.nodes[link.from].placements?.[view.id];
+      if (!parentPl) continue;
+      out.push({ kind: 'to', nodeId: link.from, otherId: n.id, viewId: plug, viewName: name(plug), at: spot?.at ?? plugPoint(parentPl, view), text: `${n.id} · ${name(plug)}` });
     }
   }
   return out;

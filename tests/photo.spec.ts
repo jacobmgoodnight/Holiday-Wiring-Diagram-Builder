@@ -629,3 +629,69 @@ test('press and hold shows a magnifier; the point lands where you let go; phones
   expect(Math.abs(((b.y + b.height / 2 - img.y) / img.height) * 1000 - 380)).toBeLessThan(12);
   if (isMobile) await expect(page.locator('header.bar')).toBeVisible();
 });
+
+test('a strand going round the corner is drawn in parts on two photos, and its lengths add up (D89)', async ({ page }) => {
+  await sampleHouse(page);
+  // Measure the 16 ft garage door, and run C9s along above it: 16 ft.
+  await page.getByRole('button', { name: /Measure/ }).click();
+  await tap(page, 1040, 760);
+  await tap(page, 1340, 760);
+  await page.getByLabel('Length in feet').fill('16');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Scale set/ })).toBeVisible();
+  await page.getByRole('button', { name: '✏️ Draw lights' }).click();
+  await page.getByRole('button', { name: 'Draw C9 roofline run' }).click();
+  await tap(page, 1040, 600);
+  await tap(page, 1340, 600);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('button', { name: 'L01 C9 roofline run light run' })).toBeVisible();
+  await expect(page.locator('.photo-banner')).toHaveCount(0);
+
+  // A photo of the side: the same strand goes on round the corner.
+  await page.getByLabel('Photo file').setInputFiles({ name: 'side.png', mimeType: 'image/png', buffer: readFileSync('public/icon-512.png') });
+  await expect(page.getByRole('tab', { name: 'Photo 2' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('button', { name: /Place from plan/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /L01/ }).click();
+  await tap(page, 200, 300);
+  await tap(page, 600, 300);
+  await page.getByRole('button', { name: 'Done' }).click();
+  const banner = page.locator('.photo-banner');
+  await expect(banner).toContainText('L01 is drawn on Sample house too');
+  await banner.getByRole('button', { name: '🔗 More of L01: add the lengths' }).click();
+  await expect(page.getByText('L01 is one strand: Sample house → Photo 2. Its lengths add up.')).toBeVisible();
+  const panel = page.getByRole('region', { name: 'Selected L01' });
+  await expect(panel).toContainText('🔗 Sample house → Photo 2');
+  // No scale on this photo yet: no length for the whole strand.
+  await expect(panel.getByRole('button', { name: /^Use ~/ })).toHaveCount(0);
+
+  // Measure the side: 10 ft across, the same as the part drawn on it.
+  await page.getByRole('button', { name: /Measure/ }).click();
+  await tap(page, 200, 500);
+  await tap(page, 600, 500);
+  await page.getByLabel('Length in feet').fill('10');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Scale set/ })).toBeVisible();
+  await tap(page, 400, 300);
+  await expect(panel.getByRole('button', { name: 'Use ~26 ft as length (all parts)' })).toBeVisible();
+  await expect(page.locator('.photo-stage')).toContainText('~10 of ~26 ft');
+
+  // Its tag goes back to where it comes from, with it selected.
+  await page.getByRole('button', { name: 'L01 comes round from Sample house: show it' }).click();
+  await expect(page.getByRole('tab', { name: 'Sample house' })).toHaveAttribute('aria-selected', 'true');
+  await expect(panel).toBeVisible();
+  await expect(page.locator('.photo-stage')).toContainText('~16 of ~26 ft');
+  await expect(page.getByRole('button', { name: 'L01 goes on round to Photo 2: show it' })).toBeVisible();
+
+  // The shopping list buys the whole strand once.
+  await page.getByLabel('Photo options').click();
+  await page.getByRole('menuitem', { name: '🧾 Shopping list…' }).click();
+  const list = page.getByRole('dialog', { name: 'Shopping list' });
+  await list.getByLabel('Which photo').selectOption({ label: 'Everything in the plan' });
+  await expect(list.getByRole('region', { name: 'Lights along the house' })).toContainText('~26 ft');
+  await list.getByRole('button', { name: 'Close' }).click();
+
+  // Not one strand after all: each photo shows the same lights again.
+  await panel.getByRole('button', { name: 'Not one strand' }).click();
+  await expect(panel).toContainText('🔗 Carries on from Photo 2');
+  await expect(page.locator('.photo-stage')).not.toContainText('of ~26 ft');
+});
