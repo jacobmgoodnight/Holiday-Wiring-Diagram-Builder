@@ -20,19 +20,19 @@ test('install tab: tick steps in plug-in order; ticks write status into the same
   const total = page.locator('.it-total');
   await expect(total).toHaveText('1 of 55 up'); // S08 is [installed] in the fixture
   const steps = page.getByRole('list', { name: 'Steps to put it up' });
-  await expect(steps.locator('li').first()).toContainText('1. Start at O01');
+  await expect(steps.locator('li').first()).toContainText('1. Start at Front porch outlet (O01');
   // The next step is up top, with a big button to tick it.
   const next = page.getByRole('region', { name: 'Next step' });
-  await expect(next).toContainText('1. Start at O01');
+  await expect(next).toContainText('1. Start at Front porch outlet (O01');
   await next.getByRole('button', { name: '✓ O01 is up' }).click();
   await expect(total).toHaveText('2 of 55 up');
-  await expect(next).toContainText('2. Plug K01');
-  await steps.getByRole('checkbox', { name: /Plug C02 black cord/ }).check();
+  await expect(next).toContainText('2. Plug Kasa 2-port smart plug (K01)');
+  await steps.getByRole('checkbox', { name: /Plug black cord 10 ft \(C02\)/ }).check();
   await expect(total).toHaveText('3 of 55 up');
   await page.getByRole('checkbox', { name: 'Hide done' }).check();
-  await expect(steps.getByRole('checkbox', { name: /Plug C02 black cord/ })).toHaveCount(0);
+  await expect(steps.getByRole('checkbox', { name: /Plug black cord 10 ft \(C02\)/ })).toHaveCount(0);
   // Back on the plan (K01 is not on a photo): the outline line carries the status, and the item is selected.
-  await steps.locator('li', { hasText: 'Plug K01' }).getByRole('button', { name: 'Show K01' }).click();
+  await steps.locator('li', { hasText: 'Plug Kasa 2-port smart plug (K01)' }).getByRole('button', { name: 'Show K01' }).click();
   await expectText(page, { contains: '    left: C02 black cord 10ft [installed]\n' });
   await expect(page.getByRole('region', { name: 'Selected K01' })).toBeVisible();
 });
@@ -44,7 +44,7 @@ test('take down runs back to the wall and remembers what is packed; the tab is r
   const steps = page.getByRole('list', { name: 'Steps to take it down' });
   await expect(steps.locator('li').first()).toContainText(/^1\. (Unplug|Take down|Disconnect) /);
   await expect(steps).not.toContainText('Start at'); // outlets stay
-  await steps.getByRole('checkbox', { name: /Unplug S07 / }).check();
+  await steps.getByRole('checkbox', { name: /Unplug 3-way power inside Husky work tote \(S07\)/ }).check();
   await expect(page.locator('.it-total')).toHaveText(/^1 of \d+ packed$/);
   await expect(page.locator('.react-flow')).toHaveCount(0); // the install tab shows the steps only
   await page.waitForTimeout(600);

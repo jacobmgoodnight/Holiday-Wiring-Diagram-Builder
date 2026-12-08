@@ -8,6 +8,7 @@
  * - deleted on one side: followed, unless the other side changed it since (then it stays).
  */
 import type { StoredDisplay } from '../store/types';
+import { planPhotoIds } from '../model/photos';
 
 export interface SyncDisplay {
   rec: StoredDisplay;
@@ -124,6 +125,6 @@ export function mergeSync(local: StoredDisplay[], remote: SyncDoc | undefined, b
 /** Photo ids the displays in a cloud copy use. */
 export function photoIdsOf(doc: SyncDoc): Set<string> {
   const ids = new Set<string>();
-  for (const d of Object.values(doc.displays)) for (const v of d.rec.display.views ?? []) ids.add(v.photoId);
+  for (const d of Object.values(doc.displays)) for (const id of planPhotoIds(d.rec.display)) ids.add(id);
   return ids;
 }

@@ -86,6 +86,11 @@ export interface DisplayBackend {
      * distance, and type the length in. Optional.
      */
     mapsLengths?: boolean;
+    /**
+     * On the install sheet: add your own photo of the display lit up (stored with the plan's
+     * photos). Optional: off when absent.
+     */
+    sheetPhoto?: boolean;
   };
   storageAvailable(): Promise<boolean>;
   listDisplays(): Promise<DisplaySummary[]>;

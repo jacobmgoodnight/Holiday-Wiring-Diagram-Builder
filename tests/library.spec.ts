@@ -57,7 +57,7 @@ test('labels: paper sheet prints only the labels; label-maker text and CSV', asy
   const sheet = page.getByRole('dialog', { name: 'Labels' });
   await expect(sheet.locator('.label').first()).toContainText('K01');
   // Cords: the same short label on both ends (the flag format prints each side twice).
-  await expect(sheet.getByLabel('Label C02 10 ft', { exact: true })).toHaveCount(2);
+  await expect(sheet.getByLabel('Label 10 ft · C02', { exact: true })).toHaveCount(2);
 
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.bar')).toBeHidden();
@@ -67,12 +67,12 @@ test('labels: paper sheet prints only the labels; label-maker text and CSV', asy
 
   await sheet.getByLabel('Format').selectOption('maker');
   await sheet.getByRole('checkbox', { name: 'Where it plugs in' }).check();
-  await expect(sheet.getByLabel('Label maker text')).toContainText('C02 10 ft · into K01 left');
+  await expect(sheet.getByLabel('Label maker text')).toContainText('10 ft · C02 · into Kasa 2-port smart plug left');
   // Which outlet, and wrap-around labels: the line three times, to read from any side.
   await sheet.getByRole('checkbox', { name: /Which outlet/ }).check();
-  await expect(sheet.getByLabel('Label maker text')).toContainText(/C02 10 ft · on O\d+ · into K01 left/);
+  await expect(sheet.getByLabel('Label maker text')).toContainText(/10 ft · C02 · on O\d+ · into Kasa 2-port smart plug left/);
   await sheet.getByLabel('Format').selectOption('wrap');
-  await expect(sheet.getByLabel('Label maker text')).toContainText(/(C02 10 ft · on O\d+ · into K01 left {3}){2}C02 10 ft/);
+  await expect(sheet.getByLabel('Label maker text')).toContainText(/(10 ft · C02 · on O\d+ · into Kasa 2-port smart plug left {3}){2}10 ft · C02/);
   await expect(sheet.getByText(/Wrap each one around the cord just behind the male plug/)).toBeVisible();
   const dl = page.waitForEvent('download');
   await sheet.getByRole('button', { name: 'Download CSV for label software' }).click();
@@ -106,20 +106,20 @@ test('labels: zip ties by outlet colour and story, where lights go; marks show o
   // Where the lights go becomes their label.
   await sheet.getByLabel('Where L01 goes').fill('Garage peak');
   await sheet.getByLabel('Where L01 goes').press('Enter');
-  await expect(sheet.getByLabel('Label L01 Garage peak', { exact: true })).toHaveCount(1);
+  await expect(sheet.getByLabel('Label Garage peak · L01', { exact: true })).toHaveCount(1);
   await sheet.getByRole('button', { name: 'Close labels' }).click();
 
   // On install day the steps show the same marks, and say what goes up high.
   await page.getByRole('button', { name: 'Install', exact: true }).click();
   const step = page.getByRole('list', { name: 'Steps to put it up' }).locator('li', { hasText: 'L01' });
-  await expect(step).toContainText('Plug L01 C9 roofline run into C01 (2nd story).');
+  await expect(step).toContainText('Plug C9 roofline run (L01, 2nd story) into green cord (C01).');
   await expect(step.getByRole('img', { name: '2 red ties' })).toBeVisible();
 
   // On take-down day the step says which ties to put on; the dots beside it are just a picture.
   await page.getByRole('button', { name: 'Take down', exact: true }).click();
   const down = page.getByRole('list', { name: 'Steps to take it down' });
-  await expect(down.locator('li', { hasText: 'L01' })).toContainText('Unplug L01 C9 roofline run from C01 (2nd story). Add 2 red ties at the plug.');
-  await expect(down.locator('li', { hasText: 'C01 green' })).toContainText('Add 1 red tie at each end.');
+  await expect(down.locator('li', { hasText: 'L01' })).toContainText('Unplug C9 roofline run (L01, 2nd story) from green cord (C01). Add 2 red ties at the plug.');
+  await expect(down.locator('li', { hasText: 'green cord 25 ft (C01' })).toContainText('Add 1 red tie at each end.');
   await expect(down.locator('li', { hasText: 'L02' })).toContainText('Add 1 white tie at the plug.');
   await expect(down.locator('li', { hasText: 'L01' }).locator('.tie-dots')).toHaveAttribute('aria-hidden', 'true');
 });
@@ -185,7 +185,7 @@ test('labels: from the Install tab or one item; Avery sheets from any label; onl
   await sheet.getByText(/^Set up/).click();
   await sheet.getByLabel('Label text for C02').fill('Porch to bushes');
   await sheet.getByLabel('Label text for C02').press('Enter');
-  await expect(sheet.getByLabel('Label C02 Porch to bushes', { exact: true })).toHaveCount(2);
+  await expect(sheet.getByLabel('Label Porch to bushes · C02', { exact: true })).toHaveCount(2);
   await sheet.getByRole('checkbox', { name: 'Label L01' }).uncheck();
   await expect(prep).toHaveText('4 labels on 1 sheet');
 

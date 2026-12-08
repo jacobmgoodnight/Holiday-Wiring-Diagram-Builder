@@ -87,13 +87,13 @@ describe('zip-tie colours by place (D79)', () => {
   it('take-down steps use the place colour', () => {
     const steps = takedownSteps(plan({ colors: true, stories: true })).map((s) => s.text);
     expect(steps).toEqual([
-      'Unplug L05 Wreath from O02. Add 1 blue tie at the plug.',
-      'Unplug L04 Lit tree from O02. Add 1 green tie at the plug.',
-      'Unplug L03 Front hedge from S01 socket 1. Add 1 green tie at the plug.',
-      'Unplug S01 3-way yard stake from O01. Add 1 brown tie at the plug.',
-      'Unplug L02 Walkway stakes from C01 socket 2. Add 1 brown tie at the plug.',
-      'Unplug L01 C9 roofline run from C01 socket 1. Add 1 red tie at the plug.',
-      'Unplug C01 green cord 25 ft from O01. Add 1 red tie at each end.',
+      'Unplug Wreath (L05) from Porch outlet (O02). Add 1 blue tie at the plug.',
+      'Unplug Lit tree (L04) from Porch outlet (O02). Add 1 green tie at the plug.',
+      'Unplug Front hedge (L03) from socket 1 of 3-way yard stake (S01). Add 1 green tie at the plug.',
+      'Unplug 3-way yard stake (S01) from Garage outlet (O01). Add 1 brown tie at the plug.',
+      'Unplug Walkway stakes (L02) from socket 2 of green cord (C01). Add 1 brown tie at the plug.',
+      'Unplug C9 roofline run (L01) from socket 1 of green cord (C01). Add 1 red tie at the plug.',
+      'Unplug green cord 25 ft (C01) from Garage outlet (O01). Add 1 red tie at each end.',
     ]);
   });
 
@@ -117,13 +117,13 @@ describe('labels that stay on the plug (D80)', () => {
   it('can say which outlet, so two outlets sharing a colour are told apart', () => {
     const d = plan({ colors: true });
     expect(labelsFor(d, { outlet: true, ids: new Set(['L01', 'L04', 'C01']) }).map((l) => [l.key, l.outlet, l.text])).toEqual([
-      ['C01:plug', 'on O01', 'C01 25 ft · on O01'],
-      ['C01:far', 'on O01', 'C01 25 ft · on O01'],
-      ['L01', 'on O01', 'L01 C9 roofline run · on O01'],
-      ['L04', 'on O02', 'L04 Lit tree · on O02'],
+      ['C01:plug', 'on O01', '25 ft · C01 · on O01'],
+      ['C01:far', 'on O01', '25 ft · C01 · on O01'],
+      ['L01', 'on O01', 'C9 roofline run · L01 · on O01'],
+      ['L04', 'on O02', 'Lit tree · L04 · on O02'],
     ]);
     // Off by default: the labels read as before.
-    expect(labelsFor(d, { ids: new Set(['L01']) })[0]).toMatchObject({ outlet: undefined, text: 'L01 C9 roofline run' });
+    expect(labelsFor(d, { ids: new Set(['L01']) })[0]).toMatchObject({ outlet: undefined, text: 'C9 roofline run · L01' });
   });
 
   it('wrap labels repeat the text so it reads from any side', () => {

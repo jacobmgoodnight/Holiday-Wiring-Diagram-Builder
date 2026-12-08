@@ -69,7 +69,9 @@ export function BinLabels({ display, onClose }: { display: Display; onClose: () 
                   const ties = tiesFor(display, id);
                   return (
                     <li key={id}>
-                      <b>{id}</b> {n.label}
+                      {/* Names first (D91): the name, then the code small. */}
+                      <b>{n.label.trim() || id}</b>
+                      {n.label.trim() ? <span className="bin-code"> {id}</span> : null}
                       {sub !== n.label ? <span className="bin-sub"> · {sub}</span> : null}
                       {ties ? (
                         <span className="bin-ties">

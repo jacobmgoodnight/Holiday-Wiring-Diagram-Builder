@@ -4,6 +4,7 @@
  */
 import type { Display } from '../model/types';
 import type { StoredDisplay } from '../store/types';
+import { planPhotoIds } from '../model/photos';
 
 export const BACKUP_FORMAT = 'wiring-sketchpad-backup';
 /** v2 adds photos for the overlay. v1 files still import. */
@@ -32,8 +33,8 @@ export function makeBackup(displays: StoredDisplay[], now = new Date(), photos: 
   return { format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: now.toISOString(), displays, photos };
 }
 
-/** The photos a display uses: those its photo views show. */
-export const photoIdsOf = (d: Display): string[] => [...new Set((d.views ?? []).map((v) => v.photoId))];
+/** The photos a display uses: those its photo views show, and its sheet's photo (D91). */
+export const photoIdsOf = (d: Display): string[] => planPhotoIds(d);
 
 /**
  * One plan, for *Copy plan to paste elsewhere*: a backup holding just this display and the

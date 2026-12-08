@@ -1,8 +1,9 @@
 /**
- * Labels for the things you put up: small, so they read at a glance. The ID ties the thing to
- * the photo, the plan and the install sheet; the second line is what you need in your hand:
- * a cord's length ("C02 · 25 ft"), where lights go ("L02 · Garage peak"), or the gear's name.
- * Optionally where it plugs in, and the storage spot.
+ * Labels for the things you put up: small, so they read at a glance. Names first (D91): the
+ * big line is what you need in your hand, a cord's length ("25 ft"), where lights go ("Garage
+ * peak"), or the gear's name; under it the name and the code, small ("C9 garage run · L02"),
+ * which ties it to the photo, the plan and the install sheet and stays the same year to year.
+ * Optionally the install step number, where it plugs in, and the storage spot.
  *
  * Zip-tie marks (optional, per display) are in ./ties: the colour (outlet, or its place), and
  * as many ties as the story the item goes on.
@@ -11,6 +12,7 @@ import { clusterMembers } from '../diagram/layout';
 import { homeLink } from '../model/actions';
 import { powerChildren, socketLabels } from '../model/graph';
 import type { Display, DisplayNode, Marks } from '../model/types';
+import { installSteps } from './installSteps';
 import { TIE_COLORS, TIE_PLACES, type Ties, outletOf, placeColor, tiesFor } from './ties';
 
 // The zip-tie helpers used to live here.
@@ -27,6 +29,8 @@ export interface LabelOptions {
   storage?: boolean;
   /** Add the outlet it is powered from ("on O03"): settles two outlets sharing a tie colour. */
   outlet?: boolean;
+  /** Add its step number on the install sheet (changes when the plan does: reprint then). */
+  step?: boolean;
   /** Cords: the length (default) or the name on the second line. */
   cordLine?: 'length' | 'name';
   /** Lights and props: where they go (default) or the name on the second line. */
@@ -40,21 +44,25 @@ export interface LabelOptions {
 export interface Label {
   key: string;
   id: string;
-  /** Big first line: the ID. */
+  /** Big first line: length, place or name (the same as `sub`). */
   heading: string;
-  /** Second line: length, place or name. */
+  /** Length, place or name. */
   sub: string;
+  /** Small line under it: the name when the big line is not it, and the code ("C9 garage run · L02"). */
+  detail: string;
   /** Item name. */
   name: string;
+  /** Its step on the install sheet (when asked for). */
+  step?: number;
   /** Which end of a cord this label goes on (both-end labels). */
   end?: 'plug' | 'far';
-  /** "K01 left → S02" (when asked for). */
+  /** "Kasa smart plug left → 3-way splitter" (when asked for). */
   route?: string;
   storage?: string;
   /** "on O03" (when asked for). */
   outlet?: string;
   ties?: Ties;
-  /** One-line text for label makers: "C02 25 ft". */
+  /** One-line text for label makers: "25 ft · C02". */
   text: string;
 }
 
@@ -93,18 +101,22 @@ export function setMarks(display: Display, marks: Marks): Display {
   return out;
 }
 
+/** An item by name, for the route line ("C9 roofline run"); its code when it has no name. */
+const nameOf = (display: Display, id: string) => display.nodes[id]?.label.trim() || id;
+
 function where(display: Display, id: string): string | undefined {
   const home = homeLink(display, id);
   if (!home) return undefined;
-  if (home.kind === 'signal') return `${home.signalType?.toUpperCase() ?? 'signal'} from ${home.from}`;
+  if (home.kind === 'signal') return `${home.signalType?.toUpperCase() ?? 'signal'} from ${nameOf(display, home.from)}`;
   const port = socketLabels(display, home.from).get(home.id);
-  return port ? `${home.from} ${port.replace(/^tap(\d+)$/, 'tap $1')}` : home.from;
+  return port ? `${nameOf(display, home.from)} ${port.replace(/^tap(\d+)$/, 'tap $1')}` : nameOf(display, home.from);
 }
 
 function feeds(display: Display, id: string): string | undefined {
   const kids = powerChildren(display, id)
     .map((l) => l.to)
-    .filter((x): x is string => !!x);
+    .filter((x): x is string => !!x)
+    .map((x) => nameOf(display, x));
   if (!kids.length) return undefined;
   return kids.length <= 3 ? kids.join(', ') : `${kids.slice(0, 3).join(', ')} +${kids.length - 3}`;
 }
@@ -148,6 +160,7 @@ export function labelledIds(display: Display, opts: Pick<LabelOptions, 'includeL
 
 export function labelsFor(display: Display, opts: LabelOptions = {}): Label[] {
   const out: Label[] = [];
+  const steps = opts.step ? new Map(installSteps(display).map((s) => [s.id, s.n])) : undefined;
   for (const id of labelledIds(display, opts)) {
     const n = display.nodes[id];
     const sub = labelSub(n, opts);
@@ -155,11 +168,14 @@ export function labelsFor(display: Display, opts: LabelOptions = {}): Label[] {
     const ties = tiesFor(display, id);
     const powered = opts.outlet ? outletOf(display, id)?.id : undefined;
     const outlet = powered ? `on ${powered}` : undefined;
+    const step = steps?.get(id);
+    const name = n.label.trim();
+    const detail = name && name !== sub.trim() ? `${name} · ${id}` : id;
     const from = where(display, id);
     const to = feeds(display, id);
     const make = (key: string, route: string | undefined, end?: Label['end']): Label => {
-      const text = [`${id} ${sub}`, outlet, route, storage].filter(Boolean).join(' · ');
-      return { key, id, heading: id, sub, name: n.label, end, route, storage, outlet, ties, text };
+      const text = [step ? `${step}.` : '', `${sub} · ${id}`, outlet, route, storage].filter(Boolean).join(' · ').replace(/^(\d+\.) · /, '$1 ');
+      return { key, id, heading: sub, sub, detail, name: n.label, step, end, route, storage, outlet, ties, text };
     };
     if (n.kind === 'cord' && opts.bothEnds !== false) {
       // The same label on both ends, so the two ends of one cord are easy to pair up.

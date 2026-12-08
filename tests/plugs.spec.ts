@@ -176,13 +176,13 @@ test('the number of bulbs: on the photo, and in the counts once there are length
   const n = Number(/~(\d+)/.exec((await note.textContent())!)![1]);
   expect(n).toBeGreaterThan(60); // three C9 strands, 12" apart
   if (!isMobile) await expect(page.locator('.counts')).toContainText(`💡 ~${n} bulbs`);
-  // A strand's tag: just the ID (on a phone or a computer) until it is selected, then its length and bulbs.
+  // A strand's tag: just the ID (on a phone or a computer) until it is selected, then its name, length and bulbs.
   const cancel = page.locator('.photo-banner').getByRole('button', { name: 'Cancel' });
   if (await cancel.isVisible().catch(() => false)) await cancel.click();
-  const tag = page.getByRole('button', { name: 'L02 C9 roofline run light run' }).locator('text', { hasText: /^L02/ });
+  const tag = page.getByRole('button', { name: 'L02 C9 roofline run light run' }).locator('text', { hasText: /L02/ });
   await expect(tag).toHaveText('L02');
   await tap(page, 844, 312); // on L02, half way down the right slope
-  await expect(tag).toHaveText(/^L02 · ~\d+ ft · \d+ bulbs$/);
+  await expect(tag).toHaveText(/^C9 roofline run · L02 · ~\d+ ft · \d+ bulbs$/);
 });
 
 test('night is a preview: the lights glow on a darkened photo, with no tags, connectors or cables', async ({ page }) => {

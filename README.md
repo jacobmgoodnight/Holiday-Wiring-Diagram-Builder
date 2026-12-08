@@ -219,16 +219,28 @@ data model, phases and the decisions that need your review.
     **Where is** ("wreath" → L02 Wreath → 📦 Cords and wreath). Take down says where each
     thing goes. **🖨 Bin labels** prints one big label per bin listing what is in it (4 or 2
     per page), with each item's zip ties when those marks are on.
-* **Install sheet** (Install tab, ⋯ menu, or the photo's ⋯): prints or saves as PDF the photo
-  with numbered items, the steps (put up or take down) with boxes to tick, what to buy, and
-  the plan diagram. Leave out what you do not need (no shopping list when you already have
-  everything); the choices are remembered.
+* **Install sheet** (Install tab, ⋯ menu, or the photo's ⋯): prints or saves as PDF.
+  * **Tote page** (the default): one sideways page to tape to the long side of the tote. The
+    plan's name big, **who and where** ("Smith house · 12 Oak St"), **your own photo of it lit
+    up** and the photo with numbered items, the steps as a tree outlet by outlet (each thing
+    under what it plugs into, names first and codes small, "its end", "tap 2", "socket 1"),
+    **notes** (gate code, which outlet is GFCI, where the timer is; a ruled box to write on
+    when there are none), and what is in which bin. Who and where, notes and the photo are
+    typed in on the sheet and kept with the plan (and copied for next year); the outline does
+    not change. Take down: the outlets stay, so each group gets its outlet as a heading.
+  * **Full pages**: the photos, the steps in sentences, notes, what to buy and the plan
+    diagram. Leave out what you do not need (no shopping list when you already have
+    everything); the choices, and which layout, are remembered.
+  * Steps read names first, the code in brackets: "Plug C9 garage run (L02) into the end of
+    C9 roofline run (L01)." The numbers match the numbered badges on the photo.
 * **Labels and zip ties**: from the Install tab (🏷 Labels), the ⋯ menu, a photo's ⋯ (that
-  photo's items) or an item's details (🏷 Print a label for C05). Small labels with the ID
-  big and one useful line: a cord's length on both ends (`C02 · 25 ft`), where lights and
-  props go (`L02 · Garage peak`), or the gear's name; switch either to the name, or give any
-  item its own label text. Optionally where it plugs in, the storage spot, and which outlet
-  powers it (`L02 Garage peak · on O03`, for two outlets sharing a tie colour).
+  photo's items) or an item's details (🏷 Print a label for C05). Small labels, names first:
+  the big line is what you need in your hand, a cord's length on both ends (`25 ft`), where
+  lights and props go (`Garage peak`), or the gear's name; under it, small, the name and the
+  code (`C9 garage run · L02`), which stays the same year to year. Switch either to the name,
+  or give any item its own label text. Optionally the install sheet's step number (reprint
+  when the plan changes), where it plugs in, the storage spot, and which outlet powers it
+  (`Garage peak · L02 · on O03`, for two outlets sharing a tie colour).
   * **Which:** everything, one outlet or one photo; all, new this year, or not printed yet
     (**✓ Mark these as printed** after printing); untick any item to leave it out.
   * **Paper:** plain paper (a flag that folds around a cord, small, large), **Avery 5160/8160**
@@ -247,15 +259,18 @@ data model, phases and the decisions that need your review.
     item can have its own colour (Set up, next to its story). Outlets skip the colours kept for
     stakes and trees; a big house with more outlets than colours gets them round again (the
     outlet's row says "also O07"). The sheet counts the labels and ties to get ready. The Install tab
-    and install sheet show the same dots, and steps say "(2nd story)". Take-down steps say which
-    ties to put on as each thing comes down: "Unplug L02 C9 upper peak from L01's end female
-    (2nd story). Add 2 red ties at the plug. Store in T-001." (cords: "at each end").
+    and install sheet show the same dots, and steps say "2nd story". Take-down steps say which
+    ties to put on as each thing comes down: "Unplug C9 upper peak (L02, 2nd story) from the
+    end of C9 lower eave (L01). Add 2 red ties at the plug. Store in T-001." (cords: "at each end").
   * **On the plan and the photo:** with marks on, each card in the plan (on screen, printed and
     in the SVG) ends with its ties ("●● 2 red ties"; an outlet says "Red ties"), and a key says
     "Colour = outlet (brown = stakes, green = trees) · dots = story". On the photo only the
     selected item shows its ties, by its plug, and the take-down install sheet's photo shows
     each item's under its number. Night, 📸 Save picture and pictures for mockups never show them.
-  * IDs are never reused, so a printed label stays right.
+  * IDs are never reused, so a printed label stays right. The letter says what kind of thing it
+    is (O outlet, C cord, S splitter, K smart plug, P controller, T enclosure, L lights and
+    props) and the number the order it was added in; cords and gear share their numbers across
+    your plans, so one cord keeps one label. Type your own ID in the outline to choose one.
 * **Print the plan diagram** (⋯ menu or the Install tab): one outlet per page, wide or tall,
   sideways or upright.
 * **Cords that no longer reach**: once a photo is measured, an extension cord too short for
