@@ -336,7 +336,7 @@ function SheetFields({ sheet, litUrl, onSheet, onSheetPhoto }: { sheet: SheetInf
         <input
           key={`who:${sheet.who ?? ''}`}
           defaultValue={sheet.who ?? ''}
-          placeholder="Smith house · 12 Oak St"
+          placeholder="Smith house · 12 Example St"
           aria-label="Who and where"
           onBlur={(e) => save('who', e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}

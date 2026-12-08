@@ -259,7 +259,7 @@ export interface Display {
 
 /** What the install sheet says beyond the plan: who it is for, notes, and a photo of it lit up. */
 export interface SheetInfo {
-  /** Who and where, one line: "Smith house · 12 Oak St". */
+  /** Who and where, one line: "Smith house · 12 Example St". */
   who?: string;
   /** Notes printed on the sheet: the gate code, which outlet is GFCI, where the timer is. */
   notes?: string;

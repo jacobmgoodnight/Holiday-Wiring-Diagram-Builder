@@ -143,11 +143,11 @@ test('tote page (D91): who and where, notes and a photo of it lit up, kept with 
   await expect(sheet.getByRole('region', { name: 'Notes' }).locator('.write-lines')).toHaveCount(1);
 
   // Typed in on the sheet, saved with the plan when you leave the box.
-  await sheet.getByLabel('Who and where').fill('Smith house · 12 Oak St');
+  await sheet.getByLabel('Who and where').fill('Smith house · 12 Example St');
   await sheet.getByLabel('Who and where').press('Enter');
   await sheet.getByLabel('Notes for the sheet').fill('Gate code 4411.\nTimer in the garage.');
   await sheet.getByLabel('Notes for the sheet').blur();
-  await expect(sheet.locator('.install-who')).toHaveText('Smith house · 12 Oak St');
+  await expect(sheet.locator('.install-who')).toHaveText('Smith house · 12 Example St');
   await expect(sheet.getByRole('region', { name: 'Notes' })).toContainText('Gate code 4411.');
   await sheet.getByLabel('Add a photo of it lit up').setInputFiles({ name: 'night.png', mimeType: 'image/png', buffer: readFileSync('public/icon-512.png') });
   await expect(sheet.getByRole('img', { name: 'Smith house lit up' })).toBeVisible();
@@ -167,7 +167,7 @@ test('tote page (D91): who and where, notes and a photo of it lit up, kept with 
   await page.reload();
   await page.getByRole('button', { name: 'Install', exact: true }).click();
   await page.getByRole('button', { name: '🖨 Install sheet' }).click();
-  await expect(sheet.locator('.install-who')).toHaveText('Smith house · 12 Oak St');
+  await expect(sheet.locator('.install-who')).toHaveText('Smith house · 12 Example St');
   await expect(sheet.getByLabel('Notes for the sheet')).toHaveValue('Gate code 4411.\nTimer in the garage.');
   await expect(sheet.getByRole('img', { name: 'Smith house lit up' })).toBeVisible();
   // Taken off again: the photo goes, the notes stay.

@@ -10,7 +10,7 @@ const view = (id: string, photoId: string): PhotoView => ({ id, name: id, photoI
 const plan = (): Display => {
   const d = buildDisplay('# Smith house\nO01 Front porch outlet\n  L01 C9 roofline run\n').display;
   d.views = [view('v1', 'ph-a'), view('v2', 'ph-b'), view('v3', 'ph-a')];
-  d.sheet = { who: 'Smith house · 12 Oak St', notes: 'Gate code 4411', photo: { photoId: 'ph-night', width: 1200, height: 900 } };
+  d.sheet = { who: 'Smith house · 12 Example St', notes: 'Gate code 4411', photo: { photoId: 'ph-night', width: 1200, height: 900 } };
   return d;
 };
 
@@ -32,7 +32,7 @@ describe("a plan's photos (D91)", () => {
     const d = plan();
     const out = renamePhotos(d, (id) => `new-${id}`);
     expect(out.views?.map((v) => v.photoId)).toEqual(['new-ph-a', 'new-ph-b', 'new-ph-a']);
-    expect(out.sheet).toEqual({ who: 'Smith house · 12 Oak St', notes: 'Gate code 4411', photo: { photoId: 'new-ph-night', width: 1200, height: 900 } });
+    expect(out.sheet).toEqual({ who: 'Smith house · 12 Example St', notes: 'Gate code 4411', photo: { photoId: 'new-ph-night', width: 1200, height: 900 } });
     // The plan it came from is left as it was.
     expect(d.sheet?.photo?.photoId).toBe('ph-night');
     expect(d.views?.[0].photoId).toBe('ph-a');

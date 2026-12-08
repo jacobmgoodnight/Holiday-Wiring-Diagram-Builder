@@ -221,7 +221,7 @@ data model, phases and the decisions that need your review.
     per page), with each item's zip ties when those marks are on.
 * **Install sheet** (Install tab, ⋯ menu, or the photo's ⋯): prints or saves as PDF.
   * **Tote page** (the default): one sideways page to tape to the long side of the tote. The
-    plan's name big, **who and where** ("Smith house · 12 Oak St"), **your own photo of it lit
+    plan's name big, **who and where** ("Smith house · 12 Example St"), **your own photo of it lit
     up** and the photo with numbered items, the steps as a tree outlet by outlet (each thing
     under what it plugs into, names first and codes small, "its end", "tap 2", "socket 1"),
     **notes** (gate code, which outlet is GFCI, where the timer is; a ruled box to write on
