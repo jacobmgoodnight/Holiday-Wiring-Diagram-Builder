@@ -4,6 +4,7 @@
  * Layout never changes the model or its connections.
  */
 import { subtreeIds } from '../model/actions';
+import { drawnAsLights, drawsAsArea, runStyle } from '../photo/kinds';
 import { isRun, powerChildren, runSockets, socketLabels, unusedSockets } from '../model/graph';
 import type { Display, DisplayNode, SignalType } from '../model/types';
 import { type Ties, tieKeyText, tieName, tiesFor, tiesText } from '../export/ties';
@@ -11,7 +12,12 @@ import { type Ties, tieKeyText, tieName, tiesFor, tiesText } from '../export/tie
 /** Socket names for people: "tap1" reads "tap 1". */
 export const prettyPort = (p: string | undefined) => (p && /^tap\d+$/.test(p) ? `tap ${p.slice(3)}` : p);
 
-export type Tone = 'power' | 'load' | 'media' | 'new' | 'retired' | 'unused';
+/**
+ * Card colours. Lights by type (D88): `load` C9s and ground stakes (amber), `mini` minis,
+ * icicles and column wraps (teal), `bush` lit bushes and trees (green), `prop` everything else
+ * plugged in (pink): inflatables, wreaths, spotlights.
+ */
+export type Tone = 'power' | 'load' | 'mini' | 'bush' | 'prop' | 'media' | 'new' | 'retired' | 'unused';
 
 export interface LayoutNode {
   /** Diagram id: the model node id, or `ghost:<parent>:<n>` for an unused socket. */
@@ -97,8 +103,9 @@ export interface LayoutOptions {
 }
 
 export const NODE_W = 210;
-export const GHOST_W = 128;
-export const GHOST_H = 30;
+/** An open female or unused socket: a small "+" (D88), its port on the wire ("end", "tap 2"). */
+export const GHOST_W = 36;
+export const GHOST_H = 28;
 export const LINE_H = 17;
 const PAD_Y = 9;
 const META_H = 16;
@@ -123,7 +130,13 @@ const MEDIA_CATEGORIES = new Set(['projector', 'media', 'speaker']);
 export function toneOf(node: DisplayNode): Tone {
   if (node.retired) return 'retired';
   if (node.isNew) return 'new';
-  if (node.kind === 'load') return node.category && MEDIA_CATEGORIES.has(node.category) ? 'media' : 'load';
+  if (node.kind === 'load') {
+    if (node.category && MEDIA_CATEGORIES.has(node.category)) return 'media';
+    if (!drawnAsLights(node)) return 'prop';
+    if (drawsAsArea(node)) return 'bush';
+    const style = runStyle(node);
+    return style === 'c9' || style === 'pathway' ? 'load' : 'mini';
+  }
   if (node.kind === 'controller' || node.kind === 'enclosure') return 'media';
   return 'power';
 }

@@ -21,6 +21,15 @@
   --load-fill: #fdf0d5;
   --load-line: #b7791f;
   --load-text: #5b3a0a;
+  --mini-fill: #ccfbf1;
+  --mini-line: #0d9488;
+  --mini-text: #134e4a;
+  --bush-fill: #dcfce7;
+  --bush-line: #16a34a;
+  --bush-text: #14532d;
+  --prop-fill: #fce7f3;
+  --prop-line: #db2777;
+  --prop-text: #831843;
   --media-fill: #ede9fe;
   --media-line: #7c3aed;
   --media-text: #3b0764;
@@ -56,6 +65,15 @@
     --load-fill: #3a2a0c;
     --load-line: #d69e2e;
     --load-text: #fdf0d5;
+    --mini-fill: #0b3b37;
+    --mini-line: #2dd4bf;
+    --mini-text: #ccfbf1;
+    --bush-fill: #0f3a1e;
+    --bush-line: #4ade80;
+    --bush-text: #dcfce7;
+    --prop-fill: #4a0d2b;
+    --prop-line: #f472b6;
+    --prop-text: #fce7f3;
     --media-fill: #2e1065;
     --media-line: #a78bfa;
     --media-text: #ede9fe;
@@ -90,6 +108,15 @@
   --load-fill: #3a2a0c;
   --load-line: #d69e2e;
   --load-text: #fdf0d5;
+  --mini-fill: #0b3b37;
+  --mini-line: #2dd4bf;
+  --mini-text: #ccfbf1;
+  --bush-fill: #0f3a1e;
+  --bush-line: #4ade80;
+  --bush-text: #dcfce7;
+  --prop-fill: #4a0d2b;
+  --prop-line: #f472b6;
+  --prop-text: #fce7f3;
   --media-fill: #2e1065;
   --media-line: #a78bfa;
   --media-text: #ede9fe;
@@ -190,10 +217,13 @@ button.link { border: 0; background: none; padding: 0; min-height: 32px; color: 
 .dn-meta { font-size: 11.5px; line-height: 16px; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Zip ties at the card's foot (D81); kept clear of the + on the right edge. */
 .dn-ties { display: flex; align-items: center; gap: 2px; font-size: 11.5px; line-height: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 16px; }
-.dn.ghost { border-style: dashed; padding: 5px 10px; }
+.dn.ghost { border-style: dashed; padding: 0; border-radius: 999px; display: grid; place-items: center; }
 .dn.selected { box-shadow: 0 0 0 3px var(--sel); }
 .tone-power { background: var(--power-fill); border-color: var(--power-line); color: var(--power-text); }
 .tone-load { background: var(--load-fill); border-color: var(--load-line); color: var(--load-text); }
+.tone-mini { background: var(--mini-fill); border-color: var(--mini-line); color: var(--mini-text); }
+.tone-bush { background: var(--bush-fill); border-color: var(--bush-line); color: var(--bush-text); }
+.tone-prop { background: var(--prop-fill); border-color: var(--prop-line); color: var(--prop-text); }
 .tone-media { background: var(--media-fill); border-color: var(--media-line); color: var(--media-text); }
 .tone-new { background: var(--new-fill); border-color: var(--new-line); color: var(--new-text); }
 .tone-unused, .tone-retired { background: var(--unused-fill); border-color: var(--unused-line); color: var(--unused-text); }
@@ -226,7 +256,7 @@ button.danger { color: var(--err); }
 .dn-add::before { content: ''; position: absolute; inset: -8px; }
 .dn.ghost { cursor: pointer; }
 .dn.ghost:hover { border-style: solid; }
-.ghost-plus { font-weight: 700; }
+.ghost-plus { font-weight: 700; font-size: 17px; line-height: 1; }
 .dn.blocked { opacity: 0.35; }
 .dn.target { outline: 2px dashed var(--accent); outline-offset: 2px; }
 .dn.drop { box-shadow: 0 0 0 4px var(--accent); }

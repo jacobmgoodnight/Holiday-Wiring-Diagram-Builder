@@ -6,6 +6,9 @@ import { type Ties, tieHex } from '../export/ties';
 export const TONE_COLORS: Record<Tone, { fill: string; stroke: string; text: string }> = {
   power: { fill: '#dbeafe', stroke: '#2563eb', text: '#1e3a8a' },
   load: { fill: '#fdf0d5', stroke: '#b7791f', text: '#5b3a0a' },
+  mini: { fill: '#ccfbf1', stroke: '#0d9488', text: '#134e4a' },
+  bush: { fill: '#dcfce7', stroke: '#16a34a', text: '#14532d' },
+  prop: { fill: '#fce7f3', stroke: '#db2777', text: '#831843' },
   media: { fill: '#ede9fe', stroke: '#7c3aed', text: '#3b0764' },
   new: { fill: '#ffedd5', stroke: '#ea580c', text: '#7c2d12' },
   retired: { fill: '#f1f5f9', stroke: '#94a3b8', text: '#64748b' },
@@ -48,6 +51,11 @@ function nodeSvg(n: LayoutNode): string {
   const parts = [`<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="8" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.5"${dash}/>`];
   const tx = n.x + 10;
   let ty = n.y + 9 + 13;
+  // An open female or unused socket is a small "+" (D88).
+  if (n.type === 'ghost') {
+    parts.push(`<text x="${n.x + n.w / 2}" y="${n.y + n.h / 2 + 5}" font-size="16" font-weight="700" text-anchor="middle" fill="${c.text}"><title>${esc(n.lines[0] ?? '')}</title>+</text>`);
+    return parts.join('');
+  }
   n.lines.forEach((line, i) => {
     let content = esc(line);
     if (i === 0 && n.type === 'item' && n.nodeId && line.startsWith(n.nodeId)) {

@@ -2003,7 +2003,7 @@ export function App() {
                     <b>Click an item</b> to plug something in, add another next to it, duplicate, rename or move it.
                   </li>
                   <li>
-                    <b>Click “+ Unused socket”</b> to fill that exact socket.
+                    <b>Click a dashed “+”</b> (an open female or unused socket) to fill that exact one.
                   </li>
                   <li>
                     <b>Keyboard:</b> <kbd>Tab</kbd> plug in, <kbd>Enter</kbd> add beside, <kbd>F2</kbd> rename, <kbd>/</kbd> find,

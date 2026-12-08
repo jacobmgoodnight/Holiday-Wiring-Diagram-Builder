@@ -16,10 +16,13 @@ const KEYS: [string, string][] = [
 
 const TONES: [keyof typeof TONE_COLORS, string][] = [
   ['power', 'Outlets, plugs, cords, splitters'],
-  ['load', 'Lights and props'],
+  ['load', 'C9 and C7 lights, ground stakes'],
+  ['mini', 'Minis, icicles, column wraps'],
+  ['bush', 'Lit bushes and trees, nets, mega trees'],
+  ['prop', 'Props: inflatables, wreaths, spotlights, anything else'],
   ['media', 'Controllers, projectors, media, totes'],
   ['new', 'New this year'],
-  ['unused', 'Unused socket (tap to fill)'],
+  ['unused', 'Dashed +: open female or unused socket (tap to fill)'],
 ];
 
 export function HelpSheet({ onClose }: { onClose: () => void }) {

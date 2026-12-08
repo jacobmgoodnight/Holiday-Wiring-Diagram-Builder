@@ -11,7 +11,7 @@ import { TONE_COLORS } from '../diagram/svg';
 import {
   scaleOnFor,
   lengthFtAlong,
-  wrapFactor,
+  wrapLengthFt,
   hasScale,
   gapFt,
   drawnAsLights,
@@ -43,7 +43,7 @@ import { lookFor } from './lightOpts';
 import { type EdgeMap, followEdge, snapPoint } from './edges';
 import { loadEdgeMap } from '../browser/edgesLoader';
 import { type RoofSegment, roofSegments, segmentToAdd } from './roofline';
-import { type DrawShape, MEGA_TREE_STRANDS, SHAPE_HINT, SHAPE_TAPS, megaTreeStrands, shapePoints } from './shapes';
+import { type DrawShape, MEGA_TREE_STRANDS, SHAPE_HINT, SHAPE_TAPS, megaTreeStrands, shapePoints, wrapAxis, wrapPoints } from './shapes';
 import { installSteps } from '../export/installSteps';
 import { bulbTally } from '../export/takeoff';
 import { paintNightSky } from '../browser/night';
@@ -560,8 +560,16 @@ export function PhotoEditor(props: PhotoEditorProps) {
       const [x, y] = shift([d.base.x, d.base.y]);
       next = { kind: 'point', x, y };
     } else {
-      const points = d.vertex !== undefined ? d.base.points.map((q, i) => (i === d.vertex ? shift(q) : q)) : d.base.points.map(shift);
-      next = d.base.kind === 'path' && d.base.wrap ? { kind: 'path', points, wrap: true } : { kind: d.base.kind, points };
+      const post = d.base.kind === 'path' && d.base.wrap && d.vertex !== undefined ? wrapAxis(d.base.points.map((q) => toPx(q, view))) : undefined;
+      if (post) {
+        // A wrap has two handles, the bottom and top of its post: the spiral follows (D88).
+        const end = (q: Pt): Pt => [q[0] + dx, q[1] + dy];
+        const [b, t] = d.vertex === 0 ? [end(post.bottom), post.top] : [post.bottom, end(post.top)];
+        next = { kind: 'path', points: wrapPoints(b, t, post.width).map((q) => toFrac(q, view)), wrap: true };
+      } else {
+        const points = d.vertex !== undefined ? d.base.points.map((q, i) => (i === d.vertex ? shift(q) : q)) : d.base.points.map(shift);
+        next = d.base.kind === 'path' && d.base.wrap ? { kind: 'path', points, wrap: true } : { kind: d.base.kind, points };
+      }
     }
     setPreview({ nodeId: d.id, placement: next });
   };
@@ -905,17 +913,19 @@ export function PhotoEditor(props: PhotoEditorProps) {
               const tag = l.via[0];
               return (
                 <g key={`w-${l.childId}`} className={`cable${hot ? ' hot' : ''}${l.short ? ' short' : ''}`} pointerEvents="none">
-                  <path d={d} fill="none" stroke={hot ? '#f59e0b' : 'rgba(0,0,0,0.55)'} strokeWidth={(hot ? 6 : 4.2) * u} strokeLinecap="round" />
+                  {/* A light edge, a dark edge, then the cord's colour: it shows on grass, brick and shingles (D88). */}
+                  <path d={d} fill="none" stroke={hot ? '#f59e0b' : 'rgba(255,255,255,0.85)'} strokeWidth={(hot ? 8.4 : 7.4) * u} strokeLinecap="round" />
+                  <path d={d} fill="none" stroke="rgba(15,23,42,0.8)" strokeWidth={5 * u} strokeLinecap="round" />
                   <path
                     className="wire-line"
                     data-wire={`${l.parentId}>${l.childId}`}
                     d={d}
                     fill="none"
                     stroke={l.color}
-                    strokeWidth={2.4 * u}
+                    strokeWidth={3.2 * u}
                     strokeLinecap="round"
                   />
-                  {l.short && <path d={d} fill="none" stroke="#dc2626" strokeWidth={2.4 * u} strokeDasharray={`${6 * u} ${5 * u}`} strokeLinecap="round" />}
+                  {l.short && <path d={d} fill="none" stroke="#dc2626" strokeWidth={3.2 * u} strokeDasharray={`${6 * u} ${5 * u}`} strokeLinecap="round" />}
                   <rect x={l.from[0] - 3.5 * u} y={l.from[1] - 3.5 * u} width={7 * u} height={7 * u} rx={1.5 * u} fill={l.color} stroke="rgba(0,0,0,0.7)" strokeWidth={u} />
                   {via && (
                     <g
@@ -1791,6 +1801,23 @@ interface LightsProps {
 const DROPS = [6, 10, 14, 8, 12, 7, 11];
 
 /**
+ * Where a drawn run's handles go (photo pixels): its points, or a wrap's bottom and top (D88),
+ * just past the ends of the post so its plug and female are not in the way.
+ */
+function handlesOf(placement: Exclude<Placement, { kind: 'point' }>, view: Pick<PhotoView, 'width' | 'height'>, u: number): Pt[] {
+  const px = placement.points.map((p) => toPx(p, view));
+  const post = placement.kind === 'path' && placement.wrap ? wrapAxis(px) : undefined;
+  if (!post) return px;
+  const { bottom: b, top: t } = post;
+  const len = Math.hypot(t[0] - b[0], t[1] - b[1]) || 1;
+  const off = (22 * u) / len;
+  return [
+    [b[0] - (t[0] - b[0]) * off, b[1] - (t[1] - b[1]) * off],
+    [t[0] + (t[0] - b[0]) * off, t[1] + (t[1] - b[1]) * off],
+  ];
+}
+
+/**
  * A light run or a lit bush, drawn like the real thing: C9/C7 glass bulbs in sockets on the
  * wire, minis, ground stakes, icicle drops, a net or a wrapped bush; glowing at night.
  * Real sizes and spacing once the photo has a scale, but never too small to see.
@@ -1835,7 +1862,7 @@ export function Lights(props: LightsProps) {
   const line = shape.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
   const b = useMemo(() => bounds(shape), [shape]);
   const cord = node.kind === 'cord';
-  const wireW = cord ? Math.max(0.35 * inch, 2.4 * ub) : Math.max(0.28 * inch, 1.3 * ub);
+  const wireW = cord ? Math.max(0.35 * inch, 3.2 * ub) : Math.max(0.28 * inch, 1.3 * ub);
   const sym = shapeKind === 'c9' ? 'bulb-c9' : 'bulb-mini';
   const lit = night ? '-lit' : '';
   const fid = `${node.id}${draft ? '-draft' : ''}`;
@@ -1847,8 +1874,8 @@ export function Lights(props: LightsProps) {
       const s = areaSizeFt(placement, view, on);
       if (s) info = ` · ~${Math.round(s.w)}×${Math.round(s.h)} ft`;
     } else {
-      // A wrap counts the lights round the post, not the zigzag drawn (D85).
-      const ft = (lengthFtAlong(shape, view, on) ?? 0) * (placement.kind === 'path' && placement.wrap ? wrapFactor(shape) : 1);
+      // A wrap counts the lights round the post, not the spiral drawn (D85, D88).
+      const ft = (placement.kind === 'path' && placement.wrap ? wrapLengthFt(placement.points.map((q) => toPx(q, view)), view, on) : undefined) ?? lengthFtAlong(shape, view, on) ?? 0;
       info = ` · ~${Math.round(ft)} ft${style !== 'plain' ? ` · ${bulbCount(ft, spacingInOf(node))} bulbs` : ''}`;
     }
   }
@@ -1947,8 +1974,11 @@ export function Lights(props: LightsProps) {
           <path d={ringD} fill="none" stroke={wire} strokeWidth={wireW * 0.8} opacity={net ? 0.9 : 0.35} />
         ) : (
           <>
+            {/* A cord (zip cord, extension cord) has a light edge round a dark one, so green on grass,
+                black on shingles and any cord at dusk still shows (D88). */}
+            {cord && <polyline points={line} fill="none" stroke={night ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.85)'} strokeWidth={wireW + 4.4 * u} strokeLinecap="round" strokeLinejoin="round" />}
             {/* White wire (white zip cord, white-wire strings) keeps a thin dark edge, so it shows on pale trim. */}
-            {pale && <polyline points={line} fill="none" stroke="rgba(15,23,42,0.55)" strokeWidth={wireW + 1.6 * u} strokeLinecap="round" strokeLinejoin="round" />}
+            {(pale || cord) && <polyline points={line} fill="none" stroke="rgba(15,23,42,0.75)" strokeWidth={wireW + 1.8 * u} strokeLinecap="round" strokeLinejoin="round" />}
             <polyline points={line} fill="none" stroke={wire} strokeWidth={wireW} strokeLinecap="round" strokeLinejoin="round" />
           </>
         )}
@@ -1965,8 +1995,7 @@ export function Lights(props: LightsProps) {
       </g>
       {editable &&
         placement.kind !== 'point' &&
-        placement.points.map((p, i) => {
-          const [x, y] = toPx(p, view);
+        handlesOf(placement, view, u).map(([x, y], i) => {
           return (
             <circle
               key={`v${i}`}
@@ -1976,7 +2005,7 @@ export function Lights(props: LightsProps) {
               r={9 * u}
               strokeWidth={2.5 * u}
               onPointerDown={(e) => onDown?.(e, i)}
-              aria-label={`Point ${i + 1} of ${node.id}`}
+              aria-label={placement.kind === 'path' && placement.wrap && wrapAxis(placement.points.map((q) => toPx(q, view))) ? `${i ? 'Top' : 'Bottom'} of the post for ${node.id}` : `Point ${i + 1} of ${node.id}`}
             />
           );
         })}

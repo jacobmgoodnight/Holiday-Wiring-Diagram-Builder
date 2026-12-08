@@ -85,8 +85,23 @@ describe('layout: Halloween fixture', () => {
     expect(tone('S02')).toBe('power');
     expect(tone('T01')).toBe('media');
     expect(tone('P01')).toBe('media');
-    expect(tone(Object.values(display.nodes).find((n) => n.label === 'Pumpkin arch')!.id)).toBe('load');
+    expect(tone(Object.values(display.nodes).find((n) => n.label === 'Pumpkin arch')!.id)).toBe('prop');
     expect(tone(Object.values(display.nodes).find((n) => n.label === 'Epson 880 + Micca 4K')!.id)).toBe('media');
+  });
+
+  it('colours lights by what they are: C9s, minis and wraps, bushes, props (D88)', () => {
+    const { display: d } = buildDisplay('# Kinds\nO01 Porch\n  C9 roofline 25ft\n  Pathway stakes\n  Column wrap 20ft\n  Icicle lights\n  Bush net lights\n  Inflatable snowman\n  Porch thing\n', { id: 'k' });
+    const tones = Object.fromEntries(layoutDisplay(d).nodes.filter((n) => n.type === 'item' && n.nodeId).map((n) => [d.nodes[n.nodeId!].label, n.tone]));
+    expect(tones).toMatchObject({
+      'C9 roofline': 'load',
+      'Pathway stakes': 'load',
+      'Column wrap': 'mini',
+      'Icicle lights': 'mini',
+      'Bush net lights': 'bush',
+      'Inflatable snowman': 'prop',
+      'Porch thing': 'prop',
+      Porch: 'power',
+    });
   });
 
   it('shows one outlet on its own', () => {

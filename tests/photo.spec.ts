@@ -555,7 +555,7 @@ test('shapes: outline a window from two corners, and a mega tree from three taps
   await expectText(page, { contains: 'Mega tree' });
 });
 
-test('a column wrap starts as a spiral and counts the lights going round the post (D85)', async ({ page }) => {
+test('a column wrap starts as a spiral and counts the lights going round the post (D85, D88)', async ({ page }) => {
   await sampleHouse(page);
   await page.getByRole('button', { name: /Measure/ }).click();
   await tap(page, 1040, 760);
@@ -570,7 +570,9 @@ test('a column wrap starts as a spiral and counts the lights going round the pos
   await tap(page, 560, 670); // 150 px: an 8 ft post, drawn about 1 ft across
   await page.locator('.photo-banner').getByRole('button', { name: 'Done' }).click();
   await expect(page.getByRole('button', { name: 'L01 Column wrap light run' })).toBeVisible();
-  await expect(page.getByLabel('Point 3 of L01')).toHaveCount(1); // a zigzag, not a line
+  // A tidy spiral, with a handle at the bottom and the top of the post (D88).
+  await expect(page.getByLabel('Bottom of the post for L01')).toHaveCount(1);
+  await expect(page.getByLabel('Point 3 of L01')).toHaveCount(0);
   const label = page.locator('.photo-stage text', { hasText: /^L01 · ~\d+ ft/ });
   await expect(label).toHaveCount(1);
   const onPhoto = Number(/~(\d+) ft/.exec((await label.textContent())!)![1]);
@@ -584,6 +586,21 @@ test('a column wrap starts as a spiral and counts the lights going round the pos
   expect(ft).toBeGreaterThan(15);
   expect(ft).toBeLessThan(23);
   expect(onPhoto).toBe(ft); // the photo's label says the same
+  await page.keyboard.press('Escape');
+
+  // Drag the top of the post higher (its handle is just past the female at the top): the
+  // spiral follows and the lights get longer.
+  await tap(page, 560, 745);
+  const top = (await page.getByLabel('Top of the post for L01').boundingBox())!;
+  const [, y0] = await at(page, 560, 670);
+  const [, y1] = await at(page, 560, 595);
+  await page.mouse.move(top.x + top.width / 2, top.y + top.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(top.x + top.width / 2, top.y + top.height / 2 - (y0 - y1) / 2, { steps: 4 });
+  await page.mouse.move(top.x + top.width / 2, top.y + top.height / 2 - (y0 - y1), { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(async () => Number(/~(\d+) ft/.exec((await label.textContent()) ?? '')?.[1])).toBeGreaterThan(ft + 6);
+  await expect(page.getByLabel('Point 3 of L01')).toHaveCount(0);
 });
 
 test('press and hold shows a magnifier; the point lands where you let go; phones give the photo the screen', async ({ page, isMobile }) => {

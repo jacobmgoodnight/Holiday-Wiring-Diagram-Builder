@@ -8,6 +8,9 @@ describe('parseContent: tokens', () => {
     const p = c('Roofline C9 warm white, front  x2  300W');
     expect(p.fields).toMatchObject({ kind: 'load', label: 'Roofline C9 warm white, front', qty: 2, watts: 300 });
     expect(p.inferred.category).toBe('c9');
+    // Typed column wraps are minis, coloured with them in the plan (D88).
+    expect(c('Column wrap warm white 20ft').inferred.category).toBe('mini');
+    expect(c('Porch pillar wraps').inferred.category).toBe('mini');
     expect(c('Inflatable 2.5A').fields.amps).toBe(2.5);
     expect(c('Wreaths  60W').fields.watts).toBe(60);
     expect(c('Mini lights 40 watts').fields.watts).toBe(40);
