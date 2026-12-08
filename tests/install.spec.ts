@@ -177,3 +177,37 @@ test('tote page (D91): who and where, notes and a photo of it lit up, kept with 
   await expect(sheet.getByText('📷 Add a photo of it lit up')).toBeVisible();
   await expect(sheet.getByRole('region', { name: 'Notes' })).toContainText('Timer in the garage.');
 });
+
+test('tote page (D92): a long plan can go on more pages: the photos and notes first, then the steps bigger', async ({ page }) => {
+  const many = ['# Big house', ...Array.from({ length: 8 }, (_, o) => [`O0${o + 1} Outlet ${o + 1}`, ...Array.from({ length: 8 }, (_, i) => `  Pathway stake lights ${o * 8 + i + 1}`)].join('\n'))].join('\n') + '\n';
+  await page.goto('./');
+  await newDisplay(page);
+  await setText(page, many);
+  await page.waitForTimeout(1100);
+  await page.getByRole('button', { name: 'Install', exact: true }).click();
+  await page.getByRole('button', { name: '🖨 Install sheet' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Install sheet' });
+  // 72 steps: more than one page holds, so it says so and offers more pages.
+  const hint = sheet.getByRole('note').filter({ hasText: 'A long plan (72 steps)' });
+  await expect(hint).toBeVisible();
+  await hint.getByRole('button', { name: 'Use more pages' }).click();
+  await expect(sheet.getByRole('button', { name: 'More pages', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(hint).toHaveCount(0);
+  await expect(sheet.locator('.tote-cover').getByRole('region', { name: 'Notes' })).toBeVisible();
+  await expect(sheet.locator('.tote-next')).toHaveText('Plug in: 72 steps from 8 outlets, starting on the next page.');
+  await expect(sheet.locator('.tote-steps-pages').getByRole('region', { name: 'Steps' })).toContainText('1. Start at Outlet 1 (O01).');
+  // Printed, the steps start on a page of their own.
+  await page.emulateMedia({ media: 'print' });
+  expect(await sheet.locator('.tote-steps-pages').evaluate((el) => getComputedStyle(el).breakBefore)).toBe('page');
+  await page.emulateMedia({ media: 'screen' });
+  // Remembered; and a short plan needs no hint.
+  await sheet.getByRole('button', { name: 'Close install sheet' }).click();
+  await setText(page, '# Small\nO01 Porch outlet\n  Wreath\n');
+  await page.waitForTimeout(1100);
+  await page.getByRole('button', { name: 'Install', exact: true }).click();
+  await page.getByRole('button', { name: '🖨 Install sheet' }).click();
+  await expect(sheet.getByRole('button', { name: 'More pages', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await sheet.getByRole('button', { name: 'One page', exact: true }).click();
+  await expect(sheet.getByRole('note').filter({ hasText: 'A long plan' })).toHaveCount(0);
+  await expect(sheet.locator('.tote-cover')).toHaveCount(0);
+});

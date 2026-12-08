@@ -1217,3 +1217,31 @@ only the owner knows (the gate code, the GFCI) and a photo of how it should look
   * *Zip-tie marks* are unchanged and still off by default; with them off nothing about ties
     appears on the tote page.
 
+* **D92. When it does not fit on one page.**
+  * *One page or more pages* (the tote page's own switch, remembered). **One page** is D91's
+    page: the steps shrink (two columns beside the photos, three across the page without
+    them) to fit. **More pages** puts the photos, notes and bins on the first page, the one
+    taped to the tote, with "Plug in: 72 steps from 8 outlets, starting on the next page", and
+    the steps on the pages after it, in two columns at full size, under a line with the plan's
+    name and who and where so a loose page still says which house it is.
+  * *When to suggest it.* Measured from printed PDFs: one sideways page holds about 46 rows of
+    steps beside the photos and about 68 across the page (an outlet heading counts as a row).
+    Past that the sheet says "A long plan (72 steps): it may not fit on one page…" with **Use
+    more pages**. It is a suggestion; one page stays the default and can still be printed, and
+    then runs onto a second page as before. Dense rows were also tightened, and without photos
+    the notes now sit above the steps, so a blank notes box no longer goes to a page of its own.
+  * *What others do (checked December 2026).* Installer business software (Jobber, RealGreen,
+    Service Autopilot, QuoteIQ, BrightWrx) is about the season around the job: quotes,
+    routes, crews, scheduling. The crew's paper is a day's route sheet (the stops, bulb and bin
+    counts, access notes); the house's design, photos and storage bin live on the customer
+    record. Design apps (Holiday Lights Pro, Bright Home Designer, LumiSketch, Jolly Lights
+    Professional) draw the lights on a photo of the house to sell the job, and stop there.
+    Show software (xLights, Light-O-Rama) prints or exports a "hookup list" of what plugs into
+    each controller port; Light-O-Rama users ask for it grouped by controller because the flat
+    list runs to pages. Storage advice is the same everywhere: number the bins (so a missing
+    one shows), label the top and two sides, say what is in it and where it goes, and a photo
+    or QR code of what is inside. None of them prints a per-house plug-in order taped to the
+    tote, so the tote page stays our own; the notes (access), counts on the cover and bins
+    match what the route sheets carry, and the tree by outlet is the hookup list grouped the
+    way those users ask for.
+

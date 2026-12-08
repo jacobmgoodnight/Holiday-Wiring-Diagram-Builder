@@ -228,6 +228,9 @@ data model, phases and the decisions that need your review.
     when there are none), and what is in which bin. Who and where, notes and the photo are
     typed in on the sheet and kept with the plan (and copied for next year); the outline does
     not change. Take down: the outlets stay, so each group gets its outlet as a heading.
+  * **One page or more pages**: a long plan shrinks to fit one page, or, with **More pages**,
+    the photos and notes go on the first page (the one for the tote) and the steps follow in
+    bigger print. The sheet suggests it when a plan has more steps than one page holds.
   * **Full pages**: the photos, the steps in sentences, notes, what to buy and the plan
     diagram. Leave out what you do not need (no shopping list when you already have
     everything); the choices, and which layout, are remembered.

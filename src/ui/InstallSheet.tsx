@@ -23,9 +23,16 @@ interface Props {
 }
 
 const OPTS_KEY = 'wiring-sketchpad.installSheet';
+/** Rows of steps that fit on one tote page, beside the pictures or across the page (measured from printed PDFs). */
+const TOTE_ROWS = { pictures: 46, plain: 68 };
 interface SheetOpts {
   /** One sideways page for the side of the tote, or the full pages (with what to buy). */
   layout: 'tote' | 'full';
+  /**
+   * The tote page on one page (the steps shrink to fit), or more: a cover page with the
+   * photos and notes, then the steps in bigger print on the pages after it.
+   */
+  pages: 'one' | 'more';
   picture: boolean;
   /** Your own photo of it lit up, when the plan has one. */
   lit: boolean;
@@ -38,7 +45,7 @@ interface SheetOpts {
   buy: boolean;
   diagram: boolean;
 }
-const DEFAULTS: SheetOpts = { layout: 'tote', picture: true, lit: true, notes: true, bins: true, steps: true, takedown: false, buy: true, diagram: false };
+const DEFAULTS: SheetOpts = { layout: 'tote', pages: 'one', picture: true, lit: true, notes: true, bins: true, steps: true, takedown: false, buy: true, diagram: false };
 function readOpts(): SheetOpts {
   try {
     return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(OPTS_KEY) ?? '{}') };
@@ -94,6 +101,11 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
   ];
 
   const hasPictures = (opts.lit && !!sheet.photo) || (opts.picture && shown.length > 0);
+  const more = tote && opts.pages === 'more';
+  // About how many rows of steps one sideways page holds (outlet headings count as rows).
+  const rows = steps.length + new Set(steps.map((s) => s.group)).size;
+  const crowded = tote && !more && opts.steps && rows > (hasPictures ? TOTE_ROWS.pictures : TOTE_ROWS.plain);
+  const outletCount = new Set(steps.filter((s) => display.nodes[s.group]?.kind === 'outlet').map((s) => s.group)).size;
   const pictures = (
     <>
       {opts.lit && sheet.photo && (
@@ -145,6 +157,16 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
               </select>
             </label>
           )}
+          {tote && (
+            <div className="seg" role="group" aria-label="Tote pages">
+              <button type="button" aria-pressed={!more} className={!more ? 'on' : ''} onClick={() => set({ pages: 'one' })}>
+                One page
+              </button>
+              <button type="button" aria-pressed={more} className={more ? 'on' : ''} onClick={() => set({ pages: 'more' })}>
+                More pages
+              </button>
+            </div>
+          )}
           <div className="seg" role="group" aria-label="Steps for">
             <button type="button" aria-pressed={!opts.takedown} className={!opts.takedown ? 'on' : ''} onClick={() => set({ takedown: false })}>
               Put up
@@ -169,12 +191,25 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
             🖨 Print or save as PDF
           </button>
           <span className="muted small">
-            {tote ? 'Prints sideways on one page: tape it to the long side of the tote. ' : ''}Numbers on the photo match the steps. Tick the boxes as you go.
+            {tote
+              ? more
+                ? 'Prints sideways: the photos and notes on the first page, for the side of the tote; the steps after it, in bigger print. '
+                : 'Prints sideways on one page: tape it to the long side of the tote. '
+              : ''}
+            Numbers on the photo match the steps. Tick the boxes as you go.
           </span>
         </div>
+        {crowded && (
+          <p className="sheet-hint" role="note">
+            A long plan ({steps.length} steps): it may not fit on one page, and the print gets small. <b>More pages</b> puts the photos and notes on the first page and the steps after it, bigger.{' '}
+            <button type="button" onClick={() => set({ pages: 'more' })}>
+              Use more pages
+            </button>
+          </p>
+        )}
       </div>
 
-      <article className={`install-doc${tote ? ' tote' : ''}`}>
+      <article className={`install-doc${tote ? ' tote' : ''}${more ? ' more' : ''}`}>
         <header className="install-title">
           <div>
             <h1>
@@ -189,8 +224,32 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
           {tieKey && <span className="install-tiekey">Zip ties: {tieKey}</span>}
         </header>
 
-        {tote ? (
-          <div className={`tote-body${hasPictures ? '' : ' no-pictures'}`}>
+        {more ? (
+          <>
+            <div className="tote-cover">
+              {pictures}
+              {notes}
+              {opts.bins && bins.length > 0 && <BinList display={display} bins={bins} />}
+            </div>
+            {opts.steps && steps.length > 0 && (
+              <p className="tote-next">
+                {opts.takedown ? 'Take down' : 'Plug in'}: {steps.length} step{steps.length === 1 ? '' : 's'}
+                {outletCount ? ` from ${outletCount} outlet${outletCount === 1 ? '' : 's'}` : ''}, starting on the next page.
+              </p>
+            )}
+            {opts.steps && (
+              <div className="tote-steps-pages">
+                <p className="tote-running">
+                  {display.title}
+                  {view ? ` · ${view.name}` : ''}
+                  {sheet.who?.trim() ? ` · ${sheet.who.trim()}` : ''}
+                </p>
+                <StepTree display={display} steps={steps} takedown={opts.takedown} />
+              </div>
+            )}
+          </>
+        ) : tote ? (
+          <div className={`tote-body${hasPictures ? '' : ' no-pictures'}${steps.length > 24 ? ' many' : ''}`}>
             <div className="tote-side">
               {pictures}
               {notes}
@@ -382,7 +441,7 @@ function StepTree({ display, steps, takedown }: { display: Display; steps: Insta
     );
   }
   return (
-    <section className={`install-steps tree${steps.length > 24 ? ' many' : ''}${steps.length > 48 ? ' lots' : ''}`} aria-label="Steps">
+    <section className={`install-steps tree${steps.length > 24 ? ' many' : ''}`} aria-label="Steps">
       <h2>{takedown ? 'Take down, in this order' : 'Plug in, in this order'}</h2>
       {steps.length ? <ol>{rows}</ol> : <p className="muted">Nothing to {takedown ? 'take down' : 'install'} yet.</p>}
     </section>
