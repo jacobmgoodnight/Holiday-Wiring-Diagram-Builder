@@ -23,11 +23,15 @@ interface Props {
   onClose: () => void;
   /** Extra actions for the current view (photo placement). */
   extra?: ReactNode;
+  /** Places to name it by, one tap each (D93): shown while it has a preset's name or shares one. */
+  places?: { place: string; name: string }[];
+  onPlace?: (name: string) => void;
 }
 
 /**
  * Actions for the selected item, mind-map style: plug something in, add another next to it,
- * duplicate, rename, move, fold, delete. One tap each; every one can be undone.
+ * duplicate, rename, move, fold, delete. One tap each; every one can be undone. While it still
+ * has its preset's name (or shares one), a row of places names it where it goes (D93).
  */
 export function SelectionBar(p: Props) {
   const n = p.node;
@@ -47,6 +51,19 @@ export function SelectionBar(p: Props) {
           ✕
         </button>
       </div>
+      {p.places && p.places.length > 0 && p.onPlace && (
+        <div className="selbar-places" role="group" aria-label={`Where ${n.id} goes`}>
+          <span className="selbar-places-q">Where?</span>
+          {p.places.map((c) => (
+            <button key={c.place} type="button" onClick={() => p.onPlace!(c.name)} title={`Rename to “${c.name}”`}>
+              {c.place}
+            </button>
+          ))}
+          <button type="button" onClick={p.onRename}>
+            Other…
+          </button>
+        </div>
+      )}
       <div className="selbar-actions">
         <button type="button" className="primary" onClick={p.onPlugIn} title="Plug something into it (Tab)">
           + Plug in

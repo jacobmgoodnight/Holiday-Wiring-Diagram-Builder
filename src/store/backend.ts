@@ -20,6 +20,22 @@ export interface KnownLength {
   via?: string;
 }
 
+/**
+ * What the host knows about the house, for the install sheet (D94): the CRM's customer and
+ * address, its access and power notes, and the newest photo of the finished lights. The plan's
+ * own fields come first; these fill in where the plan has none. Kept where the host keeps them.
+ */
+export interface SheetDefaults {
+  /** "Pat Example · 12 Example St, Greenfield": when the plan has no who and where of its own. */
+  who?: string;
+  /** The house's own notes, shown under the plan's ("Access", "Power"). */
+  notes?: { label: string; text: string }[];
+  /** A photo of the finished lights: the lit-up picture when the plan has none of its own. */
+  photo?: { photoId: string; label: string };
+  /** Where they are changed: "on the customer's page". */
+  where?: string;
+}
+
 export interface DisplayBackend {
   /** Words for messages: where things are kept. */
   words: {
@@ -116,6 +132,8 @@ export interface DisplayBackend {
   newDisplayText(year: number): string;
   /** Lengths measured elsewhere for this house, offered as a photo's known length. Optional. */
   knownLengths?(): Promise<KnownLength[]>;
+  /** What the host knows about the house for the install sheet (D94). Optional. */
+  sheetDefaults?(): Promise<SheetDefaults>;
 }
 
 let current: DisplayBackend | null = null;
@@ -160,6 +178,14 @@ export async function knownLengths(): Promise<KnownLength[]> {
     return (await backend().knownLengths?.()) ?? [];
   } catch {
     return [];
+  }
+}
+/** Nothing when the host has nothing (the standalone app) or can't fetch it now. */
+export async function sheetDefaults(): Promise<SheetDefaults> {
+  try {
+    return (await backend().sheetDefaults?.()) ?? {};
+  } catch {
+    return {};
   }
 }
 export { lineIdsFromStored, toStored } from './types';

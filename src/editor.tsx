@@ -24,5 +24,5 @@ export function DisplayEditor({ backend }: { backend: DisplayBackend }) {
 }
 
 export { clearUnsavedEdit } from './browser/drafts';
-export type { DisplayBackend, DisplaySummary } from './store/backend';
+export type { DisplayBackend, DisplaySummary, SheetDefaults } from './store/backend';
 export type { Snapshot, StoredDisplay, StoredPhoto } from './store/types';

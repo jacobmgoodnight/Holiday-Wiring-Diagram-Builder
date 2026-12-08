@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { binsOf } from '../export/bins';
-import { type InstallStep, installSteps, takedownSteps } from '../export/installSteps';
+import { installSteps, takedownSteps } from '../export/installSteps';
 import { takeoff } from '../export/takeoff';
 import type { Display, PhotoView, SheetInfo } from '../model/types';
 import { renderPicture } from '../photo/Picture';
-import { features } from '../store/backend';
+import { features, getPhoto, sheetDefaults, type SheetDefaults } from '../store/backend';
+import { readNightLevel } from '../browser/night';
+import { placeChoices, sameNames } from '../export/placeNames';
 import { PlanDiagrams } from './PlanDiagrams';
-import { storyName, tieKeyText, tieName, tiesFor, tiesText } from '../export/ties';
+import { tieKeyText, tiesFor } from '../export/ties';
 import { TieDots } from './TieDots';
+import { StepTree } from './StepTree';
 
 interface Props {
   display: Display;
@@ -20,6 +23,8 @@ interface Props {
   onSheet?: (patch: Partial<SheetInfo>) => void;
   /** Add or replace the photo of it lit up (the host's photo storage). */
   onSheetPhoto?: (file: File) => void;
+  /** Rename an item (things that share a name, D93). Absent: the sheet only says so. */
+  onRename?: (id: string, label: string) => void;
 }
 
 const OPTS_KEY = 'wiring-sketchpad.installSheet';
@@ -64,7 +69,7 @@ function readOpts(): SheetOpts {
  * by outlet (names first, codes small), notes, and what is in which bin. "Full pages" is the
  * longer sheet with what to buy and the plan diagram.
  */
-export function InstallSheet({ display, photoUrls, initialViewId, onClose, onSheet, onSheetPhoto }: Props) {
+export function InstallSheet({ display, photoUrls, initialViewId, onClose, onSheet, onSheetPhoto, onRename }: Props) {
   const views = display.views ?? [];
   const [scope, setScope] = useState(views.some((v) => v.id === initialViewId) ? initialViewId! : '');
   const view = views.find((v) => v.id === scope);
@@ -91,36 +96,71 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
   const sheet = display.sheet ?? {};
   const litUrl = sheet.photo ? photoUrls[sheet.photo.photoId] : undefined;
   const canLit = !!features().sheetPhoto && !!onSheetPhoto;
+  // What the host knows about the house (the CRM: whose it is, its notes, the finished lights), D94.
+  const [house, setHouse] = useState<SheetDefaults>({});
+  useEffect(() => {
+    let live = true;
+    void sheetDefaults().then((h) => live && setHouse(h));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const houseUrl = usePhotoUrl(sheet.photo ? undefined : house.photo?.photoId);
+  const who = sheet.who?.trim() || house.who?.trim() || '';
+  const houseNotes = (house.notes ?? []).filter((n) => n.text.trim());
+  // The lit-up picture: your own photo, else the host's photo of the finished lights, else the
+  // night preview of the photo with the most lights on it (D94).
+  const nightView = useMemo(() => litView(display, view), [display, view]);
+  const lit: { kind: 'own' | 'house' | 'night'; url?: string; label: string } | undefined = sheet.photo
+    ? { kind: 'own', url: litUrl, label: 'Your photo lit up' }
+    : house.photo
+      ? { kind: 'house', url: houseUrl, label: house.photo.label }
+      : nightView
+        ? { kind: 'night', label: 'Night preview' }
+        : undefined;
   const tieKey = tieKeyText(display.marks);
   const parts: [keyof SheetOpts, string][] = [
-    ...(sheet.photo ? [['lit', 'Your photo lit up'] as [keyof SheetOpts, string]] : []),
+    ...(lit ? [['lit', lit.kind === 'night' ? 'Night preview (lit up)' : lit.label] as [keyof SheetOpts, string]] : []),
     ['picture', 'Photo with numbers'],
     ['steps', opts.takedown ? 'Take-down steps' : 'Plug-in steps'],
     ['notes', 'Notes'],
     ...(tote ? (bins.length ? [['bins', 'What is in which bin'] as [keyof SheetOpts, string]] : []) : ([['buy', 'What to buy'], ['diagram', 'Plan diagram']] as [keyof SheetOpts, string][])),
   ];
 
-  const hasPictures = (opts.lit && !!sheet.photo) || (opts.picture && shown.length > 0);
+  const hasPictures = (opts.lit && !!lit) || (opts.picture && shown.length > 0);
   const more = tote && opts.pages === 'more';
   // About how many rows of steps one sideways page holds (outlet headings count as rows).
   const rows = steps.length + new Set(steps.map((s) => s.group)).size;
   const crowded = tote && !more && opts.steps && rows > (hasPictures ? TOTE_ROWS.pictures : TOTE_ROWS.plain);
   const outletCount = new Set(steps.filter((s) => display.nodes[s.group]?.kind === 'outlet').map((s) => s.group)).size;
+  // Names shared by two or more things make names-first steps hard to tell apart (D93).
+  const dupes = useMemo(() => sameNames(display, steps.map((s) => s.id)), [display, steps]);
+  /** The items being named, fixed while the list is open so a row doesn't vanish once renamed. */
+  const [naming, setNaming] = useState<string[] | null>(null);
   const pictures = (
     <>
-      {opts.lit && sheet.photo && (
+      {opts.lit && lit?.kind === 'night' && nightView && <NightPicture display={display} view={nightView} photoUrl={photoUrls[nightView.photoId]} />}
+      {opts.lit && lit && lit.kind !== 'night' && (
         <figure className="install-figure lit">
-          {litUrl ? <img src={litUrl} alt={`${display.title} lit up`} /> : <div className="picture-wait">Getting the photo…</div>}
+          {lit.url ? <img src={lit.url} alt={`${display.title} lit up`} /> : <div className="picture-wait">Getting the photo…</div>}
+          {lit.kind === 'house' && <figcaption>{lit.label}</figcaption>}
         </figure>
       )}
       {opts.picture &&
         shown.map((v) => <InstallPicture key={v.id} display={display} view={v} photoUrl={photoUrls[v.photoId]} steps={steps} ties={opts.takedown} />)}
     </>
   );
-  const notes = opts.notes && (sheet.notes?.trim() || tote) && (
-    <section className={`install-notes${sheet.notes?.trim() ? '' : ' blank'}`} aria-label="Notes">
+  const hasNotes = !!sheet.notes?.trim() || houseNotes.length > 0;
+  const notes = opts.notes && (hasNotes || tote) && (
+    <section className={`install-notes${hasNotes ? '' : ' blank'}`} aria-label="Notes">
       <h2>Notes</h2>
-      {sheet.notes?.trim() ? <p>{sheet.notes.trim()}</p> : <div className="write-lines" aria-hidden="true" />}
+      {sheet.notes?.trim() && <p>{sheet.notes.trim()}</p>}
+      {houseNotes.map((n) => (
+        <p key={n.label}>
+          <b>{n.label}:</b> {n.text.trim()}
+        </p>
+      ))}
+      {!hasNotes && <div className="write-lines" aria-hidden="true" />}
     </section>
   );
 
@@ -176,7 +216,7 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
             </button>
           </div>
         </div>
-        {onSheet && <SheetFields sheet={sheet} litUrl={litUrl} onSheet={onSheet} onSheetPhoto={canLit ? onSheetPhoto : undefined} />}
+        {onSheet && <SheetFields sheet={sheet} house={house} lit={lit?.kind} litUrl={litUrl} onSheet={onSheet} onSheetPhoto={canLit ? onSheetPhoto : undefined} />}
         <fieldset className="sheet-parts">
           <legend>Include</legend>
           {parts.map(([k, label]) => (
@@ -207,6 +247,27 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
             </button>
           </p>
         )}
+        {(dupes.length > 0 || naming) && (
+          <div className="sheet-hint same-names" role="note" aria-label="Same names">
+            {dupes.length > 0 ? (
+              <p>
+                {dupes.reduce((k, g) => k + g.ids.length, 0)} things share a name ({dupes
+                  .slice(0, 3)
+                  .map((g) => `“${g.name}” ×${g.ids.length}`)
+                  .join(', ')}
+                {dupes.length > 3 ? '…' : ''}): the steps are easier to follow with a place in each name.{' '}
+                {onRename && !naming && (
+                  <button type="button" onClick={() => setNaming(dupes.flatMap((g) => g.ids))}>
+                    Name them
+                  </button>
+                )}
+              </p>
+            ) : (
+              <p>✓ Every name is different now.</p>
+            )}
+            {naming && onRename && <NameList display={display} ids={naming} onRename={onRename} onDone={() => setNaming(null)} />}
+          </div>
+        )}
       </div>
 
       <article className={`install-doc${tote ? ' tote' : ''}${more ? ' more' : ''}`}>
@@ -216,7 +277,7 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
               {display.title}
               {view ? ` · ${view.name}` : ''}
             </h1>
-            {sheet.who?.trim() && <p className="install-who">{sheet.who.trim()}</p>}
+            {who && <p className="install-who">{who}</p>}
           </div>
           <span>
             {opts.takedown ? 'Take-down sheet' : 'Install sheet'} · {today}
@@ -242,7 +303,7 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
                 <p className="tote-running">
                   {display.title}
                   {view ? ` · ${view.name}` : ''}
-                  {sheet.who?.trim() ? ` · ${sheet.who.trim()}` : ''}
+                  {who ? ` · ${who}` : ''}
                 </p>
                 <StepTree display={display} steps={steps} takedown={opts.takedown} />
               </div>
@@ -317,8 +378,62 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
   );
 }
 
+/** Things that share a name, each with its name to change and places to tap (D93). */
+function NameList({ display, ids, onRename, onDone }: { display: Display; ids: string[]; onRename: (id: string, label: string) => void; onDone: () => void }) {
+  return (
+    <div className="name-list">
+      <ul>
+        {ids.map((id) => {
+          const n = display.nodes[id];
+          if (!n) return null;
+          const save = (value: string) => value.trim() && value.trim() !== n.label && onRename(id, value.trim());
+          return (
+            <li key={id}>
+              <span className="code">{id}</span>
+              <input
+                key={`${id}:${n.label}`}
+                defaultValue={n.label}
+                aria-label={`Name of ${id}`}
+                maxLength={80}
+                onBlur={(e) => save(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+              />
+              <span className="name-places" role="group" aria-label={`Where ${id} goes`}>
+                {placeChoices(display, n).map((c) => (
+                  <button key={c.place} type="button" onClick={() => onRename(id, c.name)}>
+                    {c.place}
+                  </button>
+                ))}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" onClick={onDone}>
+        Done
+      </button>
+    </div>
+  );
+}
+
 /** Who and where, notes, and the photo of it lit up: typed here, kept with the plan. */
-function SheetFields({ sheet, litUrl, onSheet, onSheetPhoto }: { sheet: SheetInfo; litUrl?: string; onSheet: (patch: Partial<SheetInfo>) => void; onSheetPhoto?: (file: File) => void }) {
+function SheetFields({
+  sheet,
+  house,
+  lit,
+  litUrl,
+  onSheet,
+  onSheetPhoto,
+}: {
+  sheet: SheetInfo;
+  house: SheetDefaults;
+  /** Where the lit-up picture comes from now. */
+  lit?: 'own' | 'house' | 'night';
+  litUrl?: string;
+  onSheet: (patch: Partial<SheetInfo>) => void;
+  onSheetPhoto?: (file: File) => void;
+}) {
+  const houseNotes = (house.notes ?? []).filter((n) => n.text.trim());
   // Saved when you leave the box (one undo step), not on every key.
   const save = (k: 'who' | 'notes', value: string) => {
     if (value.trim() !== (sheet[k] ?? '').trim()) onSheet({ [k]: value.trim() || undefined });
@@ -336,7 +451,7 @@ function SheetFields({ sheet, litUrl, onSheet, onSheetPhoto }: { sheet: SheetInf
         <input
           key={`who:${sheet.who ?? ''}`}
           defaultValue={sheet.who ?? ''}
-          placeholder="Smith house · 12 Example St"
+          placeholder={house.who?.trim() || 'Smith house · 12 Example St'}
           aria-label="Who and where"
           onBlur={(e) => save('who', e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
@@ -353,6 +468,11 @@ function SheetFields({ sheet, litUrl, onSheet, onSheetPhoto }: { sheet: SheetInf
           onBlur={(e) => save('notes', e.target.value)}
         />
       </label>
+      {(houseNotes.length > 0 || (house.who && !sheet.who?.trim())) && (
+        <p className="small muted sheet-house" data-testid="sheet-house">
+          From the house{house.where ? ` (change them ${house.where})` : ''}: {[...(house.who && !sheet.who?.trim() ? [house.who.trim()] : []), ...houseNotes.map((n) => `${n.label}: ${n.text.trim()}`)].join(' · ')}
+        </p>
+      )}
       {onSheetPhoto && (
         <div className="sheet-photo">
           {sheet.photo && litUrl && <img src={litUrl} alt="Your photo lit up" />}
@@ -365,86 +485,12 @@ function SheetFields({ sheet, litUrl, onSheet, onSheetPhoto }: { sheet: SheetInf
               Remove photo
             </button>
           )}
+          {!sheet.photo && lit && (
+            <span className="small muted">{lit === 'house' ? 'Until you add one, the sheet uses the photo of the finished lights.' : 'Until you add one, the sheet shows the night preview.'}</span>
+          )}
         </div>
       )}
     </fieldset>
-  );
-}
-
-/** Where a step's item goes, short: "into the end", "tap 2", "GFCI", "2nd story". */
-function stepDetail(display: Display, s: InstallStep, takedown: boolean): string[] {
-  const n = display.nodes[s.id];
-  const out: string[] = [];
-  if (n.kind === 'outlet') {
-    if (n.location) out.push(n.location);
-    if (n.gfci) out.push('GFCI');
-  }
-  if (s.port) out.push(s.port === 'end' ? 'its end' : /^[A-Z]+$/.test(s.port) ? `by ${s.port}` : s.port);
-  if (n.story && n.story >= 2) out.push(`${storyName(n.story)} story`);
-  if (takedown) {
-    const ties = tiesFor(display, s.id);
-    if (ties) out.push(`add ${tiesText(ties)}${n.kind === 'cord' ? ' at each end' : ''}`);
-    if (n.storage?.trim()) out.push(`→ ${n.storage.trim()}`);
-  }
-  return out;
-}
-
-/**
- * The steps as a tree, outlet by outlet: each thing under what it plugs into, its name first
- * and its code small, the number matching its badge on the photo. A screen reader hears the
- * whole sentence ("3. Plug C9 roofline run (L01) into Green cord (C01)."). Taking down, the
- * outlets are not steps (they stay), so each group gets its outlet as a heading.
- */
-function StepTree({ display, steps, takedown }: { display: Display; steps: InstallStep[]; takedown: boolean }) {
-  const rows: React.ReactNode[] = [];
-  let group: string | undefined;
-  for (const s of steps) {
-    const n = display.nodes[s.id];
-    const outlet = n.kind === 'outlet';
-    if (s.group !== group) {
-      group = s.group;
-      const head = display.nodes[s.group];
-      if (head?.kind !== 'outlet') rows.push(<li key={`h:${s.group}`} className="head" aria-hidden="true">Not plugged in yet in the plan</li>);
-      else if (takedown) {
-        const ties = tiesFor(display, head.id);
-        rows.push(
-          <li key={`h:${s.group}`} className="head outlet" aria-hidden="true">
-            <span className="nm">{head.label.trim() || head.id}</span> <span className="code">{head.id}</span>
-            {ties?.color && <span className="code"> · {tieName(ties.color).toLowerCase()} ties</span>}
-          </li>,
-        );
-      }
-    }
-    const ties = tiesFor(display, s.id);
-    const detail = stepDetail(display, s, takedown);
-    // Under its outlet heading when taking down, so one level less.
-    const level = Math.max(0, s.depth - (takedown ? 1 : 0));
-    rows.push(
-      <li key={s.id} className={`${s.done ? 'done' : ''}${outlet ? ' outlet' : ''}${s.loose ? ' loose' : ''}`} data-id={s.id}>
-        <span className="sr-only">
-          {s.n}. {s.text}
-          {s.done ? ' (done)' : ''}
-        </span>
-        <span className="row" aria-hidden="true">
-          <span className="box">{s.done ? '☑' : '☐'}</span>
-          <b className="step-n">{s.n}</b>
-          <span className="what" style={level ? { paddingLeft: `${Math.min(level, 6) * 0.8 + 1}em`, textIndent: '-1em' } : undefined}>
-            {level > 0 && <span className="elbow">└</span>}
-            <TieDots ties={outlet ? undefined : ties} trailing decorative />
-            <span className="nm">{s.name || s.id}</span>
-            {s.name && <> <span className="code">{s.id}</span></>}
-            {outlet && ties?.color && <span className="code"> · {tieName(ties.color).toLowerCase()} ties</span>}
-            {detail.length > 0 && <span className="detail"> · {detail.join(' · ')}</span>}
-          </span>
-        </span>
-      </li>,
-    );
-  }
-  return (
-    <section className={`install-steps tree${steps.length > 24 ? ' many' : ''}`} aria-label="Steps">
-      <h2>{takedown ? 'Take down, in this order' : 'Plug in, in this order'}</h2>
-      {steps.length ? <ol>{rows}</ol> : <p className="muted">Nothing to {takedown ? 'take down' : 'install'} yet.</p>}
-    </section>
   );
 }
 
@@ -491,6 +537,66 @@ function InstallPicture({ display, view, photoUrl, steps, ties }: { display: Dis
     <figure className="install-figure">
       {url ? <img src={url} alt={`${view.name} with numbered items`} /> : <div className="picture-wait">{error || 'Making the picture…'}</div>}
       <figcaption>{view.name}</figcaption>
+    </figure>
+  );
+}
+
+/** The photo for the night preview: the one shown, else the one with the most lights on it. */
+function litView(display: Display, view: PhotoView | undefined): PhotoView | undefined {
+  const lights = (v: PhotoView) => Object.values(display.nodes).filter((n) => !n.retired && n.kind === 'load' && n.placements?.[v.id]).length;
+  if (view) return lights(view) ? view : undefined;
+  let best: PhotoView | undefined;
+  for (const v of display.views ?? []) if (lights(v) && (!best || lights(v) > lights(best))) best = v;
+  return best;
+}
+
+/** A host photo (the CRM's) as an object URL, while it is wanted. */
+function usePhotoUrl(photoId: string | undefined): string | undefined {
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    setUrl(undefined);
+    if (!photoId) return;
+    let live = true;
+    let made: string | undefined;
+    getPhoto(photoId)
+      .then((p) => {
+        if (!live || !p) return;
+        made = URL.createObjectURL(p.blob);
+        setUrl(made);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [photoId]);
+  return url;
+}
+
+/** The plan's own night preview: the photo darkened, every bulb glowing, no tags or cables (D94). */
+function NightPicture({ display, view, photoUrl }: { display: Display; view: PhotoView; photoUrl?: string }) {
+  const [url, setUrl] = useState<string>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!photoUrl) return;
+    let live = true;
+    let made: string | undefined;
+    renderPicture(display, view, photoUrl, { night: true, level: readNightLevel(), items: false, cables: false })
+      .then((blob) => {
+        if (!live) return;
+        made = URL.createObjectURL(blob);
+        setUrl(made);
+      })
+      .catch((e: Error) => live && setError(e.message));
+    return () => {
+      live = false;
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [display, view, photoUrl]);
+  return (
+    <figure className="install-figure lit night">
+      {url ? <img src={url} alt={`${display.title}: night preview`} /> : <div className="picture-wait">{error || 'Making the night preview…'}</div>}
+      <figcaption>Night preview</figcaption>
     </figure>
   );
 }

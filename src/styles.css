@@ -539,6 +539,12 @@ button.danger-solid { background: var(--err); border-color: var(--err); color: #
 .selbar-name:hover { text-decoration: underline; }
 .selbar-close { min-width: 40px; padding: 0; }
 .selbar-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.selbar-places { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.selbar-places::-webkit-scrollbar { display: none; }
+.selbar-places-q { flex: none; font-size: 0.8rem; color: var(--muted); }
+.selbar-places button, .name-places button { flex: none; border-radius: 999px; min-height: 34px; padding: 0 12px; font-size: 0.85rem; white-space: nowrap; }
+.name-places { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.name-places button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .selbar-actions button { min-height: 40px; font-size: 0.88rem; padding: 0 10px; }
 .panel-head .field.wide { width: 100%; }
 .dn-fold { position: absolute; right: -16px; top: 50%; transform: translateY(-50%); min-height: 26px; height: 26px; padding: 0 8px; border-radius: 13px; border: 1.5px solid currentColor; background: var(--panel); color: inherit; font: 700 12px/1 system-ui, sans-serif; cursor: pointer; z-index: 2; box-shadow: 0 1px 3px rgb(0 0 0 / 0.15); }
@@ -736,6 +742,13 @@ kbd { font: 600 0.8rem ui-monospace, Menlo, monospace; padding: 1px 6px; border:
 /* Tote page, more pages (D92): a cover page for the side of the tote, then the steps bigger */
 .sheet-hint { max-width: 900px; margin: 0 auto 12px; padding: 8px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); font-size: 0.9rem; }
 .sheet-hint button { margin-left: 4px; min-height: 32px; }
+.sheet-hint p { margin: 0; }
+.name-list ul { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 10px; }
+.name-list li { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; }
+.name-list li .code { font-size: 0.8rem; color: var(--muted); }
+.name-list li input { min-width: 0; min-height: 36px; padding: 0 8px; font: inherit; }
+.name-list .name-places { grid-column: 1 / -1; flex-wrap: nowrap; overflow-x: auto; margin: 0; scrollbar-width: none; }
+.name-list .name-places button { margin: 0; min-height: 32px; }
 .install-doc.more .tote-cover { display: grid; gap: 12px; }
 .install-doc.more .tote-next { font-weight: 600; margin: 10px 0 0; }
 .install-doc.more .tote-running { display: none; }
