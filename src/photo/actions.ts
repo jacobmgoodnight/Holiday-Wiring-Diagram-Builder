@@ -1,10 +1,32 @@
 /** Photo view actions (pure). Placing items never changes their wiring. */
 import { type ActionResult, ActionError, type NewItem, type Target, addNode, replug, subtreeIds } from '../model/actions';
 import { inlineFemales, isRun, powerChildren, powerParent, socketLabels, spliceable } from '../model/graph';
-import type { Display, Measure, Placement, PhotoView, YardScale } from '../model/types';
-import { type Pt, cordFor, drawnAsRun, feetPerPxFrom, gapFt, hasScale, nearestOnPolyline, plugPoint, runSocketSpots, shapePx, tapPositions, toPx } from './geometry';
+import type { Display, DisplayNode, Measure, Placement, PhotoView, YardScale } from '../model/types';
+import {
+  type Pt,
+  cordFor,
+  drawnAsRun,
+  feetPerPxFrom,
+  gapFt,
+  hasScale,
+  nearestOnPolyline,
+  partTaps,
+  plugPoint,
+  runParts,
+  runSocketSpots,
+  shapePx,
+  tapPositions,
+  toPx,
+} from './geometry';
 
 const clone = (d: Display): Display => structuredClone(d);
+
+/** A photo is no longer one of a run's parts (taken off it, or the photo removed). */
+function dropPart(n: DisplayNode, viewId: string) {
+  if (!n.parts?.includes(viewId)) return;
+  n.parts = n.parts.filter((v) => v !== viewId);
+  if (n.parts.length < 2) delete n.parts;
+}
 
 export function addView(display: Display, view: PhotoView): ActionResult {
   const d = clone(display);
@@ -22,6 +44,7 @@ export function removeView(display: Display, viewId: string): ActionResult {
       delete n.placements[viewId];
       if (!Object.keys(n.placements).length) delete n.placements;
     }
+    dropPart(n, viewId);
   }
   return { display: d };
 }
@@ -55,7 +78,46 @@ export function setPlacement(display: Display, nodeId: string, viewId: string, p
     delete n.placements[viewId];
     if (!Object.keys(n.placements).length) delete n.placements;
   }
+  if (!placement || placement.kind !== 'path') dropPart(n, viewId);
   return { display: d, nodeId };
+}
+
+/**
+ * One strand drawn in parts on several photos (D89), in order from the plug end, or `null` to
+ * make each photo show the same lights again. The run's inline females stay where they are:
+ * joining keeps them on the first part (later parts start with none); splitting leaves each
+ * photo with all of them, spread as before.
+ */
+export function setRunParts(display: Display, runId: string, parts: string[] | null): ActionResult {
+  const node = display.nodes[runId];
+  if (!node) throw new ActionError(`No item ${runId}`);
+  const d = clone(display);
+  const n = d.nodes[runId];
+  if (!parts) {
+    const split = partTaps(node, inlineFemales(node));
+    delete n.parts;
+    // Each photo gets every female again; the first part keeps its spots.
+    if (split) for (const [v, p] of split) if (n.placements?.[v]?.kind === 'path') (n.placements[v] as { taps?: number[] }).taps = p.offset === 0 ? p.positions : undefined;
+    for (const pl of Object.values(n.placements ?? {})) if (pl.kind === 'path' && !pl.taps) delete pl.taps;
+    return { display: d, nodeId: runId };
+  }
+  const list = parts.filter((v, i) => parts.indexOf(v) === i);
+  if (list.length < 2) throw new ActionError(`Draw ${runId} on two photos first`);
+  for (const v of list) {
+    if (!d.views?.some((x) => x.id === v)) throw new ActionError('That photo is no longer here');
+    if (n.placements?.[v]?.kind !== 'path') throw new ActionError(`Draw ${runId} as a run on each photo first`);
+  }
+  const before = partTaps(node, inlineFemales(node));
+  const count = inlineFemales(node);
+  n.parts = list;
+  // Females already placed keep their spots: on their own part when it was split before,
+  // otherwise all on the first part.
+  list.forEach((v, i) => {
+    const pl = n.placements![v] as Extract<Placement, { kind: 'path' }>;
+    const kept = before?.get(v)?.positions;
+    pl.taps = kept ?? (i === 0 ? tapPositions(pl, count) : []);
+  });
+  return { display: d, nodeId: runId };
 }
 
 /**
@@ -78,7 +140,15 @@ export function addPlacedNode(display: Display, item: NewItem, viewId: string, p
 function arrangeTaps(display: Display, runId: string, viewId: string, entries: { along: number; old: string | null }[]): { display: Display; names: (string | null)[] } {
   const node = display.nodes[runId];
   const before = inlineFemales(node);
-  const sorted = [...entries].sort((a, b) => a.along - b.along);
+  // A run drawn in parts: this photo's females in its part's place, the other parts' as they are (D89).
+  const split = partTaps(node, before);
+  const groups = split
+    ? runParts(node)!.map((v) => ({
+        v,
+        entries: v === viewId ? [...entries].sort((a, b) => a.along - b.along) : split.get(v)!.positions.map((p, i) => ({ along: p, old: `tap${split.get(v)!.offset + i + 1}` as string | null })),
+      }))
+    : [{ v: viewId, entries: [...entries].sort((a, b) => a.along - b.along) }];
+  const sorted = groups.flatMap((g) => g.entries);
   const rename = new Map<string, string>();
   sorted.forEach((e, i) => e.old && rename.set(e.old, `tap${i + 1}`));
   const shift = sorted.length - before;
@@ -97,7 +167,9 @@ function arrangeTaps(display: Display, runId: string, viewId: string, entries: {
   const reordered = order.some((o, i) => o !== null && o !== `tap${i + 1}`) || sorted.length !== before;
   for (const [vid, pl] of Object.entries(run.placements ?? {})) {
     if (pl.kind !== 'path') continue;
-    if (vid === viewId) pl.taps = sorted.map((e) => Math.min(1, Math.max(0, e.along)));
+    const group = split && groups.find((g) => g.v === vid);
+    if (group) pl.taps = group.entries.map((e) => Math.min(1, Math.max(0, e.along)));
+    else if (vid === viewId) pl.taps = sorted.map((e) => Math.min(1, Math.max(0, e.along)));
     else if (reordered) delete pl.taps; // other photos fall back to even spacing
   }
   return { display: d, names: order };
@@ -110,32 +182,38 @@ function runOnPhoto(display: Display, runId: string, viewId: string) {
   const placement = node.placements?.[viewId];
   if (!placement || placement.kind !== 'path') throw new ActionError(`Draw ${runId} on this photo first`);
   const n = node.outputs === undefined ? 0 : inlineFemales(node);
-  return { node, placement, positions: tapPositions(placement, n) };
+  const parts = runParts(node);
+  if (parts && !parts.includes(viewId)) throw new ActionError(`${runId} is one strand drawn in parts on other photos: add its females there`);
+  const part = partTaps(node, n)?.get(viewId);
+  const positions = part ? part.positions : tapPositions(placement, n);
+  // Their names: numbered on from the parts before, on a run drawn in parts.
+  const names = positions.map((_, i) => `tap${(part?.offset ?? 0) + i + 1}`);
+  return { node, placement, positions, names };
 }
 
 /** Splice an inline female into a run at a spot along it (0..1). Returns its socket name. */
 export function spliceFemale(display: Display, runId: string, viewId: string, along: number): ActionResult & { port: string } {
-  const { positions } = runOnPhoto(display, runId, viewId);
-  const entries = [...positions.map((p, i) => ({ along: p, old: `tap${i + 1}` as string | null })), { along: Math.min(0.995, Math.max(0.005, along)), old: null }];
+  const { positions, names } = runOnPhoto(display, runId, viewId);
+  const entries = [...positions.map((p, i) => ({ along: p, old: names[i] as string | null })), { along: Math.min(0.995, Math.max(0.005, along)), old: null }];
   const r = arrangeTaps(display, runId, viewId, entries);
   return { display: r.display, nodeId: runId, port: `tap${r.names.indexOf(null) + 1}` };
 }
 
 /** Slide an inline female (0-based index) to another spot along its run. */
 export function moveFemale(display: Display, runId: string, viewId: string, index: number, along: number): ActionResult {
-  const { positions } = runOnPhoto(display, runId, viewId);
+  const { positions, names } = runOnPhoto(display, runId, viewId);
   if (index < 0 || index >= positions.length) throw new ActionError('That female is no longer there');
-  const entries = positions.map((p, i) => ({ along: i === index ? Math.min(0.995, Math.max(0.005, along)) : p, old: `tap${i + 1}` as string | null }));
+  const entries = positions.map((p, i) => ({ along: i === index ? Math.min(0.995, Math.max(0.005, along)) : p, old: names[i] as string | null }));
   return { display: arrangeTaps(display, runId, viewId, entries).display, nodeId: runId };
 }
 
 /** Take an empty inline female off a run. */
 export function removeFemale(display: Display, runId: string, viewId: string, index: number): ActionResult {
-  const { positions } = runOnPhoto(display, runId, viewId);
-  const name = `tap${index + 1}`;
+  const { positions, names } = runOnPhoto(display, runId, viewId);
+  const name = names[index];
   const used = powerChildren(display, runId).find((l) => l.to && socketLabels(display, runId).get(l.id) === name);
   if (used) throw new ActionError(`${used.to} is plugged into ${runId} ${name.replace('tap', 'tap ')}; unplug it first`);
-  const entries = positions.flatMap((p, i) => (i === index ? [] : [{ along: p, old: `tap${i + 1}` as string | null }]));
+  const entries = positions.flatMap((p, i) => (i === index ? [] : [{ along: p, old: names[i] as string | null }]));
   return { display: arrangeTaps(display, runId, viewId, entries).display, nodeId: runId };
 }
 
@@ -263,6 +341,8 @@ export function swapEnds(display: Display, runId: string, viewId: string): Actio
   const node = display.nodes[runId];
   const placement = node?.placements?.[viewId];
   if (!placement || placement.kind !== 'path') throw new ActionError(`Draw ${runId} on this photo first`);
+  const parts = runParts(node);
+  if (parts?.includes(viewId)) return swapParts(display, runId, parts);
   let d = display;
   if (isRun(node) && node.outputs !== undefined && inlineFemales(node) > 0) {
     const positions = tapPositions(placement, inlineFemales(node));
@@ -270,6 +350,33 @@ export function swapEnds(display: Display, runId: string, viewId: string): Actio
   } else d = structuredClone(display);
   const pl = d.nodes[runId].placements![viewId];
   if (pl.kind === 'path') pl.points = [...pl.points].reverse();
+  return { display: d, nodeId: runId };
+}
+
+/**
+ * Swap the ends of a run drawn in parts: the last part's far end becomes the plug, the parts
+ * go in the other order, and the inline females renumber from the new plug end (D89).
+ */
+function swapParts(display: Display, runId: string, parts: string[]): ActionResult {
+  const node = display.nodes[runId];
+  const n = inlineFemales(node);
+  const split = partTaps(node, n)!;
+  const labels = socketLabels(display, runId);
+  const d = structuredClone(display);
+  for (const link of powerChildren(d, runId)) {
+    const lab = labels.get(link.id);
+    const m = /^tap(\d+)$/.exec(lab ?? '');
+    if (lab === 'end') link.port = 'end';
+    else if (m && Number(m[1]) <= n) link.port = `tap${n + 1 - Number(m[1])}`;
+  }
+  const run = d.nodes[runId];
+  run.parts = [...parts].reverse();
+  for (const v of parts) {
+    const pl = run.placements![v];
+    if (pl.kind !== 'path') continue;
+    pl.points = [...pl.points].reverse();
+    pl.taps = split.get(v)!.positions.map((p) => 1 - p).reverse();
+  }
   return { display: d, nodeId: runId };
 }
 

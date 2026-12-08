@@ -164,6 +164,13 @@ export interface DisplayNode {
   strands?: number;
   /** Where this item sits on each photo view (model-only; survives text edits). */
   placements?: Record<string, Placement>;
+  /**
+   * A run drawn in parts across photos (D89): the photos (view ids) in order from the plug
+   * end, as one strand going round a corner. The parts' lengths add up; the plug is on the
+   * first part, the end female on the last, and inline females are numbered along the parts
+   * in order. Photos it is drawn on that are not listed show the same lights again. Model-only.
+   */
+  parts?: string[];
   /** Raw outline line content (after indentation) that created this node. */
   src?: string;
   /** For top-level nodes: position among top-level entries. */

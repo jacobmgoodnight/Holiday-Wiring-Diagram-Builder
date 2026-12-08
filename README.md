@@ -78,6 +78,13 @@ data model, phases and the decisions that need your review.
   * **Several photos** (front, back, sides): rename each from the photo's ⋯ menu; the
     shopping list can show everything or just what one photo needs (its items and the cords
     and gear feeding them).
+  * **Round the corner**: a strand that goes on round the house can be drawn in parts, one
+    on each photo. Draw it on the next photo (Place from plan) and answer **🔗 More of L01**:
+    its parts' lengths add up ("~16 of ~26 ft"), its plug is on the first photo and its end
+    female on the last, and its females are numbered along it. Small tags where it goes on
+    ("L01 on Left side ↪") open the other photo. Answer **Same lights again** when the photos
+    just show the same lights from another side (the default), and **Not one strand** undoes
+    it. Something that plugs in on another photo gets a tag too, instead of a cable.
   * **Draw lights**: pick a style, tap along the house, and set **bulb colours, spacing**
     (C9/C7 and ground stakes 12″ by default, minis 4″), **wire colour** and **Smooth
     curves** (rounded corners, on by default for ground stakes) while you draw. Bulbs are
@@ -180,6 +187,12 @@ data model, phases and the decisions that need your review.
       along the ground and type that length in Measure instead. Google's imagery is not used:
       its terms forbid measuring on it and keeping the lengths. Esri allows tracing features
       by hand from its imagery; it is credited on the map.
+    * **Big property? Use this view as a photo** (folded away under the runs, for the largest
+      properties only): what the map shows becomes a photo in the plan, straight down, north
+      up and already to scale, for a long drive, a fence line or a row of trees that no photo
+      from the street takes in. Draw on it like any photo. Only the State's and USGS's photos
+      can be kept like this (they are free to copy); Esri's can be measured on, not kept, so
+      it offers the State's instead. The photo carries its credit and date along the bottom.
     * New streets are often not in the Census address list yet: tap **I'm at the house**, or
       type an older street nearby and move the map.
     * Privacy: the address you type goes only to the US Census Bureau's public lookup (its

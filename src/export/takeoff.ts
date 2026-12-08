@@ -9,7 +9,7 @@ import { MEGA_TREE_STRANDS } from '../photo/shapes';
 import { lightOptsOf } from '../photo/lightOpts';
 import { inlineFemales, isRun, isStringer } from '../model/graph';
 import type { Display, DisplayNode } from '../model/types';
-import { PALETTES, type Pt, areaSizeFt, areaStyle, bulbColors, bulbCount, drawnAsLights, hasScale, lengthFtAlong, paletteOf, runLengthFt, runStyle, scaleOnFor, spacingInOf, wiringLines } from '../photo/geometry';
+import { PALETTES, type Pt, areaSizeFt, areaStyle, bulbColors, bulbCount, drawnAsLights, hasScale, lengthFtAlong, paletteOf, partsLengthFt, runLengthFt, runStyle, scaleOnFor, spacingInOf, wiringLines } from '../photo/geometry';
 
 export interface TakeoffLine {
   /** What to buy, e.g. "C9 bulbs · Warm white · 12″ apart". */
@@ -79,9 +79,14 @@ export function colorsName(colors: string[]): string {
   return id ? PALETTES.find((p) => p.id === id)!.name : colors.map(colorName).join(' & ');
 }
 
-/** Length of a run: from the plan, else measured on a photo with a scale. */
+/**
+ * Length of a run: from the plan, else measured on a photo with a scale. A run drawn in parts
+ * across photos adds its parts up, once every part's photo has a scale (D89).
+ */
 export function lengthOf(display: Display, node: DisplayNode, viewId?: string): { ft: number; approx: boolean } | undefined {
   if (node.lengthFt !== undefined) return { ft: node.lengthFt, approx: !!node.lengthApprox };
+  const parts = partsLengthFt(display, node);
+  if (parts) return parts.ft === undefined ? undefined : { ft: parts.ft, approx: true };
   const views = [...(display.views ?? [])].sort((a, b) => Number(b.id === viewId) - Number(a.id === viewId));
   for (const view of views) {
     const p = node.placements?.[view.id];
@@ -140,7 +145,9 @@ export function bulbTally(display: Display, viewId?: string): { bulbs: number; r
     if (only && !only.has(n.id)) continue;
     if (n.kind !== 'load' || !drawnAsLights(n) || onBush(n)) continue;
     runs++;
-    const len = lengthOf(display, n, viewId);
+    // On one photo, a run drawn in parts counts only the part on it (D89).
+    const part = viewId && n.lengthFt === undefined ? partsLengthFt(display, n)?.each.find((e) => e.viewId === viewId) : undefined;
+    const len = part ? (part.ft === undefined ? undefined : { ft: part.ft, approx: true }) : lengthOf(display, n, viewId);
     if (!len) continue;
     counted++;
     approx ||= len.approx;

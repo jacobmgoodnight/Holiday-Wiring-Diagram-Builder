@@ -4,6 +4,10 @@ import { syncFromModel } from '../outline/sync';
 import { copyForNextYear } from '../model/season';
 import type { AerialRun } from '../model/types';
 import {
+  canKeep,
+  metresPerPixel,
+  snapshotPlan,
+  SNAPSHOT_MAX,
   dateText,
   esriDate,
   esriIdentifyUrl,
@@ -139,3 +143,53 @@ describe('measuring from above', () => {
     expect(copyForNextYear(edited, 'y').lengths).toEqual([{ name: 'Front eave', ft: 42 }]);
   });
 });
+
+describe('a view from above as a photo (D90)', () => {
+  const center: [number, number] = [39.8, -85.9];
+  const covers = (p: NonNullable<ReturnType<typeof snapshotPlan>>) => {
+    expect(Math.min(...p.tiles.map((t) => t.left))).toBeLessThanOrEqual(0);
+    expect(Math.min(...p.tiles.map((t) => t.top))).toBeLessThanOrEqual(0);
+    expect(Math.max(...p.tiles.map((t) => t.left + t.size))).toBeGreaterThanOrEqual(p.width);
+    expect(Math.max(...p.tiles.map((t) => t.top + t.size))).toBeGreaterThanOrEqual(p.height);
+  };
+
+  it("is as sharp as Indiana's photos allow, with their scale", () => {
+    // 400 × 300 on screen at zoom 20: twice as many pixels (Indiana has its own to zoom 21).
+    const p = snapshotPlan('in', center, 20, 400, 300)!;
+    expect([p.width, p.height]).toEqual([800, 600]);
+    expect(p.feetPerPx / (metresPerPixel(39.8, 21) * 3.280_839_895)).toBeCloseTo(1, 2); // about 2.3 inches a pixel
+    // The ground across the photo is its width in feet (Web Mercator near the house).
+    const z = 21;
+    const mid = project(center, z);
+    const across = distanceMetres(unproject([mid[0] - 400, mid[1]], z), unproject([mid[0] + 400, mid[1]], z)) * 3.280_839_895;
+    expect(across / (p.width * p.feetPerPx)).toBeCloseTo(1, 6);
+    // Indiana's 1024-pixel pictures, one per 4 × 4 tiles: a few requests.
+    expect(p.tiles.length).toBeLessThanOrEqual(4);
+    expect(p.tiles[0].size).toBe(1024);
+    expect(p.tiles[0].url).toContain('/Indiana_Current_Imagery/ImageServer/exportImage?bbox=');
+    covers(p);
+  });
+
+  it('is never smaller than on screen, nor bigger than a camera photo', () => {
+    // USGS has its own pixels only to zoom 16: at 18 the photo is the screen's size.
+    const us = snapshotPlan('us', center, 18, 390, 420)!;
+    expect([us.width, us.height]).toEqual([390, 420]);
+    expect(us.tiles[0].url).toMatch(/USGSImageryOnly\/MapServer\/tile\/16\//);
+    covers(us);
+    const big = snapshotPlan('in', center, 19, 1600, 900)!;
+    expect(Math.max(big.width, big.height)).toBe(SNAPSHOT_MAX);
+    covers(big);
+    // A huge screen is shrunk to fit.
+    const huge = snapshotPlan('in', center, 20, 4000, 2000)!;
+    expect([huge.width, huge.height]).toEqual([SNAPSHOT_MAX, SNAPSHOT_MAX / 2]);
+  });
+
+  it("keeps the State's and USGS photos, not Esri's (tracing only); not before the map has a size", () => {
+    expect(canKeep('in')).toBe(true);
+    expect(canKeep('in24')).toBe(true);
+    expect(canKeep('us')).toBe(true);
+    expect(canKeep('esri')).toBe(false);
+    expect(snapshotPlan('in', center, 20, 0, 300)).toBeUndefined();
+  });
+});
+

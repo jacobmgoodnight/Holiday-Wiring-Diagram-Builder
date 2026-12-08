@@ -15,6 +15,7 @@ import type { AerialMeasures, AerialRun, MeasuredLength } from '../model/types';
 import { LengthChips, LengthForm } from './LengthForm';
 import { lookUpAddress, whereAmI } from '../browser/geocode';
 import { photoDates } from '../browser/aerialDates';
+import { drawSnapshot } from '../browser/aerialSnapshot';
 import { AerialMap } from './AerialMap';
 import {
   type AerialSource,
@@ -28,6 +29,7 @@ import {
   sourceList,
   START,
   bedFeet,
+  canKeep,
   feetText,
   isOutline,
   newRunId,
@@ -35,6 +37,7 @@ import {
   pitchFactor,
   plannedMetres,
   FEET_PER_METRE,
+  snapshotPlan,
   sourceFor,
   totalFeet,
 } from './aerial';
@@ -56,9 +59,14 @@ interface Props {
   lengths?: MeasuredLength[];
   onAddLength?: (l: MeasuredLength) => void;
   onRemoveLength?: (index: number) => void;
+  /**
+   * For the largest properties (D90): the view the map shows, as a photo to scale. Offered only
+   * when given, and only on photos that may be kept (the State's and USGS's, not Esri's).
+   */
+  onUseAsPhoto?: (shot: { blob: Blob; width: number; feetPerPx: number; name: string }) => Promise<void>;
 }
 
-export function AerialMeasure({ aerial, onSave, onClose, esri = false, lengths = [], onAddLength, onRemoveLength }: Props) {
+export function AerialMeasure({ aerial, onSave, onClose, esri = false, lengths = [], onAddLength, onRemoveLength, onUseAsPhoto }: Props) {
   const order = sourceList(esri);
   const [center, setCenter] = useState<Pt>(aerial?.center ?? START.center);
   const [zoom, setZoom] = useState(aerial?.zoom ?? START.zoom);
@@ -72,6 +80,9 @@ export function AerialMeasure({ aerial, onSave, onClose, esri = false, lengths =
   const [finding, setFinding] = useState(!aerial?.center);
   const view = useRef({ center, zoom, source });
   view.current = { center, zoom, source };
+  const mapWrap = useRef<HTMLDivElement>(null);
+  const [shooting, setShooting] = useState(false);
+  const [shotError, setShotError] = useState('');
 
   const save = (next: AerialRun[], at: { center: Pt; zoom: number; source: AerialSource } = view.current) => {
     setRuns(next);
@@ -142,6 +153,24 @@ export function AerialMeasure({ aerial, onSave, onClose, esri = false, lengths =
   // The sets worth listing: those with a photo here, USGS, and the one in use.
   const listed = order.filter((s) => s === source || s === 'us' || s === 'esri' || dates[s] || (checking && s !== 'in24'));
 
+  /** The view on the map, as a photo in the plan (D90). */
+  const useAsPhoto = async () => {
+    const el = mapWrap.current?.querySelector<HTMLElement>('.aerial-map');
+    const z = Math.max(spec.min, Math.min(spec.max, view.current.zoom));
+    const plan = el ? snapshotPlan(source, view.current.center, z, el.clientWidth, el.clientHeight) : undefined;
+    if (!plan || !onUseAsPhoto) return setShotError('Zoom in closer first.');
+    setShooting(true);
+    setShotError('');
+    try {
+      const blob = await drawSnapshot(plan, `${spec.credit}${date ? ` · photo ${dateText(date)}` : ''} · north is up`);
+      await onUseAsPhoto({ blob, width: plan.width, feetPerPx: plan.feetPerPx, name: 'From above' });
+    } catch (e) {
+      setShotError(e instanceof Error ? e.message : 'Could not make the photo.');
+      setShooting(false);
+    }
+  };
+  const keeper = listed.find(canKeep) ?? 'us';
+
   return (
     <div className="aerial" role="dialog" aria-modal="true" aria-label="Measure from above">
       <header className="aerial-bar">
@@ -160,7 +189,7 @@ export function AerialMeasure({ aerial, onSave, onClose, esri = false, lengths =
         </select>
       </header>
 
-      <div className="aerial-map-wrap">
+      <div className="aerial-map-wrap" ref={mapWrap}>
         <AerialMap
           source={source}
           center={center}
@@ -303,6 +332,35 @@ export function AerialMeasure({ aerial, onSave, onClose, esri = false, lengths =
                 ? 'Back on the photo, tap Measure and draw a line along the same edge, then pick its name: a long edge gives a steadier scale than a door.'
                 : 'Tap along a roof edge, corner to corner (or line up the crosshair and tap + Point). Long level edges, like the front eaves, help the photo most.'}
             </span>
+            {onUseAsPhoto && (
+              <details className="aerial-typed aerial-topdown">
+                <summary>Big property? Use this view as a photo</summary>
+                <div className="aerial-stack">
+                  <span className="muted">
+                    For the largest properties only: a long drive, a fence line or a row of trees is easiest to plan from straight above. What
+                    the map shows now becomes a photo in this plan, to scale, north up: draw lights and place outlets on it like any photo.
+                    Its lengths are estimates.
+                  </span>
+                  {canKeep(source) ? (
+                    <button type="button" className="primary" disabled={shooting} onClick={() => void useAsPhoto()}>
+                      {shooting ? 'Making the photo…' : '📸 Use this view as a photo'}
+                    </button>
+                  ) : (
+                    <span className="muted">
+                      Esri's photos can be measured on, not kept in a plan.{' '}
+                      <button type="button" className="link" onClick={() => choose(keeper)}>
+                        Use {SOURCES[keeper].name}'s photo
+                      </button>
+                    </span>
+                  )}
+                  {shotError && (
+                    <span className="aerial-error" role="alert">
+                      {shotError}
+                    </span>
+                  )}
+                </div>
+              </details>
+            )}
             {onAddLength && onRemoveLength && (
               <details className="aerial-typed" open={lengths.length > 0 || undefined}>
                 <summary>Measured in Google Maps or with a tape? Add it here</summary>
