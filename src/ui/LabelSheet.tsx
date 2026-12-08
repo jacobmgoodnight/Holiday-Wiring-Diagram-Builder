@@ -61,15 +61,32 @@ interface Props {
   onClose: () => void;
 }
 
+/** A long big line gets smaller (and may take two lines), so a name fits a small label. */
+const fitScale = (text: string) => (text.length <= 10 ? 1 : text.length <= 18 ? 0.82 : 0.68);
+
+/**
+ * Names first (D91): the big line is the length, place or name; under it the name, cut short
+ * if it must be, and the code, which always shows.
+ */
 function LabelFace({ l, tall }: { l: Label; tall: boolean }) {
+  const named = l.detail !== l.id;
   return (
     <div className="label-face">
       <div className="label-top">
-        <span className="label-id">{l.heading}</span>
-        {l.outlet && <span className="label-outlet">{l.outlet}</span>}
+        {l.step !== undefined && <span className="label-step">{l.step}</span>}
+        <span className="label-id" style={{ fontSize: `calc(var(--id-pt, 13pt) * ${fitScale(l.heading)})` }}>
+          {l.heading}
+        </span>
         <TieDots ties={l.ties} />
       </div>
-      <div className="label-sub">{l.sub}</div>
+      <div className="label-sub">
+        {named && <span className="label-subname">{l.name.trim()}</span>}
+        <span className="label-code">
+          {named ? '\u00a0· ' : ''}
+          {l.id}
+          {l.outlet ? ` · ${l.outlet}` : ''}
+        </span>
+      </div>
       {tall && l.route && <div className="label-route">{l.route}</div>}
       {tall && l.storage && <div className="label-name">{l.storage}</div>}
     </div>
@@ -165,7 +182,7 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
     return undefined;
   }, [display, scope]);
   const opts: LabelOptions = { ...content, only, ids };
-  const labels = useMemo(() => labelsFor(display, opts), [display, content.includeLoads, content.bothEnds, content.route, content.storage, content.outlet, content.cordLine, content.lightLine, only, ids]);
+  const labels = useMemo(() => labelsFor(display, opts), [display, content.includeLoads, content.bothEnds, content.route, content.storage, content.outlet, content.step, content.cordLine, content.lightLine, only, ids]);
   const candidates = useMemo(() => labelCandidates(display, opts), [display, content.includeLoads, only, ids]);
   const prep = labelPrep(labels);
   const printedIds = [...new Set(labels.map((l) => l.id))];
@@ -330,6 +347,10 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
             Storage spot
           </label>
           <label className="check">
+            <input type="checkbox" checked={!!content.step} onChange={(e) => set({ step: e.target.checked })} />
+            Step number from the install sheet (reprint if the plan changes)
+          </label>
+          <label className="check">
             <input type="checkbox" checked={!!content.outlet} onChange={(e) => set({ outlet: e.target.checked })} />
             Which outlet ("on O03"){marks.colors && [...sharing.values()].some((o) => o.length > 1) ? ': some outlets share a tie colour' : ''}
           </label>
@@ -469,7 +490,7 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
                 type="button"
                 onClick={() =>
                   onDownloadCsv(
-                    toCsv([['label', 'id', 'line2', 'zip ties', 'where', 'storage', 'outlet'], ...labels.map((l) => [line(l), l.id, l.sub, tiesText(l.ties), l.route ?? '', l.storage ?? '', l.outlet?.replace(/^on /, '') ?? ''])]),
+                    toCsv([['label', 'id', 'line2', 'zip ties', 'where', 'storage', 'outlet', 'name', 'step'], ...labels.map((l) => [line(l), l.id, l.sub, tiesText(l.ties), l.route ?? '', l.storage ?? '', l.outlet?.replace(/^on /, '') ?? '', l.name, l.step === undefined ? '' : String(l.step)])]),
                   )
                 }
               >

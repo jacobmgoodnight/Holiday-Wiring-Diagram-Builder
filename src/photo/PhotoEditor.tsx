@@ -1773,9 +1773,17 @@ interface MarkerProps {
   onUp: (e: RPointerEvent) => void;
 }
 
+/** A tag on the photo: the name (shortened) and the code when selected, else just the code (D91). */
+export function tagName(node: Pick<DisplayNode, 'id' | 'label'>): string {
+  const name = node.label.trim();
+  if (!name) return node.id;
+  return `${name.length > 26 ? `${name.slice(0, 25).trimEnd()}…` : name} · ${node.id}`;
+}
+
 export function Marker({ node, at, r, u, night, selected, target, dim, onDown, onMove, onUp }: MarkerProps) {
   const c = TONE_COLORS[toneOf(node)];
-  const labelW = (node.id.length * 8 + 12) * u;
+  const tag = selected ? tagName(node) : node.id;
+  const labelW = (tag.length * 8 + 12) * u;
   if (night) {
     // Lit things (inflatables, props, lights) stay clear; power gear (outlets, cords, splitters) fades away.
     const lit = node.kind === 'load';
@@ -1814,7 +1822,7 @@ export function Marker({ node, at, r, u, night, selected, target, dim, onDown, o
       </text>
       <rect x={-labelW / 2} y={r + 3 * u} width={labelW} height={17 * u} rx={5 * u} fill={c.fill} stroke={c.stroke} strokeWidth={u} />
       <text y={r + 15.5 * u} fontSize={12 * u} textAnchor="middle" fontWeight={700} fill={c.text} fontFamily="ui-monospace, Menlo, monospace">
-        {node.id}
+        {tag}
       </text>
       {node.status !== 'planned' && <DoneBadge at={[r * 0.8, -r * 0.8]} u={u} />}
       {node.fix && <FixBadge at={[-r * 0.8, -r * 0.8]} u={u} />}
@@ -1934,7 +1942,8 @@ export function Lights(props: LightsProps) {
       info = ` · ~${Math.round(ft)}${of} ft${style !== 'plain' ? ` · ${bulbCount(ft, spacingInOf(node))} bulbs` : ''}`;
     }
   }
-  const label = `${draft ? 'New' : node.id}${compact && !selected && !draft ? '' : info}`;
+  // Names first once selected (D91): "C9 roofline run · L01 · ~25 ft"; just the code otherwise.
+  const label = `${draft ? 'New' : selected ? tagName(node) : node.id}${compact && !selected && !draft ? '' : info}`;
   const labelW = (label.length * 7.4 + 12) * u;
   const [lx, ly] = shape[0] ?? [0, 0];
   const lift = shapeKind === 'c9' && !area ? 2.4 * w + (style === 'pathway' ? Math.max(6 * inch, 2.2 * w) : 0) : 0;

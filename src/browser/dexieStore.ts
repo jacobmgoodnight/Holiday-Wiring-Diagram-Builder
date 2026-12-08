@@ -9,6 +9,7 @@ import type { Snapshot, StoredDisplay, StoredPhoto } from '../store/types';
 import type { DisplayBackend } from '../store/backend';
 import { SAMPLE_OUTLINE } from '../sample';
 import type { Preset } from '../presets/presets';
+import { planPhotoIds } from '../model/photos';
 
 export type { Meta, Snapshot, StoredDisplay, StoredPhoto };
 
@@ -119,7 +120,7 @@ export async function allPhotos(): Promise<StoredPhoto[]> {
 async function prunePhotos(): Promise<void> {
   const db = getDb();
   const used = new Set<string>();
-  const collect = (d?: Display) => d?.views?.forEach((v) => used.add(v.photoId));
+  const collect = (d?: Display) => planPhotoIds(d).forEach((id) => used.add(id));
   (await db.displays.toArray()).forEach((r) => collect(r.display));
   (await db.snapshots.toArray()).forEach((r) => collect(r.display));
   const unused = (await db.photos.toCollection().primaryKeys()).filter((k) => !used.has(k));
@@ -161,7 +162,7 @@ export function createDexieBackend(): DisplayBackend {
     },
     scope: '',
     sampleHouseUrl: './sample-house.svg',
-    features: { themes: true, sample: true, sync: true, safety: true, updates: true, brand: true, gear: true, bins: true, loads: false, aerial: true, aerialEsri: true, mapsLengths: true },
+    features: { themes: true, sample: true, sync: true, safety: true, updates: true, brand: true, gear: true, bins: true, loads: false, aerial: true, aerialEsri: true, mapsLengths: true, sheetPhoto: true },
     storageAvailable,
     listDisplays,
     allDisplays,

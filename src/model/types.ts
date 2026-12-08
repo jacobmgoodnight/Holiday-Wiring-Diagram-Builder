@@ -253,6 +253,18 @@ export interface Display {
    * photo's Measure (model-only, kept by Copy for next year).
    */
   lengths?: MeasuredLength[];
+  /** The install sheet's own words and picture (model-only, kept by Copy for next year; D91). */
+  sheet?: SheetInfo;
+}
+
+/** What the install sheet says beyond the plan: who it is for, notes, and a photo of it lit up. */
+export interface SheetInfo {
+  /** Who and where, one line: "Smith house · 12 Example St". */
+  who?: string;
+  /** Notes printed on the sheet: the gate code, which outlet is GFCI, where the timer is. */
+  notes?: string;
+  /** Your own photo of it lit up, to show on the sheet (stored with the plan's other photos). */
+  photo?: { photoId: string; width: number; height: number };
 }
 
 /** A length measured somewhere else: "Front eave", 42 ft. */

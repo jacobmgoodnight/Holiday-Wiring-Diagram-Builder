@@ -52,6 +52,11 @@ test('install sheet: choose what it includes; print the plan diagram one outlet 
   await page.getByRole('button', { name: 'Install', exact: true }).click();
   await page.getByRole('button', { name: '🖨 Install sheet' }).click();
   const sheet = page.getByRole('dialog', { name: 'Install sheet' });
+  // It opens as the tote page (D91): no shopping list there. The full pages have it.
+  await expect(sheet.getByRole('button', { name: 'Tote page' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(sheet.getByRole('region', { name: 'What to buy' })).toHaveCount(0);
+  await expect(sheet.getByRole('checkbox', { name: 'What to buy' })).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Full pages' }).click();
   await expect(sheet.getByRole('region', { name: 'What to buy' })).toBeVisible();
   // Already have everything: leave the shopping list off.
   await sheet.getByRole('checkbox', { name: 'What to buy' }).uncheck();
@@ -65,6 +70,7 @@ test('install sheet: choose what it includes; print the plan diagram one outlet 
   await sheet.getByRole('button', { name: 'Close install sheet' }).click();
   // Remembered next time.
   await page.getByRole('button', { name: '🖨 Install sheet' }).click();
+  await expect(sheet.getByRole('button', { name: 'Full pages' })).toHaveAttribute('aria-pressed', 'true');
   await expect(sheet.getByRole('checkbox', { name: 'What to buy' })).not.toBeChecked();
   await sheet.getByRole('button', { name: 'Close install sheet' }).click();
 
@@ -113,4 +119,95 @@ test('zip cord: draw it past the bushes and plug them all in with one tap', asyn
   await expect(page.locator('.toast')).toContainText('Plugged L01, L02 into C01, each at its own female');
   // Both hang off the zip cord, each on its own female (the outline writes "tap2" as the next in order).
   await expectText(page, { contains: 'C01 SPT-1 zip cord\n  tap1: Net lights\n  Net lights\n' });
+});
+
+test('tote page (D91): who and where, notes and a photo of it lit up, kept with the plan; steps as a tree, names first', async ({ page }) => {
+  await page.goto('./');
+  await newDisplay(page);
+  await setText(page, '# Smith house\nO01 Front porch outlet\n  C01 green cord 25ft\n    L01 C9 roofline run\n      end: L02 C9 garage run\n  S01 3-way splitter\n    Wreath\nO02 Garage outlet\n  Inflatable snowman\n');
+  await page.waitForTimeout(1100);
+  await page.getByRole('button', { name: 'Install', exact: true }).click();
+  await page.getByRole('button', { name: '🖨 Install sheet' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Install sheet' });
+  await expect(sheet.getByRole('button', { name: 'Tote page' })).toHaveAttribute('aria-pressed', 'true');
+
+  // The tree: the outlet, then what plugs into it, a level in each time; names first, codes small.
+  const steps = sheet.getByRole('region', { name: 'Steps' });
+  const row = (id: string) => steps.locator(`li[data-id="${id}"]`);
+  await expect(row('O01').locator('.row')).toHaveText(/☐\s*1\s*Front porch outlet\s*O01/);
+  await expect(row('L02').locator('.row')).toHaveText(/4\s*└\s*C9 garage run\s*L02\s*· its end/);
+  await expect(row('L03').locator('.row')).toContainText('Wreath L03 · socket 1');
+  // A screen reader hears the sentence.
+  await expect(row('L02').locator('.sr-only')).toHaveText('4. Plug C9 garage run (L02) into the end of C9 roofline run (L01).');
+  // An empty notes box to write in, on paper.
+  await expect(sheet.getByRole('region', { name: 'Notes' }).locator('.write-lines')).toHaveCount(1);
+
+  // Typed in on the sheet, saved with the plan when you leave the box.
+  await sheet.getByLabel('Who and where').fill('Smith house · 12 Example St');
+  await sheet.getByLabel('Who and where').press('Enter');
+  await sheet.getByLabel('Notes for the sheet').fill('Gate code 4411.\nTimer in the garage.');
+  await sheet.getByLabel('Notes for the sheet').blur();
+  await expect(sheet.locator('.install-who')).toHaveText('Smith house · 12 Example St');
+  await expect(sheet.getByRole('region', { name: 'Notes' })).toContainText('Gate code 4411.');
+  await sheet.getByLabel('Add a photo of it lit up').setInputFiles({ name: 'night.png', mimeType: 'image/png', buffer: readFileSync('public/icon-512.png') });
+  await expect(sheet.getByRole('img', { name: 'Smith house lit up' })).toBeVisible();
+  await expect(sheet.getByRole('checkbox', { name: 'Your photo lit up' })).toBeChecked();
+
+  // Take down: the outlets stay, so each group gets its outlet as a heading.
+  await sheet.getByRole('button', { name: 'Take down', exact: true }).click();
+  await expect(steps.locator('li.head').first()).toHaveText(/Garage outlet\s*O02/);
+  await expect(row('L03').locator('.sr-only')).toContainText('Unplug Wreath (L03) from socket 1 of 3-way splitter (S01).');
+  await sheet.getByRole('button', { name: 'Put up', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Close install sheet' }).click();
+  // The outline does not change: these belong to the sheet.
+  await expectText(page, { notContains: 'Gate code' });
+
+  // Kept with the plan.
+  await page.waitForTimeout(700);
+  await page.reload();
+  await page.getByRole('button', { name: 'Install', exact: true }).click();
+  await page.getByRole('button', { name: '🖨 Install sheet' }).click();
+  await expect(sheet.locator('.install-who')).toHaveText('Smith house · 12 Example St');
+  await expect(sheet.getByLabel('Notes for the sheet')).toHaveValue('Gate code 4411.\nTimer in the garage.');
+  await expect(sheet.getByRole('img', { name: 'Smith house lit up' })).toBeVisible();
+  // Taken off again: the photo goes, the notes stay.
+  await sheet.getByRole('button', { name: 'Remove photo' }).click();
+  await expect(sheet.getByRole('img', { name: 'Smith house lit up' })).toHaveCount(0);
+  await expect(sheet.getByText('Replace photo')).toHaveCount(0);
+  await expect(sheet.getByText('📷 Add a photo of it lit up')).toBeVisible();
+  await expect(sheet.getByRole('region', { name: 'Notes' })).toContainText('Timer in the garage.');
+});
+
+test('tote page (D92): a long plan can go on more pages: the photos and notes first, then the steps bigger', async ({ page }) => {
+  const many = ['# Big house', ...Array.from({ length: 8 }, (_, o) => [`O0${o + 1} Outlet ${o + 1}`, ...Array.from({ length: 8 }, (_, i) => `  Pathway stake lights ${o * 8 + i + 1}`)].join('\n'))].join('\n') + '\n';
+  await page.goto('./');
+  await newDisplay(page);
+  await setText(page, many);
+  await page.waitForTimeout(1100);
+  await page.getByRole('button', { name: 'Install', exact: true }).click();
+  await page.getByRole('button', { name: '🖨 Install sheet' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Install sheet' });
+  // 72 steps: more than one page holds, so it says so and offers more pages.
+  const hint = sheet.getByRole('note').filter({ hasText: 'A long plan (72 steps)' });
+  await expect(hint).toBeVisible();
+  await hint.getByRole('button', { name: 'Use more pages' }).click();
+  await expect(sheet.getByRole('button', { name: 'More pages', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(hint).toHaveCount(0);
+  await expect(sheet.locator('.tote-cover').getByRole('region', { name: 'Notes' })).toBeVisible();
+  await expect(sheet.locator('.tote-next')).toHaveText('Plug in: 72 steps from 8 outlets, starting on the next page.');
+  await expect(sheet.locator('.tote-steps-pages').getByRole('region', { name: 'Steps' })).toContainText('1. Start at Outlet 1 (O01).');
+  // Printed, the steps start on a page of their own.
+  await page.emulateMedia({ media: 'print' });
+  expect(await sheet.locator('.tote-steps-pages').evaluate((el) => getComputedStyle(el).breakBefore)).toBe('page');
+  await page.emulateMedia({ media: 'screen' });
+  // Remembered; and a short plan needs no hint.
+  await sheet.getByRole('button', { name: 'Close install sheet' }).click();
+  await setText(page, '# Small\nO01 Porch outlet\n  Wreath\n');
+  await page.waitForTimeout(1100);
+  await page.getByRole('button', { name: 'Install', exact: true }).click();
+  await page.getByRole('button', { name: '🖨 Install sheet' }).click();
+  await expect(sheet.getByRole('button', { name: 'More pages', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await sheet.getByRole('button', { name: 'One page', exact: true }).click();
+  await expect(sheet.getByRole('note').filter({ hasText: 'A long plan' })).toHaveCount(0);
+  await expect(sheet.locator('.tote-cover')).toHaveCount(0);
 });

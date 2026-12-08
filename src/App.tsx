@@ -26,7 +26,7 @@ import { displayStats, isRun, spliceable } from './model/graph';
 import { type Direction, navigate, parentOf } from './model/navigate';
 import { type Change, compareDisplays, copyForNextYear, nextTitle } from './model/season';
 import { type History, initHistory, push, redo, undo } from './model/history';
-import type { Display, DisplayNode, MeasuredLength, NodeKind, PhotoView, Placement } from './model/types';
+import type { Display, DisplayNode, MeasuredLength, NodeKind, PhotoView, Placement, SheetInfo } from './model/types';
 import { type BuildResult, buildDisplay } from './outline';
 import { isIosBrowserTab, keepStorage, noteBackup, noteEdit, readSafety, shouldNudgeBackup, shouldShowIosTip, snoozeBackup, writeSafety } from './browser/safety';
 import { newVersionAvailable } from './browser/update';
@@ -137,6 +137,7 @@ import { GearSheet } from './ui/GearSheet';
 import { AerialMeasure } from './photo/AerialMeasure';
 import { googleMapsUrl, knownFromAbove } from './photo/aerial';
 import { isUntouchedExample } from './sync/example';
+import { planPhotoIds, renamePhotos } from './model/photos';
 
 const PHASE0_KEY = 'wiring-sketchpad.phase0.outline';
 const OVERALL = '__overall__';
@@ -709,15 +710,15 @@ export function App() {
   const lookupPresets = useMemo(() => [...custom, ...gearPresets], [custom, gearPresets]);
   // Object URLs for this display's photos (loaded once, kept for the session).
   useEffect(() => {
-    for (const v of display?.views ?? []) {
-      if (photoUrls[v.photoId] || loadingPhotos.current.has(v.photoId)) continue;
-      loadingPhotos.current.add(v.photoId);
-      void getPhoto(v.photoId).then((p) => {
-        if (p) setPhotoUrls((m) => ({ ...m, [v.photoId]: URL.createObjectURL(p.blob) }));
-        else loadingPhotos.current.delete(v.photoId); // may still arrive by sync
+    for (const pid of planPhotoIds(display)) {
+      if (photoUrls[pid] || loadingPhotos.current.has(pid)) continue;
+      loadingPhotos.current.add(pid);
+      void getPhoto(pid).then((p) => {
+        if (p) setPhotoUrls((m) => ({ ...m, [pid]: URL.createObjectURL(p.blob) }));
+        else loadingPhotos.current.delete(pid); // may still arrive by sync
       });
     }
-  }, [display?.views, photoUrls, photoNonce]);
+  }, [display?.views, display?.sheet?.photo, photoUrls, photoNonce]);
   const views = display?.views ?? [];
   const photoView = views.find((v) => v.id === viewId) ?? views[0];
   const clusters = useMemo(() => (display ? clusterList(display) : []), [display]);
@@ -1112,10 +1113,7 @@ export function App() {
         if (await getPhoto(p.id)) photoIds.set(p.id, p.id);
         else photoIds.set(p.id, await savePhoto({ id: p.id, blob: base64ToBlob(p.base64, p.type), width: p.width, height: p.height, createdAt: Date.now() }));
       }
-      for (const rec of planned) {
-        const views = rec.display.views?.map((v) => ({ ...v, photoId: photoIds.get(v.photoId) ?? v.photoId }));
-        await saveDisplay(views ? { ...rec, display: { ...rec.display, views } } : rec);
-      }
+      for (const rec of planned) await saveDisplay({ ...rec, display: renamePhotos(rec.display, (id) => photoIds.get(id) ?? id) });
       await refreshList();
       syncSoon.current();
       if (planned.length) await switchTo(planned[0].id);
@@ -1124,6 +1122,28 @@ export function App() {
       else showToast(`Imported ${planned.length} display${planned.length === 1 ? '' : 's'}${copies ? `; ${copies} already here came in as copies` : ''}.`);
     } catch (e) {
       showToast(e instanceof BackupError ? e.message : pasted ? 'Could not read the copied plan.' : 'Could not read that file.');
+    }
+  };
+
+  /** The install sheet's own fields: who and where, notes, the photo of it lit up (D91). */
+  const changeSheet = (patch: Partial<SheetInfo>) =>
+    act((d) => {
+      const sheet: SheetInfo = { ...d.sheet, ...patch };
+      for (const k of Object.keys(sheet) as (keyof SheetInfo)[]) if (!sheet[k]) delete sheet[k];
+      const { sheet: _old, ...rest } = d;
+      return { display: Object.keys(sheet).length ? { ...rest, sheet } : rest };
+    });
+
+  /** Your own photo of it lit up, for the sheet: stored with the plan's photos. */
+  const addSheetPhoto = async (source: Blob) => {
+    try {
+      const img = await prepareImage(source);
+      let photoId = `ph-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+      if (persist.current) photoId = await savePhoto({ id: photoId, blob: img.blob, width: img.width, height: img.height, createdAt: Date.now() });
+      setPhotoUrls((m) => ({ ...m, [photoId]: URL.createObjectURL(img.blob) }));
+      changeSheet({ photo: { photoId, width: img.width, height: img.height } });
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Could not add that photo.');
     }
   };
 
@@ -2226,7 +2246,16 @@ export function App() {
         />
       )}
       {gearOpen && <GearSheet plans={plans} onRenumber={renumberGear} onMatch={matchGear} onClose={() => setGearOpen(false)} />}
-      {installSheet && <InstallSheet display={display} photoUrls={photoUrls} initialViewId={installSheet.viewId} onClose={() => setInstallSheet(null)} />}
+      {installSheet && (
+        <InstallSheet
+          display={display}
+          photoUrls={photoUrls}
+          initialViewId={installSheet.viewId}
+          onClose={() => setInstallSheet(null)}
+          onSheet={changeSheet}
+          onSheetPhoto={addSheetPhoto}
+        />
+      )}
       {labels && (
         <LabelSheet
           display={display}

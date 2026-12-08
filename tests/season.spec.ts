@@ -144,7 +144,7 @@ test('pack: give everything a bin, rename one, find where something is, tick it 
   const labels = page.getByRole('dialog', { name: 'Bin labels' });
   await expect(labels.getByRole('article')).toHaveCount(2);
   const tote = labels.getByRole('article', { name: 'Bin label Roofline tote' });
-  await expect(tote).toContainText('L01 C9 roofline run');
+  await expect(tote).toContainText('C9 roofline run L01');
   // Zip-tie marks off: no ties on the bin labels.
   await expect(labels.locator('.bin-ties, .bin-tie-key')).toHaveCount(0);
   await labels.getByRole('button', { name: 'Close bin labels' }).click();
@@ -162,10 +162,10 @@ test('pack: give everything a bin, rename one, find where something is, tick it 
   await page.getByRole('button', { name: 'Install', exact: true }).click();
   await page.getByRole('button', { name: 'Pack', exact: true }).click();
   await page.getByRole('button', { name: '🖨 Bin labels' }).click();
-  await expect(tote.locator('li')).toHaveText('L01 C9 roofline run · 2 red ties');
+  await expect(tote.locator('li')).toHaveText('C9 roofline run L01 · 2 red ties');
   await expect(tote).toContainText('Zip ties: Colour = outlet (brown = stakes, green = trees) · dots = story');
   await expect(tote.locator('.tie-dots i')).toHaveCount(2);
-  await expect(labels.getByRole('article', { name: 'Bin label Cords and wreath' })).toContainText('L02 Wreath · 1 red tie');
+  await expect(labels.getByRole('article', { name: 'Bin label Cords and wreath' })).toContainText('Wreath L02 · 1 red tie');
   await labels.getByRole('button', { name: 'Close bin labels' }).click();
 });
 

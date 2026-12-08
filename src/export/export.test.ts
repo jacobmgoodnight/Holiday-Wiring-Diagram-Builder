@@ -11,17 +11,21 @@ const halloween = readFileSync(new URL('../../fixtures/halloween-2026.outline.tx
 const built = () => buildDisplay(halloween, { id: 'h26' });
 
 describe('labels', () => {
-  it('are short: the ID, then a cord\'s length, where lights go, or the gear\'s name', () => {
+  it('are short, names first: a cord\'s length, where lights go, or the gear\'s name, then the code', () => {
     let d = built().display;
     const skelly = Object.values(d.nodes).find((n) => n.label === '6.5-ft Ultra Skelly')!;
     d = updateNode(d, skelly.id, { location: 'Front lawn left' }).display;
     const labels = labelsFor(d);
     expect(labels.filter((l) => l.id === 'C02').map((l) => [l.text, l.end])).toEqual([
-      ['C02 10 ft', 'plug'],
-      ['C02 10 ft', 'far'],
+      ['10 ft · C02', 'plug'],
+      ['10 ft · C02', 'far'],
     ]); // the same on both ends
-    expect(labels.find((l) => l.id === 'S02')!.text).toBe('S02 4-way splitter');
-    expect(labels.find((l) => l.id === skelly.id)!.text).toBe(`${skelly.id} Front lawn left`);
+    expect(labels.find((l) => l.id === 'S02')!.text).toBe('4-way splitter · S02');
+    // Under the big line, small: the name when the big line is not it, and the code.
+    expect(labels.find((l) => l.id === 'S02')!.detail).toBe('S02');
+    expect(labels.find((l) => l.id === 'C02')!.detail).toBe('black cord · C02');
+    expect(labels.find((l) => l.id === skelly.id)!.detail).toBe(`6.5-ft Ultra Skelly · ${skelly.id}`);
+    expect(labels.find((l) => l.id === skelly.id)!.text).toBe(`Front lawn left · ${skelly.id}`);
     expect(labels.some((l) => l.id.startsWith('O'))).toBe(false); // walls are not labelled
     expect(labels.map((l) => l.id).slice(0, 3)).toEqual(['K01', 'C02', 'C02']);
     expect(labelsFor(d, { includeLoads: false }).some((l) => l.id.startsWith('L'))).toBe(false);
@@ -31,9 +35,9 @@ describe('labels', () => {
     let d = built().display;
     d = updateNode(d, 'C02', { storage: 'Tote 3' }).display;
     const labels = labelsFor(d, { route: true, storage: true });
-    expect(labels.filter((l) => l.id === 'C02').map((l) => l.text)).toEqual(['C02 10 ft · into K01 left · Tote 3', 'C02 10 ft · feeds S02 · Tote 3']);
-    expect(labels.find((l) => l.id === 'S02')!.route).toBe('C02 → L01, L02, S08 +1');
-    expect(labels.find((l) => l.name === 'Dukane 8120WIA')!.route).toBe('into HDMI from K03');
+    expect(labels.filter((l) => l.id === 'C02').map((l) => l.text)).toEqual(['10 ft · C02 · into Kasa 2-port smart plug left · Tote 3', '10 ft · C02 · feeds 4-way splitter · Tote 3']);
+    expect(labels.find((l) => l.id === 'S02')!.route).toBe('black cord → Pumpkin arch, 6.5-ft Ultra Skelly, 3-way splitter +1');
+    expect(labels.find((l) => l.name === 'Dukane 8120WIA')!.route).toBe('into HDMI from Kasa smart plug / Micca G3');
   });
 
   it('marks with zip ties: a colour per outlet and one tie per story, both optional', () => {
@@ -64,7 +68,18 @@ describe('labels', () => {
     expect(labelsFor(d, { cordLine: 'name' }).find((l) => l.id === 'C02')!.sub).toBe('black cord');
     expect(labelsFor(d, { lightLine: 'name' }).find((l) => l.id === skelly.id)!.sub).toBe('6.5-ft Ultra Skelly');
     d = updateNode(d, 'C02', { labelText: 'Porch to splitter' }).display;
-    expect(labelsFor(d).find((l) => l.id === 'C02')!.text).toBe('C02 Porch to splitter');
+    expect(labelsFor(d).find((l) => l.id === 'C02')!.text).toBe('Porch to splitter · C02');
+  });
+
+  it('can add the step number from the install sheet (D91)', () => {
+    const d = buildDisplay('O01 Porch outlet\n  C01 green cord 25ft\n    L01 C9 roofline run\n', { id: 's' }).display;
+    expect(labelsFor(d).map((l) => l.step)).toEqual([undefined, undefined, undefined]);
+    const labels = labelsFor(d, { step: true });
+    expect(labels.map((l) => [l.key, l.step, l.text])).toEqual([
+      ['C01:plug', 2, '2. 25 ft · C01'],
+      ['C01:far', 2, '2. 25 ft · C01'],
+      ['L01', 3, '3. C9 roofline run · L01'],
+    ]);
   });
 
   it('picks which: one outlet or photo, new this year, not printed yet, and leaves out unticked items', () => {

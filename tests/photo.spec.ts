@@ -504,7 +504,7 @@ test('install mode ticks items on the photo; the install sheet lists the plug-in
   await page.getByRole('button', { name: 'Install mode' }).click();
   const bar = page.locator('.photo-banner');
   await expect(bar).toContainText('0 of 2 done on this photo');
-  await expect(bar).toContainText('Next: 1. Start at O01 Outlet.');
+  await expect(bar).toContainText('Next: 1. Start at Outlet (O01).');
   await bar.getByRole('button', { name: '✓ O01 is up' }).click();
   await expect(bar).toContainText('1 of 2 done');
   await page.getByRole('button', { name: 'L01 Inflatable on photo' }).click();
@@ -517,8 +517,8 @@ test('install mode ticks items on the photo; the install sheet lists the plug-in
   await page.getByRole('menuitem', { name: '🖨 Install sheet…' }).click();
   const sheet = page.getByRole('dialog', { name: 'Install sheet' });
   const steps = sheet.getByRole('region', { name: 'Steps' });
-  await expect(steps).toContainText('1. Start at O01 Outlet.');
-  await expect(steps).toContainText('2. Plug L01 Inflatable into O01.');
+  await expect(steps).toContainText('1. Start at Outlet (O01).');
+  await expect(steps).toContainText('2. Plug Inflatable (L01) into Outlet (O01).');
   await expect(steps.locator('li.done')).toHaveCount(2);
   await expect(sheet.locator('.install-figure img')).toBeVisible();
   await sheet.getByRole('button', { name: 'Close install sheet' }).click();
@@ -573,7 +573,7 @@ test('a column wrap starts as a spiral and counts the lights going round the pos
   // A tidy spiral, with a handle at the bottom and the top of the post (D88).
   await expect(page.getByLabel('Bottom of the post for L01')).toHaveCount(1);
   await expect(page.getByLabel('Point 3 of L01')).toHaveCount(0);
-  const label = page.locator('.photo-stage text', { hasText: /^L01 · ~\d+ ft/ });
+  const label = page.locator('.photo-stage text', { hasText: /^Column wrap · L01 · ~\d+ ft/ });
   await expect(label).toHaveCount(1);
   const onPhoto = Number(/~(\d+) ft/.exec((await label.textContent())!)![1]);
 

@@ -1169,3 +1169,79 @@ as a photo. Most houses never need it, so it stays folded away.
   * *Also fixed.* A new photo's id now has a random part as well as the time, so two photos
     added in the same millisecond (as in a test with the clock held still) can't share one.
 
+## The install sheet on the side of the tote
+
+The install sheet was written for the person planning. On install day it is taped to the tote
+and read by whoever opens it, often not the person who made the plan: they know "C9 garage
+run", not "L02". So the sheet leads with names, fits on one sideways page, and carries what
+only the owner knows (the gate code, the GFCI) and a photo of how it should look.
+
+* **D91. The tote page, names first.**
+  * *Names first, codes kept.* Steps, labels, bin labels and the selected item's tag on the
+    photo lead with the name; the code follows, small or in brackets: "Plug C9 garage run
+    (L02) into the end of C9 roofline run (L01)." Codes are not renamed or renumbered: they are
+    what ties a printed label, the photo, the plan and the outline together, they never get
+    reused, and gear shares them across plans. An item with no name is called by its code.
+    The story goes with the item ("(L02, 2nd story)"), so it reads the same in a sentence.
+  * *A step tree.* `installSteps` also says where each step sits: `depth`, `parentId`, `port`
+    ("end", "tap 2", "socket 2", "DMX"), `group` (the outlet it hangs off) and `name`. The tote
+    page draws the tree from these; install mode, the CRM's job tasks and its take-down
+    checklist keep using the sentence (`text`). Something not plugged in yet now comes last
+    together with whatever plugs into it, instead of its children appearing under the outlet
+    before it. Take down runs the same steps backwards; the outlets are not steps (they
+    stay), so the tote page heads each group with its outlet.
+  * *The tote page* is the install sheet's default layout (`layout: 'tote'`, remembered with
+    the other choices); **Full pages** is the sheet as it was, with what to buy and the plan
+    diagram. It prints sideways (`@page { size: landscape }`, only while the tote page is
+    open, so the full pages keep the printer's way round), the plan's name big, who and
+    where, the pictures and notes on the left, the steps on the right in one or two columns
+    by length. Without pictures the steps take the whole width (three columns past 48). The
+    step numbers are the same numbers as the badges on the photo.
+  * *Kept with the plan, not in the outline.* `Display.sheet` holds who and where, notes, and
+    your photo of it lit up (`photo: { photoId, width, height }`). They are typed in on the
+    sheet and saved when you leave the box (one undo step), carried through every outline
+    edit (`buildDisplay`), copied for next year, synced and backed up like any other part of
+    the plan; nothing is stored when all three are empty. No database change: the CRM keeps a
+    plan's JSON whole (its schema passes unknown fields through).
+  * *The lit-up photo* is stored like the plan's other photos. One helper, `planPhotoIds`,
+    now lists every photo a plan uses (its photo views and this one), and backups, plan
+    copies, import, sync and the clean-up of unused photos all ask it, so the photo travels
+    with the plan and is never cleaned up while in use. `renamePhotos` re-points both when a
+    host stores a photo under a new id. Adding one is a host feature (`features.sheetPhoto`):
+    on in Plug & Glow, off when absent, so the CRM decides when it syncs.
+  * *Labels.* The big line is the length, place or name (as before, it was the second line);
+    under it, small, the name and the code (`detail`). Label-maker text is "Garage peak · L02".
+    Where it plugs in names the thing ("into Kasa 2-port smart plug left"). The install step
+    number is an option, off by default: it changes when the plan does, while a label on a
+    cord is meant to last.
+  * *Zip-tie marks* are unchanged and still off by default; with them off nothing about ties
+    appears on the tote page.
+
+* **D92. When it does not fit on one page.**
+  * *One page or more pages* (the tote page's own switch, remembered). **One page** is D91's
+    page: the steps shrink (two columns beside the photos, three across the page without
+    them) to fit. **More pages** puts the photos, notes and bins on the first page, the one
+    taped to the tote, with "Plug in: 72 steps from 8 outlets, starting on the next page", and
+    the steps on the pages after it, in two columns at full size, under a line with the plan's
+    name and who and where so a loose page still says which house it is.
+  * *When to suggest it.* Measured from printed PDFs: one sideways page holds about 46 rows of
+    steps beside the photos and about 68 across the page (an outlet heading counts as a row).
+    Past that the sheet says "A long plan (72 steps): it may not fit on one page…" with **Use
+    more pages**. It is a suggestion; one page stays the default and can still be printed, and
+    then runs onto a second page as before. Dense rows were also tightened, and without photos
+    the notes now sit above the steps, so a blank notes box no longer goes to a page of its own.
+  * *What others do (checked December 2026).* Installer business software (Jobber, RealGreen,
+    Service Autopilot, QuoteIQ, BrightWrx) is about the season around the job: quotes,
+    routes, crews, scheduling. The crew's paper is a day's route sheet (the stops, bulb and bin
+    counts, access notes); the house's design, photos and storage bin live on the customer
+    record. Design apps (Holiday Lights Pro, Bright Home Designer, LumiSketch, Jolly Lights
+    Professional) draw the lights on a photo of the house to sell the job, and stop there.
+    Show software (xLights, Light-O-Rama) prints or exports a "hookup list" of what plugs into
+    each controller port; Light-O-Rama users ask for it grouped by controller because the flat
+    list runs to pages. Storage advice is the same everywhere: number the bins (so a missing
+    one shows), label the top and two sides, say what is in it and where it goes, and a photo
+    or QR code of what is inside. None of them prints a per-house plug-in order taped to the
+    tote, so the tote page stays our own; the notes (access), counts on the cover and bins
+    match what the route sheets carry, and the tree by outlet is the hookup list grouped the
+    way those users ask for.
+
