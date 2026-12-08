@@ -186,6 +186,61 @@ export function tileUrl(source: AerialSource, z: number, x: number, y: number): 
   return `${INDIANA}/${SOURCES[source].service}/ImageServer/exportImage?bbox=${bbox}&bboxSR=3857&imageSR=3857&size=1024,1024&format=jpg&f=image`;
 }
 
+// ---- A view from above as a photo (D90): for the largest properties only.
+
+/** Sets whose photos may be kept as a photo in a plan: the State's (CC0) and USGS (public domain). Esri's may only be traced. */
+export const canKeep = (s: AerialSource) => s !== 'esri';
+
+/** The largest side of a photo made from above, pixels (the same as a photo added from the camera). */
+export const SNAPSHOT_MAX = 2048;
+
+/** At most this many requests for one photo from above (Indiana: one picture per 4 × 4 tiles). */
+export const SNAPSHOT_MAX_TILES = 100;
+
+export interface SnapshotPlan {
+  /** The photo's size, pixels. */
+  width: number;
+  height: number;
+  /** Feet of ground per photo pixel, across its middle (over a property, Web Mercator's scale hardly changes). */
+  feetPerPx: number;
+  /** The pictures to draw, in photo pixels. */
+  tiles: { url: string; left: number; top: number; size: number }[];
+}
+
+/**
+ * The view a map shows (`w` × `h` screen pixels at `zoom`, around `center`) as a photo from above:
+ * as sharp as the set's own pixels allow, no smaller than on screen and at most SNAPSHOT_MAX on
+ * its longer side; which pictures to draw where, and its scale. Undefined when it would take too
+ * many pictures (zoomed far out) or the map has no size yet.
+ */
+export function snapshotPlan(source: AerialSource, center: LatLng, zoom: number, w: number, h: number): SnapshotPlan | undefined {
+  if (w < 1 || h < 1) return undefined;
+  const spec = SOURCES[source];
+  const f = Math.min(SNAPSHOT_MAX / Math.max(w, h), Math.max(1, 2 ** (spec.native - zoom)));
+  const width = Math.round(w * f);
+  const height = Math.round(h * f);
+  const z = zoom + Math.log2(f);
+  const off = Math.log2(spec.block);
+  const tz = Math.max(spec.min, Math.min(spec.native, Math.round(z))) - off;
+  const k = 2 ** (z - tz);
+  const ct = project(center, tz);
+  const n = 2 ** tz;
+  const x0 = Math.floor((ct[0] - width / 2 / k) / TILE);
+  const x1 = Math.floor((ct[0] + width / 2 / k) / TILE);
+  const y0 = Math.max(0, Math.floor((ct[1] - height / 2 / k) / TILE));
+  const y1 = Math.min(n - 1, Math.floor((ct[1] + height / 2 / k) / TILE));
+  if ((x1 - x0 + 1) * (y1 - y0 + 1) > SNAPSHOT_MAX_TILES) return undefined;
+  const tiles: SnapshotPlan['tiles'] = [];
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++)
+      tiles.push({ url: tileUrl(source, tz, ((x % n) + n) % n, y), left: (x * TILE - ct[0]) * k + width / 2, top: (y * TILE - ct[1]) * k + height / 2, size: TILE * k });
+  // The scale: the ground across the photo's middle, by the same distance maths as the runs
+  // measured on the map, so a length drawn on the photo matches one measured there.
+  const cz = project(center, z);
+  const across = distanceMetres(unproject([cz[0] - width / 2, cz[1]], z), unproject([cz[0] + width / 2, cz[1]], z));
+  return { width, height, feetPerPx: (across * FEET_PER_METRE) / width, tiles };
+}
+
 /** Asking an Indiana set which of its photos cover a spot (their names carry the year). */
 export const indianaCatalogUrl = (source: AerialSource, p: LatLng) =>
   `${INDIANA}/${SOURCES[source].service}/ImageServer/query?where=Category%3D1&geometry=${encodeURIComponent(

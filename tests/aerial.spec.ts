@@ -13,6 +13,9 @@ const STATE = { features: [{ attributes: { Name: 'in2022_02651627_06' } }] };
 const ESRI_SERVICES = { services: [{ name: 'World_Imagery_Metadata_2026_r05', type: 'MapServer' }, { name: 'World_Imagery_Metadata_2026_r11', type: 'MapServer' }] };
 const ESRI_DATE = { results: [{ layerName: '30cm Resolution Metadata', attributes: { SRC_DATE: '20250729', SRC_RES: '0.34', NICE_DESC: 'Vantor' } }] };
 
+/** The State's and USGS's servers let a page read their pictures (a view from above as a photo, D90). */
+const CORS = { 'Access-Control-Allow-Origin': '*' };
+
 async function offline(page: Page) {
   const asked: string[] = [];
   // The photos' age is judged against today: keep "today" fixed so the test reads the same next year.
@@ -20,9 +23,9 @@ async function offline(page: Page) {
   await page.route('https://di-ingov.img.arcgis.com/**', (r) => {
     const url = r.request().url();
     if (url.includes('/query?')) return r.fulfill({ contentType: 'application/json', body: JSON.stringify(url.includes('County_Collect') ? { features: [] } : STATE) });
-    return r.fulfill({ contentType: 'image/svg+xml', body: TILE });
+    return r.fulfill({ contentType: 'image/svg+xml', body: TILE, headers: CORS });
   });
-  await page.route('https://basemap.nationalmap.gov/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: TILE }));
+  await page.route('https://basemap.nationalmap.gov/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: TILE, headers: CORS }));
   await page.route('https://server.arcgisonline.com/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: TILE }));
   await page.route('https://metadata.maptiles.arcgis.com/**', (r) =>
     r.fulfill({ contentType: 'application/json', body: JSON.stringify(r.request().url().includes('/identify?') ? ESRI_DATE : ESRI_SERVICES) }),
@@ -228,3 +231,50 @@ test('measure from above: add a length measured another way (a taped garage door
   await page.getByRole('button', { name: /Google Maps/ }).click();
   await expect(page.getByRole('group', { name: 'Lengths from Google Maps' }).getByLabel('Lengths you added')).toContainText('Garage door 16 ft');
 });
+
+test('measure from above: a big property can use the view from above as a photo, to scale (D90)', async ({ page }) => {
+  await offline(page);
+  await sampleHouse(page);
+  await page.getByLabel('Photo options').click();
+  await page.getByRole('menuitem', { name: /Measure from above/ }).click();
+  const screen = page.getByRole('dialog', { name: 'Measure from above' });
+  await screen.getByLabel('Street address').fill('1 Test Rd, Anytown, IN 46000');
+  await screen.getByRole('button', { name: 'Find', exact: true }).click();
+  await expect(screen.getByLabel('Aerial photos')).toHaveValue('esri');
+  // Tucked away, for the largest properties only.
+  const use = screen.getByRole('button', { name: '📸 Use this view as a photo' });
+  await expect(use).toHaveCount(0);
+  await screen.getByText('Big property? Use this view as a photo').click();
+  // Esri's photos may be traced, not kept: it offers the State's instead.
+  await expect(screen.getByText("Esri's photos can be measured on, not kept in a plan.")).toBeVisible();
+  await expect(use).toHaveCount(0);
+  await screen.getByRole('button', { name: "Use Indiana's photo" }).click();
+  await expect(screen.getByLabel('Aerial photos')).toHaveValue('in');
+  // What the map shows (zoom 19 here, where Esri's photo is sharp) is what the photo covers.
+  const mapWidth = (await screen.locator('.aerial-map').boundingBox())!.width;
+  await use.click();
+
+  // Back on the photos: a new one, "From above", with its scale already set.
+  await expect(screen).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'From above' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText('Added "From above": a photo from straight above, to scale.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Scale set/ })).toBeVisible();
+  const img = page.locator('.photo-stage img');
+  const size = await img.evaluate((el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight]);
+  expect(Math.max(...size)).toBeGreaterThan(300);
+  expect(Math.max(...size)).toBeLessThanOrEqual(2048);
+
+  // A run drawn across it has a length in feet, from the map's scale.
+  await page.getByRole('button', { name: '✏️ Draw lights' }).click();
+  await page.getByRole('button', { name: 'Draw C9 roofline run' }).click();
+  const box = (await img.boundingBox())!;
+  await page.mouse.click(box.x + box.width * 0.1, box.y + box.height * 0.5);
+  await page.mouse.click(box.x + box.width * 0.9, box.y + box.height * 0.5);
+  await page.getByRole('button', { name: 'Done' }).click();
+  const ft = ((0.8 * mapWidth * 156_543.033_92 * Math.cos((39.8 * Math.PI) / 180)) / 2 ** 19) * 3.280_84;
+  const label = page.locator('.photo-stage').getByText(/L01 · ~\d+ ft/);
+  await expect(label).toBeVisible();
+  const shown = Number(/~(\d+) ft/.exec((await label.textContent())!)![1]);
+  expect(Math.abs(shown - ft) / ft).toBeLessThan(0.03);
+});
+

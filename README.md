@@ -187,6 +187,12 @@ data model, phases and the decisions that need your review.
       along the ground and type that length in Measure instead. Google's imagery is not used:
       its terms forbid measuring on it and keeping the lengths. Esri allows tracing features
       by hand from its imagery; it is credited on the map.
+    * **Big property? Use this view as a photo** (folded away under the runs, for the largest
+      properties only): what the map shows becomes a photo in the plan, straight down, north
+      up and already to scale, for a long drive, a fence line or a row of trees that no photo
+      from the street takes in. Draw on it like any photo. Only the State's and USGS's photos
+      can be kept like this (they are free to copy); Esri's can be measured on, not kept, so
+      it offers the State's instead. The photo carries its credit and date along the bottom.
     * New streets are often not in the Census address list yet: tap **I'm at the house**, or
       type an older street nearby and move the map.
     * Privacy: the address you type goes only to the US Census Bureau's public lookup (its

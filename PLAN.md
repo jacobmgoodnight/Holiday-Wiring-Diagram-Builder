@@ -1139,3 +1139,33 @@ whole strand's, and the plug, the end female and the inline females showed on bo
     whose plug goes to something only on another photo no longer draws a cable to the next
     thing up that is on this photo (it was the wrong socket); it gets the tag.
 
+## A view from above, for the largest properties
+
+The largest properties have runs no photo from the street takes in: a long drive, a fence line,
+a row of trees along the road. Measure from above already shows them; it can now keep that view
+as a photo. Most houses never need it, so it stays folded away.
+
+* **D90. The view from above as a photo, tucked away.**
+  * *Where.* Measure from above → **Big property? Use this view as a photo** (closed, under the
+    runs) → **📸 Use this view as a photo**. What the map shows is what the photo covers; it
+    opens as a new photo, "From above", with the Measure step already done.
+  * *Which photos.* Only sets that may be copied and kept: the State of Indiana's (CC0) and
+    USGS's (public domain) (`canKeep`). Esri grants tracing by hand, not keeping its imagery
+    (D66), so on Esri the section says so and offers the State's photo instead. The CRM has no
+    Measure from above (`features.aerial`), so this is Plug & Glow only.
+  * *How.* `snapshotPlan` (pure) works out the photo: as sharp as the set's own pixels allow,
+    never smaller than on screen, at most 2048 px on its longer side (the same as a camera
+    photo), which pictures to draw where (Indiana's 1024 px pictures, one per 4 × 4 tiles), and
+    its scale. `browser/aerialSnapshot.ts` fetches them (both servers send CORS headers; six at
+    a time, each asked again twice if it hangs or fails), draws them into one JPEG and puts the
+    credit, the photo's date and "north is up" along the bottom. Nothing goes anywhere but the
+    imagery server, as when looking at the map.
+  * *Scale.* Feet per pixel come from the ground across the photo's middle, by the same
+    distance maths as the runs measured on the map (`distanceMetres`), so a length drawn on
+    the photo matches one measured there. It is stored as the photo's `feetPerPx`, as if it
+    had been measured, so everything that reads a photo's scale works unchanged, and Measure
+    on it can still replace it. Straight down, there is no perspective: one scale fits the
+    whole photo, house or yard.
+  * *Also fixed.* A new photo's id now has a random part as well as the time, so two photos
+    added in the same millisecond (as in a test with the clock held still) can't share one.
+

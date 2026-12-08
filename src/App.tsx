@@ -1127,20 +1127,25 @@ export function App() {
     }
   };
 
-  const addPhoto = async (source: Blob, name: string) => {
-    if (!display) return;
+  /** Add a photo. `scale`: one already to scale (a view from above, D90): feet per pixel at `width` pixels across. */
+  const addPhoto = async (source: Blob, name: string, scale?: { feetPerPx: number; width: number }) => {
+    if (!display) return false;
     setBusyPhoto(true);
     try {
       const img = await prepareImage(source);
       let photoId = `ph-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
       if (persist.current) photoId = await savePhoto({ id: photoId, blob: img.blob, width: img.width, height: img.height, createdAt: Date.now() });
       setPhotoUrls((m) => ({ ...m, [photoId]: URL.createObjectURL(img.blob) }));
-      const id = `v-${Date.now().toString(36)}`;
-      act((d) => addView(d, { id, name, photoId, width: img.width, height: img.height }));
+      // Unique even when two photos come in the same millisecond.
+      const id = `v-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+      const feetPerPx = scale && (scale.feetPerPx * scale.width) / img.width;
+      act((d) => addView(d, { id, name, photoId, width: img.width, height: img.height, ...(feetPerPx ? { feetPerPx } : {}) }));
       setViewId(id);
       setFitNonce((n) => n + 1);
+      return true;
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Could not add that photo.');
+      return false;
     } finally {
       setBusyPhoto(false);
     }
@@ -2209,7 +2214,16 @@ export function App() {
           lengths={display.lengths ?? []}
           onAddLength={addLength}
           onRemoveLength={removeLength}
-          onSave={(aerial) => act((d) => ({ display: { ...d, aerial } }))} onClose={() => setAerialOpen(false)} />
+          onSave={(aerial) => act((d) => ({ display: { ...d, aerial } }))}
+          onClose={() => setAerialOpen(false)}
+          // The view from above as a photo, for the largest properties (D90).
+          onUseAsPhoto={async (shot) => {
+            if (!(await addPhoto(shot.blob, shot.name, shot))) throw new Error('Could not add the photo.');
+            setAerialOpen(false);
+            setMode('photo');
+            showToast(`Added "${shot.name}": a photo from straight above, to scale. Draw long runs on it; check lengths on site.`, true);
+          }}
+        />
       )}
       {gearOpen && <GearSheet plans={plans} onRenumber={renumberGear} onMatch={matchGear} onClose={() => setGearOpen(false)} />}
       {installSheet && <InstallSheet display={display} photoUrls={photoUrls} initialViewId={installSheet.viewId} onClose={() => setInstallSheet(null)} />}
