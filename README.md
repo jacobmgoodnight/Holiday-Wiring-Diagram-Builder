@@ -27,6 +27,10 @@ data model, phases and the decisions that need your review.
   <kbd>Enter</kbd> add another next to it, <kbd>Ctrl/⌘ D</kbd> duplicate, <kbd>F2</kbd> or
   double-click rename, arrows move around, <kbd>Space</kbd> fold, <kbd>Delete</kbd> remove,
   <kbd>/</kbd> find. ⋯ → Shortcuts and colours lists them all.
+* **Colours by kind:** C9s and ground stakes amber, minis, icicles and column wraps teal,
+  bushes, nets and trees green, props (and anything else) pink, power blue. The key in the
+  corner shows only the colours the plan uses. An open female or unused socket is a small
+  dashed **+** with its port beside it ("end", "tap 2"): tap it to plug something in there.
 * **Find** (🔍 or <kbd>/</kbd>): jump to any item by ID, name, tag or storage spot, even on
   another outlet. **Fold** a branch to hide what is plugged into it; folds are remembered
   on this device. Exports always show everything.
@@ -51,7 +55,8 @@ data model, phases and the decisions that need your review.
   * **+ Plug in** on a selected item puts the new item on the photo with its cord drawn
     from that item. Something added with **+ Add item** asks what it plugs into right away.
     Cables take the colour of the cord in between (and name it, "C01"); they attach at the
-    end female or the nearest point of a light run.
+    end female or the nearest point of a light run. Cables and zip cords are drawn thick, with
+    a light edge and a dark core, so a green cord shows on grass, a roof or a night sky.
   * **Drawing helpers** (off unless you turn them on; small 🧲 and ✨ buttons at the end of
     the drawing bar, remembered). Tapping the points yourself is the most precise.
   * **🧲 Follow edges**: tap the roof's corners (eaves and
@@ -124,8 +129,9 @@ data model, phases and the decisions that need your review.
     separately. The shopping list counts strings for one and a spool, bulbs by colour and
     plugs for the other.
   * **🏛️ Column wrap**: minis spiralled up a porch column or post. It starts in **🌀 Wrap**
-    (tap the bottom, then the top), and its length is the spiral round the post (an 8 ft post
-    about 1 ft across takes ~19 ft), not the zigzag drawn on the photo.
+    (tap the bottom, then the top) and is drawn as a tidy spiral; drag the handles just past
+    its bottom and top to fit the post. Its length is the lights round the post (an 8 ft post
+    about 1 ft across takes ~19 ft), not the line drawn on the photo.
   * **Measure** several things: they are combined into one scale and the photo says how well
     they agree (a big difference usually means they are at different distances).
   * **Measure** offers common sizes: double garage door 16 ft, single 8–9 ft, front door

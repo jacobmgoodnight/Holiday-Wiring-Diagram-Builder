@@ -39,6 +39,7 @@ const CATEGORY_RULES: [RegExp, LoadCategory][] = [
   [/\b(c9|c7|roofline)\b/, 'c9'],
   [/\b(icicles?|net lights?)\b/, 'icicle'],
   [/\b(mini ?lights?|minis|mini string|fairy lights)\b/, 'mini'],
+  [/\b(columns?|pillars?|posts?) wraps?\b/, 'mini'], // minis spiralled up a column (D88)
   [/\b(wreaths?|garland)\b/, 'wreath'],
   [/\b(pathway|path lights|candy canes?|walkway)\b/, 'pathway'],
   [/\b(inflatables?|blow-?ups?)\b/, 'inflatable'],

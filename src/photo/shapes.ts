@@ -39,9 +39,15 @@ export function archPoints(a: Pt, b: Pt, steps = 16): Pt[] {
 }
 
 /**
- * A wrap up a post or trunk from `bottom` to `top`: the front of the spiral, crossing from
- * side to side. Width is about an eighth of the height (a porch post or a small trunk), one
- * turn every 1.5 widths.
+ * How far apart the turns of a wrap are drawn, in post widths (D88). Drawn turns are only a
+ * picture: the length counts the lights round the post (`WRAP_LENGTH_PER_FT`), however many
+ * are drawn, so a wrap reads as a tidy spiral instead of a dense zigzag.
+ */
+export const WRAP_DRAWN_PITCH = 2.5;
+
+/**
+ * A wrap up a post or trunk from `bottom` to `top`, stored as where the spiral crosses from
+ * side to side. Width is about an eighth of the height (a porch post or a small trunk).
  */
 export function wrapPoints(bottom: Pt, top: Pt, width?: number): Pt[] {
   const len = Math.hypot(top[0] - bottom[0], top[1] - bottom[1]);
@@ -49,12 +55,63 @@ export function wrapPoints(bottom: Pt, top: Pt, width?: number): Pt[] {
   const w = width ?? Math.max(len / 8, 6);
   const along: Pt = [(top[0] - bottom[0]) / len, (top[1] - bottom[1]) / len];
   const side: Pt = [-along[1], along[0]];
-  const half = (w * 1.5) / 2; // half a turn between crossings
+  const half = (w * WRAP_DRAWN_PITCH) / 2; // half a turn between crossings
   const crossings = Math.max(2, Math.round(len / half));
   const out: Pt[] = [];
   for (let i = 0; i <= crossings; i++) {
     const d = (len * i) / crossings;
     const s = (i % 2 === 0 ? -1 : 1) * (w / 2);
+    out.push([bottom[0] + along[0] * d + side[0] * s, bottom[1] + along[1] * d + side[1] * s]);
+  }
+  return out;
+}
+
+/** A drawn wrap's post: its axis, bottom to top, and its width (photo pixels). */
+export interface WrapAxis {
+  bottom: Pt;
+  top: Pt;
+  width: number;
+}
+
+/**
+ * The post a wrap goes round, from where its spiral crosses side to side (any number of
+ * crossings, so wraps drawn before D88 with a turn every 1.5 widths read the same).
+ */
+export function wrapAxis(points: Pt[]): WrapAxis | undefined {
+  if (points.length < 3) return undefined;
+  const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const a = mid(points[0], points[1]);
+  const z = mid(points[points.length - 2], points[points.length - 1]);
+  const len = Math.hypot(z[0] - a[0], z[1] - a[1]);
+  if (len < 1) return undefined;
+  const u: Pt = [(z[0] - a[0]) / len, (z[1] - a[1]) / len];
+  // The ends: the first and last crossings, brought onto the axis.
+  const onAxis = (p: Pt): Pt => {
+    const t = (p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1];
+    return [a[0] + u[0] * t, a[1] + u[1] * t];
+  };
+  let across = 0;
+  for (let i = 1; i < points.length; i++) across += Math.abs((points[i][0] - points[i - 1][0]) * u[1] - (points[i][1] - points[i - 1][1]) * u[0]);
+  const width = across / (points.length - 1);
+  // A straight line has no post to go round.
+  return width < 0.5 ? undefined : { bottom: onAxis(points[0]), top: onAxis(points[points.length - 1]), width };
+}
+
+/**
+ * The drawn spiral of a wrap: a smooth wave across the front of the post, a turn every
+ * `WRAP_DRAWN_PITCH` widths, starting on the same side as its first crossing (D88).
+ */
+export function wrapSpiral({ bottom, top, width }: WrapAxis, firstSide = -1): Pt[] {
+  const len = Math.hypot(top[0] - bottom[0], top[1] - bottom[1]);
+  if (len < 1) return [bottom, top];
+  const along: Pt = [(top[0] - bottom[0]) / len, (top[1] - bottom[1]) / len];
+  const side: Pt = [-along[1], along[0]];
+  const halves = Math.max(1, Math.round((2 * len) / (width * WRAP_DRAWN_PITCH)));
+  const steps = halves * 12;
+  const out: Pt[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const d = (len * i) / steps;
+    const s = firstSide * Math.cos((Math.PI * i) / 12) * (width / 2);
     out.push([bottom[0] + along[0] * d + side[0] * s, bottom[1] + along[1] * d + side[1] * s]);
   }
   return out;

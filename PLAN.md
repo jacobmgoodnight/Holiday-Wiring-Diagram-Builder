@@ -1073,3 +1073,34 @@ Rename only opened the details.
   tap (`flushSync`) and focuses its field in a layout effect (`Sheet`'s `focus`), so an iPhone
   puts the keyboard up at once; *Rename this plan…* opens the same way. The name is saved
   through the same path as before (`commitRename`), so the outline and undo work as they did.
+
+## A plan you can read, wraps that look like wraps, wires you can see
+
+A real house (four porch columns, C9 rooflines, green zip cords) showed three things: every
+light on the plan was the same amber, open females took a full card each, a column wrap was a
+dense zigzag, and the SPT-1 zip cords were thin green lines that vanished on grass and at
+night.
+
+* **D88. Colour by kind, small open females, tidy wraps, visible cords.**
+  * *Plan colours.* Light items are coloured by what they are (`toneOf`): C9/C7 and ground
+    stakes amber (as before), minis, icicles and column wraps teal (`mini`), lit bushes, nets
+    and trees green (`bush`), props and anything not drawn as lights pink (`prop`); power,
+    controllers and "new this year" keep theirs. Light and dark themes, the minimap and the
+    SVG export use the same colours. The key shows only the colours in the plan. Typing
+    "column wrap" (or pillar/post wrap) in the outline now means minis.
+  * *Open females.* An open female or unused socket is a small dashed "+" (36 × 28) with its
+    port label on the wire, instead of a 128 px "+ Open female" card. Its name stays for
+    screen readers and on hover, and in the SVG export as a title.
+  * *Column wraps.* A wrap is drawn as a smooth spiral round its post, a turn every 2.5
+    widths (`wrapSpiral`), from the post found in its stored crossings (`wrapAxis`), so wraps
+    drawn before look tidy too; nothing stored changes until a wrap is moved. It has two
+    handles, just past the bottom and top of the post (clear of its plug and female);
+    dragging one re-makes the crossings for the new post. Its length no longer depends on
+    how many turns are drawn: the post's height × 2.32 (`WRAP_LENGTH_PER_FT`, a turn every
+    1.5 widths, as D85), the same as D85 gave for a wrap as drawn, so lengths and the
+    shopping list don't move.
+  * *Cords and cables.* Zip cords drawn as runs are at least 3.2 screen px wide with a white
+    edge and a dark core; cables between items have a white halo, a dark core and their
+    colour, so green reads on grass, roofs and a night sky. Night still hides tags, connectors
+    and cables (D71); a drawn zip cord stays.
+

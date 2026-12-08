@@ -95,11 +95,11 @@ const ItemView = memo(function ItemView({ data }: NodeProps<ItemNode>) {
     <div className={cls} style={{ width: ln.w, height: ln.h }}>
       <Handle type="target" position={Position.Left} style={hidden} isConnectable={false} />
       {ghost ? (
-        <div className="dn-line">
+        // A small "+": the port is on the wire, and what it is in the name and on hover (D88).
+        <div className="dn-line" title={`${ln.lines[0]}: add an item`}>
           <span className="ghost-plus" aria-hidden="true">
             +
-          </span>{' '}
-          {ln.lines[0]}
+          </span>
         </div>
       ) : id && renamingId === id ? (
         <>
@@ -563,11 +563,17 @@ function DiagramInner(props: DiagramProps) {
               {(
                 [
                   ['power', 'Power'],
-                  ['load', 'Lights and props'],
+                  ['load', 'C9s and stakes'],
+                  ['mini', 'Minis and wraps'],
+                  ['bush', 'Bushes and trees'],
+                  ['prop', 'Props and other'],
                   ['media', 'Controllers'],
                   ['new', 'New this year'],
                 ] as const
-              ).map(([tone, name]) => (
+              )
+                // Only the colours this plan uses (D88).
+                .filter(([tone]) => layout.nodes.some((n) => n.type === 'item' && n.tone === tone))
+                .map(([tone, name]) => (
                 <span key={tone} className="dg-key-item">
                   <i className={`tone-${tone}`} aria-hidden="true" />
                   {name}

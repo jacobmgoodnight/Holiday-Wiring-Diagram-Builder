@@ -3,6 +3,10 @@ import { homeLink } from '../model/actions';
 import { isRun, powerChildren, runSockets, socketLabels } from '../model/graph';
 import type { Display, DisplayNode, Placement, PhotoView } from '../model/types';
 import { clusterMembers } from '../diagram/layout';
+import { drawnAsLights, type RunStyle, runStyle } from './kinds';
+import { type WrapAxis, wrapAxis, wrapSpiral } from './shapes';
+
+export { DRAWN_CATEGORIES, drawnAsLights, drawsAsArea, type RunStyle, runStyle } from './kinds';
 
 export type Pt = [number, number];
 
@@ -165,40 +169,12 @@ export function bulbColors(node: Pick<DisplayNode, 'label' | 'category' | 'color
   return [WARM];
 }
 
-/** Load categories drawn as lights on the photo (everything else is a marker). */
-export const DRAWN_CATEGORIES = new Set(['c9', 'mini', 'icicle', 'pixel', 'pathway', 'tree']);
-
-export function drawnAsLights(node: Pick<DisplayNode, 'kind' | 'category'>): boolean {
-  return node.kind === 'load' && DRAWN_CATEGORIES.has(node.category ?? '');
-}
 
 /** Drawn as a run on the photo: lights, and SPT zip cord or multi-outlet cords with females. */
 export function drawnAsRun(node: Pick<DisplayNode, 'kind' | 'category' | 'subtype'>): boolean {
   return drawnAsLights(node) || (node.kind === 'cord' && isRun(node));
 }
 
-/** Net lights, bush wraps and lit trees are outlined as an area instead of a run. */
-export function drawsAsArea(node: Pick<DisplayNode, 'label' | 'category'>): boolean {
-  return node.category === 'tree' || /\b(net|nets|bush|bushes|shrubs?|hedges?|boxwood)\b/i.test(node.label);
-}
-
-export type RunStyle = 'c9' | 'mini' | 'icicle' | 'pixel' | 'pathway' | 'plain';
-
-export function runStyle(node: Pick<DisplayNode, 'category'>): RunStyle {
-  switch (node.category) {
-    case 'c9':
-    case 'mini':
-    case 'icicle':
-    case 'pixel':
-    case 'pathway':
-      return node.category;
-    case 'tree':
-    case 'wreath':
-      return 'mini';
-    default:
-      return 'plain';
-  }
-}
 
 /** Default bulb spacing in inches: C9/C7 and ground stakes 12", minis and icicles 4". */
 export const DEFAULT_SPACING_IN: Record<RunStyle, number> = { c9: 12, pathway: 12, mini: 4, icicle: 4, pixel: 4, plain: 12 };
@@ -272,43 +248,41 @@ export function shapePx(placement: Placement, view: Pick<PhotoView, 'width' | 'h
   if (placement.kind === 'point') return undefined;
   const px = placement.points.map((p) => toPx(p, view));
   if (placement.kind === 'area') return smoothPath(px, true);
+  // A wrap is drawn as a tidy spiral round its post, whatever crossings it was stored with (D88).
+  const post = placement.wrap ? wrapAxis(px) : undefined;
+  if (post) return wrapSpiral(post, wrapSide(px[0], post));
   return smooth ? smoothPath(px) : px;
 }
 
 /** Length of a drawn run in feet, or undefined until the photo has a scale. */
 export function runLengthFt(placement: Placement, view: PhotoView, smooth?: boolean, on: ScaleOn = scaleOnFor(view, undefined, placement)): number | undefined {
   if (placement.kind !== 'path' || !hasScale(view)) return undefined;
-  const ft = lengthFtAlong(shapePx(placement, view, smooth)!, view, on);
-  return ft !== undefined && placement.wrap ? ft * wrapFactor(placement.points.map((p) => toPx(p, view))) : ft;
+  if (placement.wrap) {
+    const ft = wrapLengthFt(placement.points.map((p) => toPx(p, view)), view, on);
+    if (ft !== undefined) return ft;
+  }
+  return lengthFtAlong(shapePx(placement, view, smooth)!, view, on);
+}
+
+/** Which side of its post a wrap starts on: -1 or 1. */
+function wrapSide(p: Pt, { bottom, top }: WrapAxis): number {
+  return (p[0] - bottom[0]) * -(top[1] - bottom[1]) + (p[1] - bottom[1]) * (top[0] - bottom[0]) >= 0 ? 1 : -1;
 }
 
 /**
- * How much longer the lights of a wrap up a post are than the line drawn (D85). 🌀 Wrap draws
- * each half turn as a straight crossing from one side of the post to the other; the lights go
- * round it, half its circumference (π/2 × the width crossed) while rising the same.
+ * Feet of lights in a wrap up a post (D85, D88): the post's height times the lights round it
+ * per foot of height, a turn every 1.5 post widths. It comes from the post, not from how many
+ * turns are drawn. Undefined without a scale, or for points that are not a wrap.
  */
-export function wrapFactor(points: Pt[]): number {
-  if (points.length < 3) return 1;
-  // The post's axis: from the middle of the first crossing to the middle of the last.
-  const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  const a = mid(points[0], points[1]);
-  const z = mid(points[points.length - 2], points[points.length - 1]);
-  const len = Math.hypot(z[0] - a[0], z[1] - a[1]);
-  if (len < 1) return 1;
-  const ux = (z[0] - a[0]) / len;
-  const uy = (z[1] - a[1]) / len;
-  let drawn = 0;
-  let round = 0;
-  for (let i = 1; i < points.length; i++) {
-    const dx = points[i][0] - points[i - 1][0];
-    const dy = points[i][1] - points[i - 1][1];
-    const along = Math.abs(dx * ux + dy * uy);
-    const across = Math.abs(dx * uy - dy * ux);
-    drawn += Math.hypot(dx, dy);
-    round += Math.hypot((Math.PI / 2) * across, along);
-  }
-  return drawn > 0 ? Math.max(1, round / drawn) : 1;
+export function wrapLengthFt(pointsPx: Pt[], view: ScaleView, on: ScaleOn = 'house'): number | undefined {
+  const post = wrapAxis(pointsPx);
+  if (!post) return undefined;
+  const ft = lengthFtAlong([post.bottom, post.top], view, on);
+  return ft === undefined ? undefined : ft * WRAP_LENGTH_PER_FT;
 }
+
+/** Feet of lights per foot of post, a turn every 1.5 widths: round half a turn while rising 0.75 widths. */
+export const WRAP_LENGTH_PER_FT = Math.hypot(Math.PI, 1.5) / 1.5;
 
 /** A column or post wrap: drawing it starts in 🌀 Wrap (D85). */
 export const isPostWrap = (n: Pick<DisplayNode, 'kind' | 'category' | 'label'>): boolean =>

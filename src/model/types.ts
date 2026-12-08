@@ -358,8 +358,9 @@ export type Placement =
       points: [number, number][];
       taps?: number[];
       /**
-       * Drawn with 🌀 Wrap up a post or column: each crossing is half a turn round it, so the
-       * lights are longer than the line drawn (`wrapFactor`, D85).
+       * Drawn with 🌀 Wrap up a post or column: the points are where it crosses from side to
+       * side. Drawn as a tidy spiral; its length counts the lights round the post (`wrapLengthFt`,
+       * D85, D88).
        */
       wrap?: boolean;
     }

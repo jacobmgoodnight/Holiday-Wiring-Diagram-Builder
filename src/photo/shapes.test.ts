@@ -23,7 +23,7 @@ describe('shapes', () => {
     expect(pts[pts.length - 1][1]).toBeCloseTo(40);
     const xs = pts.map(([x]) => Math.round(x));
     expect(new Set(xs)).toEqual(new Set([90, 110])); // alternates sides, 20 px wide
-    expect(pts.length).toBeGreaterThan(8);
+    expect(pts.length).toBeGreaterThan(4); // a turn every 2.5 widths (D88)
   });
 
   it('fans mega tree strands from the top across the base', () => {
