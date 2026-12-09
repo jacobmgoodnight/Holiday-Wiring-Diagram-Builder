@@ -1,4 +1,4 @@
-import { type Page, expect, test } from '@playwright/test';
+import { type Locator, type Page, expect, test } from '@playwright/test';
 import { newDisplay } from './helpers';
 
 /**
@@ -15,6 +15,18 @@ const ESRI_DATE = { results: [{ layerName: '30cm Resolution Metadata', attribute
 
 /** The State's and USGS's servers let a page read their pictures (a view from above as a photo, D90). */
 const CORS = { 'Access-Control-Allow-Origin': '*' };
+
+/** The photo's box once it stops moving (it re-fits when panels open or close). */
+async function stableBox(img: Locator) {
+  let last = '';
+  for (let i = 0; i < 20; i++) {
+    const box = (await img.boundingBox())!;
+    if (JSON.stringify(box) === last) return box;
+    last = JSON.stringify(box);
+    await img.page().waitForTimeout(60);
+  }
+  return (await img.boundingBox())!;
+}
 
 async function offline(page: Page) {
   const asked: string[] = [];
@@ -267,9 +279,11 @@ test('measure from above: a big property can use the view from above as a photo,
   // A run drawn across it has a length in feet, from the map's scale.
   await page.getByRole('button', { name: '✏️ Draw lights' }).click();
   await page.getByRole('button', { name: 'Draw C9 stringer' }).click();
-  const box = (await img.boundingBox())!;
-  await page.mouse.click(box.x + box.width * 0.1, box.y + box.height * 0.5);
-  await page.mouse.click(box.x + box.width * 0.9, box.y + box.height * 0.5);
+  // On a phone the photo re-fits as the drawing bar comes and goes: click where it is now.
+  for (const fx of [0.1, 0.9]) {
+    const box = await stableBox(img);
+    await page.mouse.click(box.x + box.width * fx, box.y + box.height * 0.5);
+  }
   await page.getByRole('button', { name: 'Done' }).click();
   const ft = ((0.8 * mapWidth * 156_543.033_92 * Math.cos((39.8 * Math.PI) / 180)) / 2 ** 19) * 3.280_84;
   const label = page.locator('.photo-stage').getByText(/L01 · ~\d+ ft/);
