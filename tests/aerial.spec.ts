@@ -146,7 +146,7 @@ test('measure from above: "I\'m at the house" uses this device\'s location; noth
 test('drawing helpers (follow and suggest edges) are off until turned on, and small', async ({ page }) => {
   await sampleHouse(page);
   await page.getByRole('button', { name: '✏️ Draw lights' }).click();
-  await page.getByRole('button', { name: 'Draw C9 roofline run' }).click();
+  await page.getByRole('button', { name: 'Draw C9 stringer' }).click();
   const helpers = page.getByRole('group', { name: 'Drawing helpers' });
   await expect(helpers.getByRole('button', { name: 'Follow edges' })).toHaveAttribute('aria-pressed', 'false');
   await expect(helpers.getByRole('button', { name: 'Suggest edges' })).toHaveAttribute('aria-pressed', 'false');
@@ -266,7 +266,7 @@ test('measure from above: a big property can use the view from above as a photo,
 
   // A run drawn across it has a length in feet, from the map's scale.
   await page.getByRole('button', { name: '✏️ Draw lights' }).click();
-  await page.getByRole('button', { name: 'Draw C9 roofline run' }).click();
+  await page.getByRole('button', { name: 'Draw C9 stringer' }).click();
   const box = (await img.boundingBox())!;
   await page.mouse.click(box.x + box.width * 0.1, box.y + box.height * 0.5);
   await page.mouse.click(box.x + box.width * 0.9, box.y + box.height * 0.5);

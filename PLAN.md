@@ -1337,3 +1337,29 @@ a key, tips and a header crowded by buttons.
   outline and every export still store and print the emoji, so nothing saved changes. On a
   phone the picker shows four cards a row (smaller names, no hint line).
 
+
+
+## Red outlets, one C9 item, one order on the sheet
+
+Three changes from using it: outlets did not stand out on the Plan tab, the picker had two
+C9 items that did the same job, and the install sheet's Put up / Take down choice was never
+used, because the tote page hangs on the tote and is read both ways.
+
+* **D99. Outlets in red on the Plan tab.** An outlet's box has a red fill and outline
+  ("Outlets" in the key), so every run's starting point is easy to find. Cords, splitters,
+  smart plugs and timers stay blue ("Cords and plugs"); the tab and the background do not
+  change. Night mode has its own darker red. The printed and SVG diagram use the same red.
+
+* **D100. One C9 item: the C9 stringer.** The picker, the draw-lights row on the photo and the
+  plan's suggestions offer only **C9 stringer** (SPT-1 wire with sockets, cut to length, bulbs
+  separate); "C9 roofline run", "roofline", "eaves" and "gutter" still find it in search.
+  Nothing saved changes: a plan that already has a pre-made "C9 roofline run" keeps it, it is
+  still counted as a string on the shopping list, and typing "C9 roofline run" in the outline
+  still makes a C9. Place names say what it is: "Garage C9 stringer".
+
+* **D101. The install sheet has one order.** The tote page and the full pages no longer ask
+  Put up or Take down: the steps always read in plug-in order ("Plug in, in this order"),
+  which is the same list backwards for taking down. Zip-tie marks, when you use them, show on
+  the sheet's picture and beside each step either way; with marks off nothing is added. A
+  sheet saved with "Take down" picked opens in plug-in order. The Install tab keeps its own
+  Put up and Take down.

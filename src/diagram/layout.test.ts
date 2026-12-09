@@ -100,7 +100,7 @@ describe('layout: Halloween fixture', () => {
       'Bush net lights': 'bush',
       'Inflatable snowman': 'prop',
       'Porch thing': 'prop',
-      Porch: 'power',
+      Porch: 'outlet',
     });
   });
 
@@ -140,6 +140,14 @@ describe('layout: Christmas fixture', () => {
     expect(layout.edges.find((e) => e.source === 'P02')).toMatchObject({ target: tree.id, kind: 'signal', label: 'WIFI', reference: true });
     expect(layout.nodes.find((n) => n.id === tree.id)!.tone).toBe('new');
     expect(clusterList(display).map((c) => c.id)).toEqual(['O01', 'O02', 'O03', 'O04', 'O05']);
+  });
+
+  it('draws outlets in red, apart from cords and splitters (D99)', () => {
+    const layout = layoutDisplay(display);
+    const toneOfKind = (kind: string) => [...new Set(layout.nodes.filter((n) => n.type === 'item' && display.nodes[n.nodeId!]?.kind === kind && !display.nodes[n.nodeId!]?.isNew).map((n) => n.tone))];
+    expect(toneOfKind('outlet')).toEqual(['outlet']);
+    expect(toneOfKind('cord')).toEqual(['power']);
+    expect(layoutToSvg(layout, display.title)).toContain('#dc2626');
   });
 
   it('round-trips byte for byte', async () => {

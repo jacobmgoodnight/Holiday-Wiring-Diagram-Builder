@@ -58,7 +58,7 @@ test('suggest edges: dashed roof edges while drawing; tapping + adds the whole e
   await page.getByRole('button', { name: 'Try it with a sample house' }).click();
   await expect(page.locator('.photo-stage img')).toBeVisible();
   await page.getByRole('button', { name: '✏️ Draw lights' }).click();
-  await page.getByRole('button', { name: 'Draw C9 roofline run' }).click();
+  await page.getByRole('button', { name: 'Draw C9 stringer' }).click();
   const toggle = page.getByRole('button', { name: /Suggest edges/ });
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await expect(toggle).not.toContainText('reading photo');
@@ -105,7 +105,7 @@ test('suggest edges: dashed roof edges while drawing; tapping + adds the whole e
   // The next run: that slope is taken, so it is not suggested again; the toggle turns them off.
   await page.getByRole('region', { name: 'Selected L01' }).getByRole('button', { name: 'Deselect' }).click();
   await page.getByRole('button', { name: '✏️ Draw lights' }).click();
-  await page.getByRole('button', { name: 'Draw C9 roofline run' }).click();
+  await page.getByRole('button', { name: 'Draw C9 stringer' }).click();
   await expect(first).toBeVisible();
   await expect.poll(rakeSuggested).toBe(false);
   await toggle.click();

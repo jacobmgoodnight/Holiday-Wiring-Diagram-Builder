@@ -4,6 +4,7 @@ import { INDENT, LINE_H, TRUNK } from './layout';
 import { type Ties, tieHex } from '../export/ties';
 
 export const TONE_COLORS: Record<Tone, { fill: string; stroke: string; text: string }> = {
+  outlet: { fill: '#fee2e2', stroke: '#dc2626', text: '#7f1d1d' },
   power: { fill: '#dbeafe', stroke: '#2563eb', text: '#1e3a8a' },
   load: { fill: '#fdf0d5', stroke: '#b7791f', text: '#5b3a0a' },
   mini: { fill: '#ccfbf1', stroke: '#0d9488', text: '#134e4a' },

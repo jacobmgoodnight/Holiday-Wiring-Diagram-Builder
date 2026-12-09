@@ -54,8 +54,8 @@ export const PRESETS: Preset[] = [
   { id: 'controller', name: 'Controller', icon: '🎛️', group: 'power', kind: 'controller', label: 'WLED controller', keywords: 'esp32 wled falcon' },
   { id: 'tote', name: 'Tote', icon: '📦', group: 'power', kind: 'enclosure', label: 'Tote', keywords: 'enclosure box bin' },
 
-  { id: 'c9', name: 'C9 roofline run', icon: '💡', group: 'load', kind: 'load', category: 'c9', label: 'C9 roofline run', outputs: 1, spacingIn: 12, hint: 'Pre-made strings: bulbs and plugs included', keywords: 'c7 bulbs eaves gutter stringer' },
-  { id: 'c9stringer', name: 'C9 stringer (SPT-1 + sockets)', icon: '💡', group: 'load', kind: 'load', category: 'c9', label: 'C9 stringer', outputs: 1, spacingIn: 12, hint: 'Wire with sockets, cut to length; bulbs separate', keywords: 'spt-1 spt1 sockets commercial build your own roofline inline female' },
+  // The one C9 item (D100): stringer cut to length. Plans with a pre-made "C9 roofline run" keep it.
+  { id: 'c9stringer', name: 'C9 stringer', icon: '💡', group: 'load', kind: 'load', category: 'c9', label: 'C9 stringer', outputs: 1, spacingIn: 12, hint: 'Rooflines: SPT-1 wire with sockets, cut to length; bulbs separate', keywords: 'c9 c7 roofline run eaves gutter bulbs spt-1 spt1 sockets commercial build your own inline female' },
   { id: 'mini', name: 'Mini-light string', icon: '✨', group: 'load', kind: 'load', category: 'mini', label: 'Mini lights', outputs: 1, spacingIn: 4, keywords: 'string fairy end to end' },
   { id: 'icicle', name: 'Icicle lights', icon: '🧊', group: 'load', kind: 'load', category: 'icicle', label: 'Icicle lights', outputs: 1, spacingIn: 4, keywords: 'drops eaves' },
   { id: 'net', name: 'Net lights (bush)', icon: '🌳', group: 'load', kind: 'load', category: 'icicle', label: 'Net lights', outputs: 1, spacingIn: 4, keywords: 'bush shrub hedge net' },

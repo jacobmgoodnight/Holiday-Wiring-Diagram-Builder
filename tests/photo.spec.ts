@@ -40,12 +40,12 @@ test('draw lights, place items, measure, and plug in from the photo', async ({ p
 
   // Draw a C9 run along the main roof: three taps and Done.
   await page.getByRole('button', { name: '✏️ Draw lights' }).click();
-  await page.getByRole('button', { name: 'Draw C9 roofline run' }).click();
+  await page.getByRole('button', { name: 'Draw C9 stringer' }).click();
   for (const [x, y] of [[260, 430], [650, 190], [1040, 430]] as const) await tap(page, x, y);
   await expect(page.locator('.photo-banner')).toContainText('3 points');
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByRole('button', { name: 'L01 C9 roofline run light run' })).toBeVisible();
-  await expectText(page, /\n\nC9 roofline run\n$/);
+  await expect(page.getByRole('button', { name: 'L01 C9 stringer light run' })).toBeVisible();
+  await expectText(page, /\n\nC9 stringer\n$/);
 
   // Place the existing outlet from the plan, and add an inflatable.
   await page.getByRole('button', { name: /Place from plan/ }).click();
@@ -80,7 +80,7 @@ test('draw lights, place items, measure, and plug in from the photo', async ({ p
   expect(ft).toBeGreaterThan(40);
   expect(ft).toBeLessThan(60);
   await use.click();
-  await expectText(page, { contains: `C9 roofline run ~${ft}ft` });
+  await expectText(page, { contains: `C9 stringer ~${ft}ft` });
 
   // Night look, and undo takes the length back off.
   await page.getByRole('button', { name: /Night/ }).click();
@@ -190,7 +190,7 @@ test('plug in on the photo draws the cable; lights take colours and spacing; bus
 
   // "+ Plug in" on the outlet: pick C9s, draw them, and the cable runs from the outlet.
   await page.getByRole('region', { name: 'Selected O01' }).getByRole('button', { name: '+ Plug in' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Add C9 roofline run', exact: true }).first().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Add C9 stringer', exact: true }).first().click();
   await expect(page.locator('.photo-banner')).toContainText('plugs into O01');
   for (const [x, y] of [[260, 430], [650, 190], [1040, 430]] as const) await tap(page, x, y);
   if (isMobile) await page.getByRole('button', { name: /Style/ }).click();
@@ -201,7 +201,7 @@ test('plug in on the photo draws the cable; lights take colours and spacing; bus
   await expect(page.locator('[data-wire="O01>L01"]')).toHaveCount(1);
   // The roofline starts well away from the outlet, so an extension cord goes in between.
   await expect(page.locator('.toast')).toContainText('Added C01');
-  await expectText(page, { contains: 'O01 Outlet\n  C01 Green extension cord\n    C9 roofline run\n' });
+  await expectText(page, { contains: 'O01 Outlet\n  C01 Green extension cord\n    C9 stringer\n' });
   const details = await openDetails(page, 'L01');
   await expect(details.getByLabel('Bulb colors')).toHaveValue('multi');
   await expect(details.getByLabel('Bulb spacing')).toHaveValue('8');
@@ -237,7 +237,7 @@ test('strands snap end to end, a gap gets a sized extension cord, and females sp
   const draw = async (points: (readonly [number, number])[]) => {
     await tap(page, 100, 150); // empty sky: nothing selected
     await page.getByRole('button', { name: '✏️ Draw lights' }).click();
-    await page.getByRole('button', { name: 'Draw C9 roofline run' }).click();
+    await page.getByRole('button', { name: 'Draw C9 stringer' }).click();
     for (const [x, y] of points) await tap(page, x, y);
   };
   await draw([[260, 430], [650, 190]]);
@@ -247,7 +247,7 @@ test('strands snap end to end, a gap gets a sized extension cord, and females sp
   await expect(page.locator('.photo-banner')).toContainText('✓ Plugs into L01 end');
   await tap(page, 1040, 430);
   await page.getByRole('button', { name: 'Done' }).click();
-  await expectText(page, { contains: 'C9 roofline run\n  C9 roofline run\n' });
+  await expectText(page, { contains: 'C9 stringer\n  C9 stringer\n' });
 
   // The garage strand starts a gap away: tap L02's end female and a 9 ft cord goes in between.
   await draw([[950, 480], [1190, 330], [1430, 480]]);
@@ -255,7 +255,7 @@ test('strands snap end to end, a gap gets a sized extension cord, and females sp
   await expect(page.locator('.photo-banner')).toContainText('Tap what L03 plugs into');
   await page.getByRole('button', { name: 'Open female end on L02' }).click();
   await expect(page.locator('.toast')).toContainText('Added C01, a 9 ft extension cord, to reach L02');
-  await expectText(page, { contains: '    C01 Green extension cord 9ft\n      C9 roofline run\n' });
+  await expectText(page, { contains: '    C01 Green extension cord 9ft\n      C9 stringer\n' });
 
   // Splice an inline female into L01 where you tap, then plug a wreath into it.
   await tap(page, 455, 310);
@@ -269,7 +269,7 @@ test('strands snap end to end, a gap gets a sized extension cord, and females sp
   await page.getByRole('dialog').getByRole('button', { name: 'Add Wreath', exact: true }).first().click();
   await tap(page, 470, 330);
   await expect(page.locator('[data-wire="L01>L04"]')).toHaveCount(1);
-  await expectText(page, { contains: 'C9 roofline run\n  end: C9 roofline run\n' });
+  await expectText(page, { contains: 'C9 stringer\n  end: C9 stringer\n' });
   await expectText(page, { contains: '  Wreath\n' });
 });
 
@@ -281,7 +281,7 @@ test('save the photo with its lights as a picture, and get a shopping list with 
   await page.getByRole('button', { name: 'Double garage door 16 ft' }).click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('button', { name: '✏️ Draw lights' }).click();
-  await page.getByRole('button', { name: 'Draw C9 roofline run' }).click();
+  await page.getByRole('button', { name: 'Draw C9 stringer' }).click();
   for (const [x, y] of [[260, 430], [650, 190]] as const) await tap(page, x, y);
   await page.getByRole('button', { name: 'Done' }).click();
 
@@ -308,9 +308,9 @@ test('save the photo with its lights as a picture, and get a shopping list with 
   await menuItem(page, 'Shopping list…');
   const list = page.getByRole('dialog', { name: 'Shopping list' });
   const lights = list.getByRole('region', { name: 'Lights along the house' });
-  await expect(lights).toContainText('C9/C7 light strings · Warm white · green wire · 12″ apart');
+  await expect(lights).toContainText('C9 stringer · Warm white · green wire · sockets 12″ apart');
   await expect(lights).toContainText('~24 ft');
-  await expect(lights).toContainText('(25 bulbs)');
+  await expect(lights).toContainText('25 bulbs to buy');
   dl = page.waitForEvent('download');
   await list.getByRole('button', { name: 'Download CSV' }).click();
   file = await dl;
@@ -357,18 +357,18 @@ test('a new photo walks you through measure, outlet, lights and plug in; looks a
   await tap(page, 600, 700);
   await tap(page, 100, 150);
   await coach.getByRole('button', { name: '✏️ Draw your lights' }).click();
-  await page.getByRole('button', { name: 'Draw C9 roofline run' }).click();
+  await page.getByRole('button', { name: 'Draw C9 stringer' }).click();
   for (const [x, y] of [[260, 430], [650, 190]] as const) await tap(page, x, y);
   if (isMobile) await page.getByRole('button', { name: /Style/ }).click();
   await page.getByLabel('Bulb colors').selectOption('red');
   await page.getByRole('button', { name: 'Done' }).click();
   await page.locator('.photo-banner').getByRole('button', { name: 'Later' }).click();
   await tap(page, 100, 150);
-  await expect(coach).toContainText('L01 C9 roofline run is not plugged in yet');
+  await expect(coach).toContainText('L01 C9 stringer is not plugged in yet');
 
   // The next C9 starts red, like the last one.
   await page.getByRole('button', { name: '✏️ Draw lights' }).click();
-  await page.getByRole('button', { name: 'Draw C9 roofline run' }).click();
+  await page.getByRole('button', { name: 'Draw C9 stringer' }).click();
   // The Style row stays open on a phone once opened.
   const style = page.getByRole('button', { name: /Style/ });
   await expect(style).toBeVisible();
@@ -400,7 +400,7 @@ test('a new photo walks you through measure, outlet, lights and plug in; looks a
 test('follow edges traces the roof line; photos can be renamed and each has its own shopping list', async ({ page }) => {
   await sampleHouse(page, { follow: true });
   await page.getByRole('button', { name: '✏️ Draw lights' }).click();
-  await page.getByRole('button', { name: 'Draw C9 roofline run' }).click();
+  await page.getByRole('button', { name: 'Draw C9 stringer' }).click();
   const follow = page.getByRole('button', { name: /Follow edges/ });
   await expect(follow).toHaveAttribute('aria-pressed', 'true');
   await expect(follow).not.toContainText('reading photo');
@@ -455,20 +455,20 @@ test('desktop: a cord that no longer reaches is flagged, and one tap makes it lo
   await page.getByRole('dialog').getByRole('button', { name: /O01/ }).click();
   await tap(page, 580, 700);
   await page.getByRole('region', { name: 'Selected O01' }).getByRole('button', { name: '+ Plug in' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Add C9 roofline run', exact: true }).first().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Add C9 stringer', exact: true }).first().click();
   for (const [x, y] of [[260, 430], [650, 190]] as const) await tap(page, x, y);
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('.toast')).toContainText('Added C01, a 40 ft extension cord');
 
   // Dragging the roofline run pans the photo; the run itself stays where it was drawn.
   await settled(page);
-  const before = await page.getByRole('button', { name: 'L01 C9 roofline run light run' }).locator('polyline').first().getAttribute('points');
+  const before = await page.getByRole('button', { name: 'L01 C9 stringer light run' }).locator('polyline').first().getAttribute('points');
   const [sx, sy] = await at(page, 455, 310);
   await page.mouse.move(sx, sy);
   await page.mouse.down();
   await page.mouse.move(sx - 120, sy - 60, { steps: 10 });
   await page.mouse.up();
-  await expect(page.getByRole('button', { name: 'L01 C9 roofline run light run' }).locator('polyline').first()).toHaveAttribute('points', before!);
+  await expect(page.getByRole('button', { name: 'L01 C9 stringer light run' }).locator('polyline').first()).toHaveAttribute('points', before!);
   await expect(page.getByRole('button', { name: /^C01 is too short/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Fit' }).click();
 
@@ -609,7 +609,7 @@ test('a column wrap starts as a spiral and counts the lights going round the pos
 test('press and hold shows a magnifier; the point lands where you let go; phones give the photo the screen', async ({ page, isMobile }) => {
   await sampleHouse(page);
   await page.getByRole('button', { name: '✏️ Draw lights' }).click();
-  await page.getByRole('button', { name: 'Draw C9 roofline run' }).click();
+  await page.getByRole('button', { name: 'Draw C9 stringer' }).click();
   if (isMobile) await expect(page.locator('header.bar')).toBeHidden(); // focus on the photo while drawing
   await settled(page);
   const [sx, sy] = await at(page, 400, 400);
@@ -643,11 +643,11 @@ test('a strand going round the corner is drawn in parts on two photos, and its l
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('button', { name: /Scale set/ })).toBeVisible();
   await page.getByRole('button', { name: '✏️ Draw lights' }).click();
-  await page.getByRole('button', { name: 'Draw C9 roofline run' }).click();
+  await page.getByRole('button', { name: 'Draw C9 stringer' }).click();
   await tap(page, 1040, 600);
   await tap(page, 1340, 600);
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByRole('button', { name: 'L01 C9 roofline run light run' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'L01 C9 stringer light run' })).toBeVisible();
   await expect(page.locator('.photo-banner')).toHaveCount(0);
 
   // A photo of the side: the same strand goes on round the corner.

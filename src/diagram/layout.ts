@@ -17,7 +17,7 @@ export const prettyPort = (p: string | undefined) => (p && /^tap\d+$/.test(p) ? 
  * icicles and column wraps (teal), `bush` lit bushes and trees (green), `prop` everything else
  * plugged in (pink): inflatables, wreaths, spotlights.
  */
-export type Tone = 'power' | 'load' | 'mini' | 'bush' | 'prop' | 'media' | 'new' | 'retired' | 'unused';
+export type Tone = 'outlet' | 'power' | 'load' | 'mini' | 'bush' | 'prop' | 'media' | 'new' | 'retired' | 'unused';
 
 export interface LayoutNode {
   /** Diagram id: the model node id, or `ghost:<parent>:<n>` for an unused socket. */
@@ -130,6 +130,8 @@ const MEDIA_CATEGORIES = new Set(['projector', 'media', 'speaker']);
 export function toneOf(node: DisplayNode): Tone {
   if (node.retired) return 'retired';
   if (node.isNew) return 'new';
+  // Outlets in red (D99): where every run starts, so they stand out from cords and splitters.
+  if (node.kind === 'outlet') return 'outlet';
   if (node.kind === 'load') {
     if (node.category && MEDIA_CATEGORIES.has(node.category)) return 'media';
     if (!drawnAsLights(node)) return 'prop';

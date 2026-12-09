@@ -14,7 +14,7 @@ import { PictureSheet } from './Picture';
 import { readNightLevel, saveNightLevel } from '../browser/night';
 
 /** Light styles offered by "Draw lights" (built-in presets): along the house, and on bushes. */
-const RUN_PRESETS = ['c9', 'c9stringer', 'mini', 'icicle', 'column', 'pathway'];
+const RUN_PRESETS = ['c9stringer', 'mini', 'icicle', 'column', 'pathway'];
 const AREA_PRESETS = ['net', 'bushmini', 'tree', 'megatree'];
 
 interface Props {

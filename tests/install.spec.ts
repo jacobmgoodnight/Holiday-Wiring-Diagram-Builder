@@ -63,9 +63,10 @@ test('install sheet: choose what it includes; print the plan diagram one outlet 
   await expect(sheet.getByRole('region', { name: 'What to buy' })).toHaveCount(0);
   await sheet.getByRole('checkbox', { name: 'Plan diagram' }).check();
   await expect(sheet.getByRole('img', { name: /^Plan diagram: O01/ })).toBeVisible();
-  // A take-down sheet instead.
-  await sheet.getByRole('button', { name: 'Take down', exact: true }).click();
-  await expect(sheet.getByRole('region', { name: 'Steps' })).toContainText('Take down, in this order');
+  // One order for putting up and taking down (D101): no Put up / Take down choice on the sheet.
+  await expect(sheet.getByRole('group', { name: 'Steps for' })).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: 'Take down', exact: true })).toHaveCount(0);
+  await expect(sheet.getByRole('region', { name: 'Steps' })).toContainText('Plug in, in this order');
   await expect(sheet.getByRole('region', { name: 'Steps' })).toContainText('1. ');
   await sheet.getByRole('button', { name: 'Close install sheet' }).click();
   // Remembered next time.
@@ -153,11 +154,6 @@ test('tote page (D91): who and where, notes and a photo of it lit up, kept with 
   await expect(sheet.getByRole('img', { name: 'Smith house lit up' })).toBeVisible();
   await expect(sheet.getByRole('checkbox', { name: 'Your photo lit up' })).toBeChecked();
 
-  // Take down: the outlets stay, so each group gets its outlet as a heading.
-  await sheet.getByRole('button', { name: 'Take down', exact: true }).click();
-  await expect(steps.locator('li.head').first()).toHaveText(/Garage outlet\s*O02/);
-  await expect(row('L03').locator('.sr-only')).toContainText('Unplug Wreath (L03) from socket 1 of 3-way splitter (S01).');
-  await sheet.getByRole('button', { name: 'Put up', exact: true }).click();
   await sheet.getByRole('button', { name: 'Close install sheet' }).click();
   // The outline does not change: these belong to the sheet.
   await expectText(page, { notContains: 'Gate code' });
