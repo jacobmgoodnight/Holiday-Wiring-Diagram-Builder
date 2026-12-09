@@ -1295,3 +1295,45 @@ the lit-up photo was one more thing to remember to take.
     plug-in order elsewhere (the CRM's bin sheet). Loose items that follow one another now
     share one "Not plugged in yet in the plan" heading.
 
+
+## Small fixes and a nicer look
+
+Install day reads off the tote page (D91); the Install tab and the pickers still looked like
+an earlier version of the app. And a few rough edges: a ⋯ menu stayed open until you tapped
+⋯ again, the Next button said "✓ L02 is up", and on a phone the photo shared its screen with
+a key, tips and a header crowded by buttons.
+
+* **D95. Menus close when you are done with them.** Every ⋯ menu and export menu (a
+  `<details>` in the page) closes on a tap anywhere outside it, and on <kbd>Escape</kbd>
+  (focus goes back to its ⋯). A tap inside, on a sub-heading, keeps it open. One listener for
+  the whole app (`ui/menus.ts`), so the CRM's editor gets it through the sync. Escape that
+  closes a menu does not also close the sheet or selection under it.
+
+* **D96. The Install tab looks like the tote page.** Put up and Take down are the same tree
+  as the sheet (`StepWhat`, `groupHead` from `ui/StepTree.tsx`): one line a step, the step
+  number in a round badge (blue for the next one), the name in bold, the code small,
+  indented under what it plugs into with └, sockets and zip-tie dots after it; Take down groups
+  by outlet with a heading. The full sentence ("Plug C9 roofline run (L01) into green cord
+  (C01).") is what a screen reader hears and the checkbox's name, with "Marked with 2 red
+  ties." where marks are on. The Next card still shows the sentence. The Next button uses the
+  name: "✓ Front porch outlet is up" / "✓ Dukane 8120WIA is packed" (also on the photo's
+  install bar). The steps, ticks and what they save do not change.
+
+* **D97. More room for the photo on a phone.**
+  * *The key (Plug, Open, In use) is shown once.* It folds itself after a few seconds as
+    before, and now that is remembered, as if you had closed it; the **?** on the photo brings it back.
+  * *A shorter tip*: "Measure to count bulbs" on a phone ("Measure the photo…" on a computer).
+  * *The header gives the plan's name the room.* On a phone, **New** moves into the plan list
+    as its last line, "＋ New plan…"; picking it asks for a name as New did and the list goes
+    back to the open plan.
+
+* **D98. Drawn icons, and smaller picker cards.** The built-in kinds (outlet, smart plug,
+  timer, cords, splitters, C9, minis, icicles, nets, wraps, trees, stakes, props, inflatables,
+  projectors, speakers…) are drawn as small line icons in one style (`ui/PresetIcon.tsx`):
+  dark lines that follow the theme, one colour each for power (blue), C9s (amber), minis and
+  nets (teal), trees and bushes (green), props (pink). They are used in the pickers, the
+  photo's add and draw sheets, the draw-lights row and the plan's suggestions. An item you
+  gave an icon of your own keeps it; a kind with no drawing keeps its emoji. Plans, the text
+  outline and every export still store and print the emoji, so nothing saved changes. On a
+  phone the picker shows four cards a row (smaller names, no hint line).
+

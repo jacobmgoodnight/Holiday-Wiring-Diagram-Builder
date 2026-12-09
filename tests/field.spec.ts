@@ -24,7 +24,7 @@ test('install tab: tick steps in plug-in order; ticks write status into the same
   // The next step is up top, with a big button to tick it.
   const next = page.getByRole('region', { name: 'Next step' });
   await expect(next).toContainText('1. Start at Front porch outlet (O01');
-  await next.getByRole('button', { name: '✓ O01 is up' }).click();
+  await next.getByRole('button', { name: '✓ Front porch outlet is up' }).click();
   await expect(total).toHaveText('2 of 55 up');
   await expect(next).toContainText('2. Plug Kasa 2-port smart plug (K01)');
   await steps.getByRole('checkbox', { name: /Plug black cord 10 ft \(C02\)/ }).check();
@@ -42,7 +42,7 @@ test('take down runs back to the wall and remembers what is packed; the tab is r
   await page.getByRole('button', { name: 'Install', exact: true }).click();
   await page.getByRole('button', { name: 'Take down', exact: true }).click();
   const steps = page.getByRole('list', { name: 'Steps to take it down' });
-  await expect(steps.locator('li').first()).toContainText(/^1\. (Unplug|Take down|Disconnect) /);
+  await expect(steps.locator('li:not(.head)').first()).toContainText(/^1\. (Unplug|Take down|Disconnect) /);
   await expect(steps).not.toContainText('Start at'); // outlets stay
   await steps.getByRole('checkbox', { name: /Unplug 3-way power inside Husky work tote \(S07\)/ }).check();
   await expect(page.locator('.it-total')).toHaveText(/^1 of \d+ packed$/);

@@ -113,7 +113,8 @@ test('labels: zip ties by outlet colour and story, where lights go; marks show o
   await page.getByRole('button', { name: 'Install', exact: true }).click();
   const step = page.getByRole('list', { name: 'Steps to put it up' }).locator('li', { hasText: 'L01' });
   await expect(step).toContainText('Plug C9 roofline run (L01, 2nd story) into green cord (C01).');
-  await expect(step.getByRole('img', { name: '2 red ties' })).toBeVisible();
+  await expect(step).toContainText('Marked with 2 red ties.');
+  await expect(step.locator('.tie-dots i')).toHaveCount(2);
 
   // On take-down day the step says which ties to put on; the dots beside it are just a picture.
   await page.getByRole('button', { name: 'Take down', exact: true }).click();

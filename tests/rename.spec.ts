@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { expectText, newDisplay, menuItem, setText } from './helpers';
+import { expectText, newDisplay, menuItem, setText, startNew } from './helpers';
 
 test('New asks for a name; any plan can be renamed from the ⋯ menu', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await startNew(page);
   const naming = page.getByRole('dialog', { name: 'Name this plan' });
   const name = naming.getByLabel('Plan name');
   await expect(name).toHaveValue(/^New display \d{4}$/);

@@ -209,8 +209,9 @@ data model, phases and the decisions that need your review.
   (vampire plugs) plus one at the end. Set them in the details (Females on this run); plug
   into "tap 1", "tap 2"… or "end". Outlets have a **Location** (Front porch, Left side…)
   that shows on the diagram.
-* **Install** tab: **Put up** lists the plug-in order as numbered steps with big boxes to
-  tick, the next one up top ("✓ L02 is up"); **Take down** runs it backwards, from the far
+* **Install** tab: **Put up** lists the plug-in order as a tree, like the tote page: one line
+  a step, the name in bold, its code small, indented under what it plugs into, with big boxes
+  to tick and the next one up top ("✓ Front porch outlet is up"); **Take down** runs it backwards, from the far
   end back to the wall, with where each thing is stored. For everything or one photo. Ticks
   update the same plan. The screen stays on while it is open. Shortcuts: tick off on the
   photo (**✅ Install mode**), print the install sheet, print the plan diagram.
@@ -310,7 +311,7 @@ data model, phases and the decisions that need your review.
   ⋯ → **Your gear across plans** lists every piece and where it is used, and flags a number
   used for two different things (fix with **Give it a new number** or **Same as**). Example
   plans are left out.
-* **Naming plans**: **New** asks for a name ("Front yard 2026"; **Later** keeps "New display
+* **Naming plans**: **New** (on a phone, **＋ New plan…** at the bottom of the plan list) asks for a name ("Front yard 2026"; **Later** keeps "New display
   2026"), and ⋯ → **Rename this plan…** renames any plan. The name is the plan's first line
   in Edit as text, so either way works.
 * **⋯ menu**: Rename this plan, Copy for next year, Shopping list, Your gear across plans and

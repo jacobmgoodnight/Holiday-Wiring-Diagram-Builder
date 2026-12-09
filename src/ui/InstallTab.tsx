@@ -4,8 +4,9 @@ import type { Display } from '../model/types';
 import { useWakeLock } from './useWakeLock';
 import type { NodePatch } from '../model/actions';
 import { PackView } from './PackView';
-import { tiesFor } from '../export/ties';
+import { tiesFor, tiesText } from '../export/ties';
 import { TieDots } from './TieDots';
+import { StepWhat, groupHead } from './StepTree';
 
 export type InstallDirection = 'up' | 'down' | 'pack';
 
@@ -104,7 +105,7 @@ export function InstallTab(p: Props) {
             </p>
             <div className="it-next-actions">
               <button type="button" className="primary big" onClick={() => p.onToggle(next)}>
-                ✓ {up ? `${next.id} is up` : `${next.id} is packed`}
+                ✓ {next.name || next.id} {up ? 'is up' : 'is packed'}
               </button>
               <button type="button" onClick={() => p.onShow(next.id)} aria-label={`Show ${next.id}`}>
                 ⌖ Show
@@ -144,17 +145,26 @@ export function InstallTab(p: Props) {
         {steps.length === 0 ? (
           <p className="muted">Nothing to {up ? 'put up' : 'take down'} yet. Add items on the Photo or Plan tab.</p>
         ) : (
-          <ol className="it-steps" aria-label={up ? 'Steps to put it up' : 'Steps to take it down'}>
-            {shown.map((s) => {
+          <ol className="it-steps tree" aria-label={up ? 'Steps to put it up' : 'Steps to take it down'}>
+            {shown.flatMap((s, i) => {
               const fix = p.display.nodes[s.id]?.fix;
-              return (
-                <li key={s.id} className={`${s.done ? 'done' : ''}${s === next ? ' next' : ''}${fix ? ' fix' : ''}`}>
+              const outlet = p.display.nodes[s.id]?.kind === 'outlet';
+              // As on the tote page (D96): a tree, names first, one line a step; the sentence is
+              // what a screen reader hears, and the box's name.
+              const head = groupHead(p.display, s, shown[i - 1], !up, shown.slice(0, i).some((o) => p.display.nodes[o.group]?.kind !== 'outlet'));
+              return [
+                ...(head ? [head] : []),
+                <li key={s.id} data-id={s.id} className={`${s.done ? 'done' : ''}${s === next ? ' next' : ''}${fix ? ' fix' : ''}${outlet ? ' outlet' : ''}`}>
                   <div className="it-main">
                     <label className="it-step">
                       <input type="checkbox" checked={s.done} onChange={() => p.onToggle(s)} />
-                      <span>
-                        <b className="it-n">{s.n}.</b> <TieDots ties={tiesFor(p.display, s.id)} trailing decorative={!up} />
-                        {s.text}
+                      <span className="sr-only">
+                        {s.n}. {s.text}
+                        {up && !outlet && tiesFor(p.display, s.id) ? ` Marked with ${tiesText(tiesFor(p.display, s.id)!)}.` : ''}
+                      </span>
+                      <span className="it-row" aria-hidden="true">
+                        <b className="step-n">{s.n}</b>
+                        <StepWhat display={p.display} step={s} takedown={!up} />
                       </span>
                     </label>
                     {fix && up && <span className="it-fix-note">🔧 {fix}</span>}
@@ -187,8 +197,8 @@ export function InstallTab(p: Props) {
                   <button type="button" className="it-show" onClick={() => p.onShow(s.id)} aria-label={`Show ${s.id}`}>
                     ⌖
                   </button>
-                </li>
-              );
+                </li>,
+              ];
             })}
           </ol>
         )}

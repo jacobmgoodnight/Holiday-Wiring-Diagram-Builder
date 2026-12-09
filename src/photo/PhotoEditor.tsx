@@ -810,6 +810,12 @@ export function PhotoEditor(props: PhotoEditorProps) {
     const t = window.setTimeout(() => {
       legendFolded.current = true;
       setLegendOpen(false);
+      // Shown open once; after that it waits behind its "?" so the photo stays clear (D97).
+      try {
+        localStorage.setItem(LEGEND_KEY, '0');
+      } catch {
+        // private mode: this visit only
+      }
     }, 7000);
     return () => window.clearTimeout(t);
   }, [keyShown, legendOpen]);
@@ -1266,7 +1272,11 @@ export function PhotoEditor(props: PhotoEditorProps) {
             💡{' '}
             {photoBulbs.bulbs > 0
               ? `${photoBulbs.approx ? '~' : ''}${photoBulbs.bulbs.toLocaleString()} bulbs${photoBulbs.counted < photoBulbs.runs ? ` · ${photoBulbs.runs - photoBulbs.counted} not measured` : ''}`
-              : 'Measure the photo to count bulbs'}
+              : (
+                <>
+                  Measure<span className="wide-only"> the photo</span> to count bulbs
+                </>
+              )}
           </div>
         )}
         {keyShown && !legendOpen && (
@@ -1687,7 +1697,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
               </span>
               {install.next && (
                 <button type="button" className="primary" onClick={() => props.onToggleInstalled(install.next!.id)}>
-                  ✓ {install.next.id} is up
+                  ✓ {install.next.name || install.next.id} is up
                 </button>
               )}
               <button type="button" onClick={props.onCancelIntent}>

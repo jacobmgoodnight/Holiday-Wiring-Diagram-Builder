@@ -1,4 +1,5 @@
 import { PRESET_MIME } from '../diagram/Diagram';
+import { PresetIcon } from './PresetIcon';
 import { PRESETS, type Preset, presetById } from '../presets/presets';
 import { getFavorites, getRecent } from '../browser/prefs';
 
@@ -29,7 +30,9 @@ export function Palette({ selectedId, custom, onPick }: Props) {
           }}
           onClick={() => selectedId && onPick(p)}
         >
-          <span aria-hidden="true">{p.icon}</span>
+          <span aria-hidden="true">
+            <PresetIcon preset={p} size={20} />
+          </span>
           {p.name}
         </button>
       ))}
