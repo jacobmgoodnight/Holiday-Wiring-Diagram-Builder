@@ -48,7 +48,7 @@ export function suggestionsFor(display: Display, parentId: string | null, likeId
           if (n && n.id !== likeId && out.every((p) => p.label !== n.label || p.kind !== n.kind)) out.push(anotherOf(n));
           if (out.length >= 3) break;
         }
-        out.push(...byId(['spot', 'inflatable', 'c9', 'mini']));
+        out.push(...byId(['spot', 'inflatable', 'c9stringer', 'mini']));
       }
     }
   }

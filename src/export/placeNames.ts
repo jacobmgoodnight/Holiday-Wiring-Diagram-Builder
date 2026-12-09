@@ -31,6 +31,7 @@ const DEFAULT_WORD: Record<string, string> = {
   outlet: 'outlet',
   'c9 roofline run': 'C9',
   'c9 stringer (spt-1 + sockets)': 'C9 stringer',
+  'c9 stringer': 'C9 stringer',
   'mini-light string': 'minis',
   'icicle lights': 'icicles',
   'net lights (bush)': 'net lights',

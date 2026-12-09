@@ -33,7 +33,7 @@ async function strands(page: Page) {
   ];
   for (const [i, pts] of runs.entries()) {
     await page.getByRole('button', { name: '✏️ Draw lights' }).click();
-    await page.getByRole('button', { name: 'Draw C9 roofline run' }).click();
+    await page.getByRole('button', { name: 'Draw C9 stringer' }).click();
     for (const [x, y] of pts) await tap(page, x, y);
     await page.getByRole('button', { name: 'Done' }).click();
     const banner = page.locator('.photo-banner');
@@ -44,7 +44,7 @@ async function strands(page: Page) {
       await expect(banner).toContainText('Tap what L03 plugs into');
       await banner.getByRole('button', { name: 'Later' }).click();
     }
-    await expect(page.getByRole('button', { name: `L0${i + 1} C9 roofline run light run` })).toBeVisible();
+    await expect(page.getByRole('button', { name: `L0${i + 1} C9 stringer light run` })).toBeVisible();
   }
   await page.waitForTimeout(300);
 }
@@ -65,7 +65,7 @@ test('plugs and females are easy to tell apart: a key, labels on the selected st
   await expect(page.getByRole('button', { name: 'Open female end on L02' })).toBeVisible();
 
   // The selected strand says which end is which, and arrows show the way power flows.
-  await page.getByRole('button', { name: 'L01 C9 roofline run light run' }).click({ force: true });
+  await page.getByRole('button', { name: 'L01 C9 stringer light run' }).click({ force: true });
   await expect(page.locator('.conn-label')).toHaveText(['plug', '→ L02']);
   await expect(page.locator('.flow-arrows path').first()).toBeAttached();
 
@@ -179,10 +179,10 @@ test('the number of bulbs: on the photo, and in the counts once there are length
   // A strand's tag: just the ID (on a phone or a computer) until it is selected, then its name, length and bulbs.
   const cancel = page.locator('.photo-banner').getByRole('button', { name: 'Cancel' });
   if (await cancel.isVisible().catch(() => false)) await cancel.click();
-  const tag = page.getByRole('button', { name: 'L02 C9 roofline run light run' }).locator('text', { hasText: /L02/ });
+  const tag = page.getByRole('button', { name: 'L02 C9 stringer light run' }).locator('text', { hasText: /L02/ });
   await expect(tag).toHaveText('L02');
   await tap(page, 844, 312); // on L02, half way down the right slope
-  await expect(tag).toHaveText(/^C9 roofline run · L02 · ~\d+ ft · \d+ bulbs$/);
+  await expect(tag).toHaveText(/^C9 stringer · L02 · ~\d+ ft · \d+ bulbs$/);
 });
 
 test('night is a preview: the lights glow on a darkened photo, with no tags, connectors or cables', async ({ page }) => {
@@ -195,7 +195,7 @@ test('night is a preview: the lights glow on a darkened photo, with no tags, con
   await expect(page.locator('.socket')).toHaveCount(0);
   await expect(page.getByRole('note', { name: 'Plug key' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Show the plug key' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'L01 C9 roofline run light run' }).locator('g[display="none"]')).toHaveCount(1); // its tag
+  await expect(page.getByRole('button', { name: 'L01 C9 stringer light run' }).locator('g[display="none"]')).toHaveCount(1); // its tag
   await expect(page.getByRole('button', { name: 'O01 Outlet on photo' })).toContainText('🔌'); // its icon, no ID tag
   await expect(page.getByRole('button', { name: 'O01 Outlet on photo' })).not.toContainText('O01');
   // Dusk to night: a slider on the photo, remembered on this device.

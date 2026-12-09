@@ -197,7 +197,7 @@ describe('history', () => {
 describe('presets', () => {
   it('have unique ids and never guess watts', () => {
     expect(new Set(PRESETS.map((p) => p.id)).size).toBe(PRESETS.length);
-    const r = addNode(buildDisplay('O01 x\n').display, preset('c9'), { parent: 'O01' });
+    const r = addNode(buildDisplay('O01 x\n').display, preset('c9stringer'), { parent: 'O01' });
     expect(r.display.nodes[r.nodeId!]).toMatchObject({ category: 'c9' });
     expect(r.display.nodes[r.nodeId!].watts).toBeUndefined();
   });

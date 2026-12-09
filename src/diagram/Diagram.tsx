@@ -562,7 +562,8 @@ function DiagramInner(props: DiagramProps) {
             <Panel position="bottom-left" className={`dg-key${layout.tieKey ? ' has-ties' : ''}`} aria-label="Colours">
               {(
                 [
-                  ['power', 'Power'],
+                  ['outlet', 'Outlets'],
+                  ['power', 'Cords and plugs'],
                   ['load', 'C9s and stakes'],
                   ['mini', 'Minis and wraps'],
                   ['bush', 'Bushes and trees'],

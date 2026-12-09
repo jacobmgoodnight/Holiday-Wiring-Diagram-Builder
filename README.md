@@ -135,10 +135,10 @@ data model, phases and the decisions that need your review.
     measured; a cord is added if it doesn't reach). **Tap a plug** to choose what it plugs into
     instead. While you choose, open females pulse.
   * **⇄ Swap plug and end** flips which end of a run is the plug (male) end.
-  * **C9 roofline run vs C9 stringer**: pre-made strings come with bulbs and plugs; a
-    stringer is wire with sockets, cut to length, with bulbs, plugs and females bought
-    separately. The shopping list counts strings for one and a spool, bulbs by colour and
-    plugs for the other.
+  * **C9 stringer**: the one C9 item for rooflines: wire with sockets, cut to length, with
+    bulbs, plugs and females bought separately. The shopping list counts the spool, bulbs by
+    colour and plugs. A plan that already has a pre-made "C9 roofline run" keeps it, and it
+    is still counted as strings.
   * **🏛️ Column wrap**: minis spiralled up a porch column or post. It starts in **🌀 Wrap**
     (tap the bottom, then the top) and is drawn as a tidy spiral; drag the handles just past
     its bottom and top to fit the post. Its length is the lights round the post (an 8 ft post
@@ -232,7 +232,8 @@ data model, phases and the decisions that need your review.
     **notes** (gate code, which outlet is GFCI, where the timer is; a ruled box to write on
     when there are none), and what is in which bin. Who and where, notes and the photo are
     typed in on the sheet and kept with the plan (and copied for next year); the outline does
-    not change. Take down: the outlets stay, so each group gets its outlet as a heading.
+    not change. One order for both ways: the sheet reads in plug-in order, and taking down is
+    the same list backwards (the Install tab has its own Put up and Take down).
   * **One page or more pages**: a long plan shrinks to fit one page, or, with **More pages**,
     the photos and notes go on the first page (the one for the tote) and the steps follow in
     bigger print. The sheet suggests it when a plan has more steps than one page holds.
@@ -345,7 +346,8 @@ data model, phases and the decisions that need your review.
   the diagram's ⋯ menu (remembered on this device). Phones open one outlet at a time; tap
   **All outlets** for everything. **Fit** never shrinks text below readable size; pan instead.
   Every card has a round **+** on its edge to plug something into it; a corner key says
-  which colour is which (power, lights and props, controllers, new this year); cards show
+  which colour is which (outlets in red, cords and plugs, lights and props, controllers, new
+  this year); cards show
   feet, counts and status, not watts. A selected item drawn on a photo has **📷 On photo**,
   which opens that photo with it selected. Strand cards show their feet measured on the photo
   and their bulbs (~42 ft · 43 bulbs); once the plan has a photo, outlets, lights and props on

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { binsOf } from '../export/bins';
-import { installSteps, takedownSteps } from '../export/installSteps';
+import { installSteps } from '../export/installSteps';
 import { takeoff } from '../export/takeoff';
 import type { Display, PhotoView, SheetInfo } from '../model/types';
 import { renderPicture } from '../photo/Picture';
@@ -45,15 +45,15 @@ interface SheetOpts {
   /** What is in which bin (tote page). */
   bins: boolean;
   steps: boolean;
-  /** Put up, or take down (backwards, with where things are stored). */
-  takedown: boolean;
   buy: boolean;
   diagram: boolean;
 }
-const DEFAULTS: SheetOpts = { layout: 'tote', pages: 'one', picture: true, lit: true, notes: true, bins: true, steps: true, takedown: false, buy: true, diagram: false };
+const DEFAULTS: SheetOpts = { layout: 'tote', pages: 'one', picture: true, lit: true, notes: true, bins: true, steps: true, buy: true, diagram: false };
 function readOpts(): SheetOpts {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(OPTS_KEY) ?? '{}') };
+    // "takedown" was a choice here before D101; the sheet now always reads in plug-in order.
+    const { takedown: _gone, ...saved } = JSON.parse(localStorage.getItem(OPTS_KEY) ?? '{}') as Partial<SheetOpts> & { takedown?: boolean };
+    return { ...DEFAULTS, ...saved };
   } catch {
     return DEFAULTS;
   }
@@ -84,10 +84,8 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
       }
       return next;
     });
-  const steps = useMemo(
-    () => (opts.takedown ? takedownSteps(display, { viewId: scope || undefined }) : installSteps(display, { viewId: scope || undefined })),
-    [display, scope, opts.takedown],
-  );
+  // One order for the tote page, putting up and taking down (D101): it hangs on the tote all season.
+  const steps = useMemo(() => installSteps(display, { viewId: scope || undefined }), [display, scope]);
   const shown = view ? [view] : views;
   const shopping = useMemo(() => takeoff(display, { viewId: scope || undefined }), [display, scope]);
   const bins = useMemo(() => (features().bins ? binsOf(display, { viewId: scope || undefined }).bins : []), [display, scope]);
@@ -122,7 +120,7 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
   const parts: [keyof SheetOpts, string][] = [
     ...(lit ? [['lit', lit.kind === 'night' ? 'Night preview (lit up)' : lit.label] as [keyof SheetOpts, string]] : []),
     ['picture', 'Photo with numbers'],
-    ['steps', opts.takedown ? 'Take-down steps' : 'Plug-in steps'],
+    ['steps', 'Plug-in steps'],
     ['notes', 'Notes'],
     ...(tote ? (bins.length ? [['bins', 'What is in which bin'] as [keyof SheetOpts, string]] : []) : ([['buy', 'What to buy'], ['diagram', 'Plan diagram']] as [keyof SheetOpts, string][])),
   ];
@@ -147,7 +145,7 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
         </figure>
       )}
       {opts.picture &&
-        shown.map((v) => <InstallPicture key={v.id} display={display} view={v} photoUrl={photoUrls[v.photoId]} steps={steps} ties={opts.takedown} />)}
+        shown.map((v) => <InstallPicture key={v.id} display={display} view={v} photoUrl={photoUrls[v.photoId]} steps={steps} ties />)}
     </>
   );
   const hasNotes = !!sheet.notes?.trim() || houseNotes.length > 0;
@@ -207,14 +205,6 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
               </button>
             </div>
           )}
-          <div className="seg" role="group" aria-label="Steps for">
-            <button type="button" aria-pressed={!opts.takedown} className={!opts.takedown ? 'on' : ''} onClick={() => set({ takedown: false })}>
-              Put up
-            </button>
-            <button type="button" aria-pressed={opts.takedown} className={opts.takedown ? 'on' : ''} onClick={() => set({ takedown: true })}>
-              Take down
-            </button>
-          </div>
         </div>
         {onSheet && <SheetFields sheet={sheet} house={house} lit={lit?.kind} litUrl={litUrl} onSheet={onSheet} onSheetPhoto={canLit ? onSheetPhoto : undefined} />}
         <fieldset className="sheet-parts">
@@ -280,7 +270,7 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
             {who && <p className="install-who">{who}</p>}
           </div>
           <span>
-            {opts.takedown ? 'Take-down sheet' : 'Install sheet'} · {today}
+            Install sheet · {today}
           </span>
           {tieKey && <span className="install-tiekey">Zip ties: {tieKey}</span>}
         </header>
@@ -294,7 +284,7 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
             </div>
             {opts.steps && steps.length > 0 && (
               <p className="tote-next">
-                {opts.takedown ? 'Take down' : 'Plug in'}: {steps.length} step{steps.length === 1 ? '' : 's'}
+                Plug in: {steps.length} step{steps.length === 1 ? '' : 's'}
                 {outletCount ? ` from ${outletCount} outlet${outletCount === 1 ? '' : 's'}` : ''}, starting on the next page.
               </p>
             )}
@@ -305,7 +295,7 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
                   {view ? ` · ${view.name}` : ''}
                   {who ? ` · ${who}` : ''}
                 </p>
-                <StepTree display={display} steps={steps} takedown={opts.takedown} />
+                <StepTree display={display} steps={steps} takedown={false} />
               </div>
             )}
           </>
@@ -316,7 +306,7 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
               {notes}
               {opts.bins && bins.length > 0 && <BinList display={display} bins={bins} />}
             </div>
-            {opts.steps && <StepTree display={display} steps={steps} takedown={opts.takedown} />}
+            {opts.steps && <StepTree display={display} steps={steps} takedown={false} />}
           </div>
         ) : (
           <>
@@ -324,7 +314,7 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
 
             {opts.steps && (
               <section className="install-steps" aria-label="Steps">
-                <h2>{opts.takedown ? 'Take down, in this order' : 'Plug in, in this order'}</h2>
+                <h2>Plug in, in this order</h2>
                 {steps.length ? (
                   <ol>
                     {steps.map((s) => (
@@ -332,14 +322,14 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
                         <span className="box" aria-hidden="true">
                           {s.done ? '☑' : '☐'}
                         </span>
-                        <b className="num">{s.n}.</b> <TieDots ties={tiesFor(display, s.id)} trailing decorative={opts.takedown} />
+                        <b className="num">{s.n}.</b> <TieDots ties={tiesFor(display, s.id)} trailing />
                         {s.text}
                         {s.done && <span className="sr-only"> (done)</span>}
                       </li>
                     ))}
                   </ol>
                 ) : (
-                  <p className="muted">Nothing to {opts.takedown ? 'take down' : 'install'} yet.</p>
+                  <p className="muted">Nothing to install yet.</p>
                 )}
               </section>
             )}
@@ -520,7 +510,7 @@ function InstallPicture({ display, view, photoUrl, steps, ties }: { display: Dis
     let made: string | undefined;
     const numbers: Record<string, number> = {};
     for (const s of steps) if (display.nodes[s.id]?.placements?.[view.id]) numbers[s.id] = s.n;
-    // Take-down: each item's zip ties beside its number (D81).
+    // Each item's zip ties beside its number (D81), when you use them: the page is for both ways (D101).
     renderPicture(display, view, photoUrl, { night: false, items: true, cables: true, numbers, ties })
       .then((blob) => {
         if (!live) return;

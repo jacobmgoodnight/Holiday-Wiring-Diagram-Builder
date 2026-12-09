@@ -28,6 +28,6 @@ test('pickers show drawn icons (D98)', async ({ page }) => {
   await expect(page.locator('.photo-stage img')).toBeVisible();
   await page.getByRole('button', { name: '✏️ Draw lights' }).click();
   const sheet = page.getByRole('dialog');
-  await expect(sheet.getByRole('button', { name: 'Draw C9 roofline run' }).locator('svg.preset-icon')).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Draw C9 stringer' }).locator('svg.preset-icon')).toBeVisible();
   expect(await sheet.locator('svg.preset-icon').count()).toBeGreaterThan(8);
 });

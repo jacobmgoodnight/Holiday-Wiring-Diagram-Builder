@@ -15,6 +15,9 @@
   --cluster-line: #cbd5e1;
   --wire: #475569;
   --signal: #7c3aed;
+  --outlet-fill: #fee2e2;
+  --outlet-line: #dc2626;
+  --outlet-text: #7f1d1d;
   --power-fill: #dbeafe;
   --power-line: #2563eb;
   --power-text: #1e3a8a;
@@ -59,6 +62,9 @@
     --cluster-line: #334155;
     --wire: #94a3b8;
     --signal: #c4b5fd;
+    --outlet-fill: #3f1212;
+    --outlet-line: #f87171;
+    --outlet-text: #fee2e2;
     --power-fill: #172554;
     --power-line: #60a5fa;
     --power-text: #dbeafe;
@@ -102,6 +108,9 @@
   --cluster-line: #334155;
   --wire: #94a3b8;
   --signal: #c4b5fd;
+  --outlet-fill: #3f1212;
+  --outlet-line: #f87171;
+  --outlet-text: #fee2e2;
   --power-fill: #172554;
   --power-line: #60a5fa;
   --power-text: #dbeafe;
@@ -219,6 +228,7 @@ button.link { border: 0; background: none; padding: 0; min-height: 32px; color: 
 .dn-ties { display: flex; align-items: center; gap: 2px; font-size: 11.5px; line-height: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 16px; }
 .dn.ghost { border-style: dashed; padding: 0; border-radius: 999px; display: grid; place-items: center; }
 .dn.selected { box-shadow: 0 0 0 3px var(--sel); }
+.tone-outlet { background: var(--outlet-fill); border-color: var(--outlet-line); color: var(--outlet-text); }
 .tone-power { background: var(--power-fill); border-color: var(--power-line); color: var(--power-text); }
 .tone-load { background: var(--load-fill); border-color: var(--load-line); color: var(--load-text); }
 .tone-mini { background: var(--mini-fill); border-color: var(--mini-line); color: var(--mini-text); }
