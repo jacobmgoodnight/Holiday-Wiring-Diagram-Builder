@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { PresetIcon } from './PresetIcon';
 import { PRESETS, type Preset, presetById, searchPresets } from '../presets/presets';
 import { getFavorites, getRecent, toggleFavorite } from '../browser/prefs';
 
@@ -48,7 +49,7 @@ export function PresetPicker({ title, custom, onDeleteCustom, suggested = [], le
     <div className="tile" key={key}>
       <button type="button" className="tile-main" onClick={() => onPick(p)} aria-label={`Add ${p.name}`}>
         <span className="tile-icon" aria-hidden="true">
-          {p.icon}
+          <PresetIcon preset={p} />
         </span>
         <span className="tile-name">{p.name}</span>
         {p.hint && <span className="tile-hint">{p.hint}</span>}

@@ -50,9 +50,17 @@ export async function expectText(page: Page, want: string | RegExp | { contains:
     .toBe(true);
 }
 
+/** New: a button on a computer; on a phone, the plan list's last choice (D97). */
+export async function startNew(page: Page) {
+  await page.getByRole('combobox', { name: 'Display' }).waitFor();
+  const button = page.getByRole('button', { name: 'New', exact: true });
+  if (await button.isVisible()) await button.click();
+  else await page.getByRole('combobox', { name: 'Display' }).selectOption({ label: '＋ New plan…' });
+}
+
 /** Start a new display and wait until it is open (keeping the default name: "Later"). */
 export async function newDisplay(page: Page) {
-  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await startNew(page);
   await page.getByRole('dialog', { name: 'Name this plan' }).getByRole('button', { name: 'Later' }).click();
   await expect(page.getByRole('combobox', { name: 'Display' })).toContainText('New display');
   await expectText(page, /^# New display \d{4}\nO01 Outlet\n$/);

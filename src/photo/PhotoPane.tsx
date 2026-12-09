@@ -1,4 +1,5 @@
 import { type KnownLength, words } from '../store/backend';
+import { PresetIcon } from '../ui/PresetIcon';
 import { useRef, useState } from 'react';
 import { homeLink } from '../model/actions';
 import type { Display, Measure, Placement, PhotoView } from '../model/types';
@@ -357,7 +358,7 @@ export function PhotoPane(props: Props) {
                       }}
                     >
                       <span className="tile-icon" aria-hidden="true">
-                        {p.icon}
+                        <PresetIcon preset={p} />
                       </span>
                       <span className="tile-name">{p.name}</span>
                       {p.hint && <span className="tile-hint">{p.hint}</span>}

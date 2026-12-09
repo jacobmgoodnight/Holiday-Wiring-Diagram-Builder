@@ -78,6 +78,7 @@ import { FindBox } from './ui/FindBox';
 import { HelpSheet } from './ui/HelpSheet';
 import { NodePanel } from './ui/NodePanel';
 import { SelectionBar } from './ui/SelectionBar';
+import { useMenusClose } from './ui/menus';
 import { needsPlace, placeChoices } from './export/placeNames';
 import { ShoppingSheet } from './ui/ShoppingSheet';
 import { InstallSheet } from './ui/InstallSheet';
@@ -233,7 +234,11 @@ function targetTitle(t: Target): string {
   return t.port ? `Plug into ${t.parent} · socket ${t.port}` : `Plug into ${t.parent}`;
 }
 
+/** The plan list's "New plan…" choice on a phone (not a plan id: those are never this). */
+const NEW_PLAN = '__new-plan__';
+
 export function App() {
+  useMenusClose();
   const [hist, setHist] = useState<History<Doc> | null>(null);
   const doc = hist?.present ?? null;
   const [list, setList] = useState<{ id: string; title: string }[]>([]);
@@ -1595,12 +1600,24 @@ export function App() {
       <header className="bar">
         <div className="bar-title">
           {features().brand && <Brand />}
-          <select aria-label="Display" value={doc.id} onChange={(e) => void switchTo(e.target.value)} disabled={!persist.current}>
+          <select
+            aria-label="Display"
+            value={doc.id}
+            onChange={(e) => {
+              // On a phone, New is the list's last choice, so the plan's name has the room (D97).
+              if (e.target.value === NEW_PLAN) {
+                e.target.value = doc.id;
+                void newDisplay();
+              } else void switchTo(e.target.value);
+            }}
+            disabled={!persist.current}
+          >
             {options.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.id === doc.id ? title : d.title}
               </option>
             ))}
+            {phone && <option value={NEW_PLAN}>＋ New plan…</option>}
           </select>
           <span className="counts">
             {stats.nodes} items · {stats.powerLinks} power · {stats.signalLinks} signal
@@ -1633,9 +1650,11 @@ export function App() {
               ⇅
             </button>
           )}
-          <button type="button" onClick={() => void newDisplay()} disabled={!persist.current}>
-            New
-          </button>
+          {!phone && (
+            <button type="button" onClick={() => void newDisplay()} disabled={!persist.current}>
+              New
+            </button>
+          )}
           <button type="button" onClick={() => void exportBackup()} disabled={!persist.current} aria-label="Back up" title="Download a JSON backup of every display (restore it from ⋯ → Backup and files → Import a backup)">
             <span className="wide-only">Back up</span>
             <span className="narrow-only" aria-hidden="true">💾</span>
@@ -2121,7 +2140,7 @@ export function App() {
           diagnostics={doc.result.diagnostics}
           highlightLine={highlight >= 0 ? highlight : undefined}
           onCursorLine={selectFromOutline}
-          suggestFor={(line) => suggest(line, [...custom, ...PRESETS]).map((p) => ({ id: p.id, icon: p.icon, text: presetText(p) }))}
+          suggestFor={(line) => suggest(line, [...custom, ...PRESETS]).map((p) => ({ id: p.id, icon: p.icon, preset: p, text: presetText(p) }))}
           onClose={() => setTextOpen(false)}
         />
       )}

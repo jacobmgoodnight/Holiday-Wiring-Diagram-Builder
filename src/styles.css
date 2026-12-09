@@ -308,7 +308,10 @@ button.danger { color: var(--err); }
 .tiles.row .tile { flex: 0 0 104px; }
 .tile { position: relative; }
 .tile-main { width: 100%; min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px 4px; border-radius: 10px; text-align: center; }
-.tile-icon { font-size: 26px; line-height: 1.1; }
+.tile-icon { font-size: 26px; line-height: 1.1; color: var(--text); display: inline-flex; }
+/* Drawn preset icons (D98): line drawings in the text colour, accents in the plan's colours. */
+.preset-icon { display: block; flex: none; }
+.pal .preset-icon, .outline-suggest .preset-icon { display: inline-block; vertical-align: -4px; }
 .tile-name { font-size: 0.8rem; line-height: 1.15; }
 .tile-w { font-size: 0.68rem; color: var(--muted); }
 .tile-star { position: absolute; top: 2px; right: 2px; min-height: 28px; min-width: 28px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 15px; }
@@ -321,8 +324,13 @@ button.danger { color: var(--err); }
 @media (max-width: 720px) {
   .sheet-backdrop { align-items: flex-end; }
   .sheet { border-radius: 14px 14px 0 0; max-height: 78dvh; }
-  .tiles { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
-  .tiles.row .tile { flex-basis: 84px; }
+  /* Four to a row on a phone (D98). */
+  .tiles { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 6px; }
+  .tiles.row .tile { flex-basis: 78px; }
+  .tile-main { min-height: 74px; padding: 8px 2px 6px; }
+  .tile-name { font-size: 0.74rem; }
+  .tile-hint { display: none; }
+  .tile-star { min-height: 24px; min-width: 24px; font-size: 13px; }
   .dg-tools { flex-wrap: wrap; justify-content: flex-end; max-width: calc(100vw - 24px); }
   .dg-tools button, .export summary { min-width: 38px; padding: 0 8px; }
 }
@@ -838,6 +846,27 @@ kbd { font: 600 0.8rem ui-monospace, Menlo, monospace; padding: 1px 6px; border:
 .it-step input { width: 26px; height: 26px; flex: none; margin: 0; accent-color: var(--ok, #15803d); }
 .it-n { font-variant-numeric: tabular-nums; }
 .it-show { flex: none; min-width: 44px; min-height: 44px; }
+/* The list as a tree, names first, one line a step (D96): the tote page's rows, on screen. */
+.it-steps.tree .it-step { align-items: center; gap: 10px; padding: 6px 6px 6px 10px; }
+.it-steps.tree .it-step input { width: 24px; height: 24px; }
+.it-row { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; line-height: 1.3; }
+.it-row .step-n { flex: none; min-width: 1.6em; height: 1.6em; line-height: 1.6em; border-radius: 999px; background: var(--text); color: var(--panel); text-align: center; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.it-steps li.done .it-row .step-n { background: var(--muted); }
+.it-steps li.next .it-row .step-n { background: var(--accent); color: #fff; }
+.it-row .what { flex: 1; min-width: 0; }
+.it-row .elbow { display: inline-block; width: 1em; text-indent: 0; color: var(--muted); }
+.it-row .nm { font-weight: 700; }
+.it-row .code { font: 600 0.74rem ui-monospace, Menlo, monospace; color: var(--muted); }
+.it-row .detail { font-size: 0.85rem; color: var(--muted); }
+.it-steps.tree li.outlet:not(:first-child) { border-top: 2px solid var(--text); }
+.it-steps.tree li.outlet .nm { font-size: 1.05em; }
+.it-steps.tree li.head { display: block; padding: 8px 12px 3px; border-top: 2px solid var(--text); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.it-steps.tree li.head:first-child { border-top: 0; }
+.it-steps.tree li.head.outlet { text-transform: none; letter-spacing: 0; font-size: 0.95rem; color: var(--text); }
+.it-steps.tree li.head + li { border-top: 0; }
+.it-steps.tree .it-show { min-width: 40px; min-height: 40px; }
+.it-steps.tree .it-fix-note, .it-steps.tree .it-fix-input { margin-left: 44px; }
+.it-next-actions .big { max-width: 100%; overflow-wrap: anywhere; text-align: left; }
 
 /* Plan diagram for printing */
 .plan-figure { margin: 0 0 14px; }

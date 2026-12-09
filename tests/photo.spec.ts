@@ -505,7 +505,7 @@ test('install mode ticks items on the photo; the install sheet lists the plug-in
   const bar = page.locator('.photo-banner');
   await expect(bar).toContainText('0 of 2 done on this photo');
   await expect(bar).toContainText('Next: 1. Start at Outlet (O01).');
-  await bar.getByRole('button', { name: '✓ O01 is up' }).click();
+  await bar.getByRole('button', { name: '✓ Outlet is up' }).click();
   await expect(bar).toContainText('1 of 2 done');
   await page.getByRole('button', { name: 'L01 Inflatable on photo' }).click();
   await expect(bar).toContainText('2 of 2 done on this photo. All done.');

@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Diagnostic, Severity } from '../model/types';
 import { splitLine } from '../presets/custom';
+import type { Preset } from '../presets/presets';
+import { PresetIcon } from './PresetIcon';
 
 export interface Suggestion {
   id: string;
   icon: string;
+  /** The preset, for its drawn icon (D98). */
+  preset?: Preset;
   /** Text that replaces what was typed on the line. */
   text: string;
 }
@@ -191,7 +195,7 @@ export function OutlineEditor({ value, onChange, diagnostics, highlightLine, scr
               onPointerDown={(e) => e.preventDefault()}
               onClick={() => accept(sug)}
             >
-              <span aria-hidden="true">{sug.icon}</span> {sug.text}
+              <span aria-hidden="true">{sug.preset ? <PresetIcon preset={sug.preset} size={18} /> : sug.icon}</span> {sug.text}
             </button>
           ))}
         </div>
