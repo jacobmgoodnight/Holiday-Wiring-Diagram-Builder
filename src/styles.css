@@ -281,6 +281,8 @@ button.danger { color: var(--err); }
 .palette { flex: none; display: flex; gap: 6px; align-items: center; overflow-x: auto; padding: 6px 8px; border-bottom: 1px solid var(--line); background: var(--panel); }
 .palette-hint { flex: none; color: var(--muted); font-size: 0.8rem; padding-right: 4px; }
 .pal { flex: none; min-height: 34px; font-size: 0.82rem; display: inline-flex; gap: 6px; align-items: center; cursor: grab; }
+.pal-close { flex: none; position: sticky; right: 0; min-height: 34px; min-width: 34px; padding: 0 8px; margin-left: auto; box-shadow: -6px 0 8px var(--panel); }
+.dg-tools button.on { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border-color: var(--accent); }
 
 .panel { padding: 4px 0 0; }
 .panel-head { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
@@ -596,10 +598,51 @@ kbd { font: 600 0.8rem ui-monospace, Menlo, monospace; padding: 1px 6px; border:
   .pane-diagram .photo-pane, .pane-diagram .photo-empty { flex: 1; min-height: 0; }
   .dg-tools .zoom { display: none; }
   .pane-diagram > .selbar { flex: none; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--panel); box-shadow: 0 -4px 14px rgb(0 0 0 / 0.08); }
-  .selbar-actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .selbar-actions button { flex: none; }
+  /* Three buttons that share the width: nothing hidden past the edge (D103). */
+  .selbar-actions { flex-wrap: nowrap; }
+  .selbar-actions button { flex: 1 1 0; min-width: 0; min-height: 44px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .selbar-actions .selbar-more { flex: 0 0 52px; }
   .find { top: 56px; }
 }
+
+/* The selected item's ⋯ and its note (D103). */
+.selbar-more { min-width: 44px; font-size: 1.2rem; line-height: 1; font-weight: 700; letter-spacing: 1px; }
+.selbar-note { font-size: 0.82rem; color: var(--muted); }
+.selbar-alert { align-self: flex-start; }
+.selbar-actions button:not(.selbar-more) { max-width: 100%; }
+
+/* The item menu (D103): right-click or ⋯ on a computer, press and hold on a phone. */
+.item-menu { position: fixed; z-index: 60; min-width: 220px; max-width: min(320px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.22); padding: 4px; display: flex; flex-direction: column; }
+.item-menu-head { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px 6px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.item-menu-head strong { font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-menu-note { font-size: 0.8rem; color: var(--muted); line-height: 1.35; }
+.item-menu > button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 34px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; text-align: left; font-size: 0.9rem; color: var(--text); }
+.item-menu > button:hover, .item-menu > button:focus-visible { background: color-mix(in srgb, var(--accent) 14%, transparent); outline: none; }
+.item-menu > button.menu-split { margin-top: 5px; position: relative; }
+.item-menu > button.menu-split::before { content: ''; position: absolute; left: 8px; right: 8px; top: -3px; border-top: 1px solid var(--line); }
+.item-menu > button.danger { color: var(--err); }
+.item-menu-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.item-menu .tick { display: inline-block; width: 1em; color: var(--accent); font-weight: 700; }
+.item-menu kbd { font-size: 0.72rem; color: var(--muted); border-bottom-width: 1px; }
+.item-menu-backdrop { z-index: 60; }
+.item-menu.as-sheet { position: relative; inset: auto; width: min(560px, 100%); max-width: 100%; max-height: 82dvh; border-radius: 14px 14px 0 0; padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)); border: 0; }
+.item-menu.as-sheet .item-menu-head { padding: 8px 12px 10px; }
+.item-menu.as-sheet .item-menu-head strong { font-size: 1rem; }
+.item-menu.as-sheet > button { min-height: 48px; font-size: 1rem; padding: 0 12px; }
+.item-menu.as-sheet .item-menu-cancel { justify-content: center; margin-top: 6px; border: 1px solid var(--line); font-weight: 600; }
+@media (min-width: 721px) { .item-menu-backdrop { align-items: flex-end; } }
+
+/* Press and hold opens the menu: no text selection or iPhone callout on the plan or photo. */
+.diagram, .photo-box { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* Details (D103): the photo's length next to Length; the old taps on a mini string. */
+.use-length { align-self: flex-end; min-height: 36px; font-size: 0.85rem; }
+.old-taps { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); }
+.old-taps button { min-width: 36px; min-height: 36px; padding: 0; }
+.more-sum { color: var(--muted); font-weight: 400; }
+details.lights-section { border-top: 1px solid var(--line); padding-top: 4px; }
+details.lights-section > summary { color: var(--text); }
+details.lights-section[open] > summary { margin-bottom: 6px; }
 
 .inspector-empty { display: flex; flex-direction: column; gap: 10px; }
 .inspector-empty h2 { margin: 0; font-size: 1.05rem; }
@@ -816,8 +859,14 @@ kbd { font: 600 0.8rem ui-monospace, Menlo, monospace; padding: 1px 6px; border:
   .photo-bar { flex-wrap: nowrap; gap: 6px; }
   .photo-tabs, .photo-toggles { flex: none; flex-wrap: nowrap; overflow: visible; }
   .photo-tabs .chip, .photo-toggles > button { flex: none; }
-  /* With something selected, its actions matter more than the step guide. */
-  .photo-pane.has-selection .coach { display: none; }
+  /* With something selected, its actions matter more than the step guide and the add row (D104). */
+  .photo-pane.has-selection .coach, .photo-pane.has-selection .photo-actions { display: none; }
+  /* The step guide is one line: "1/4", its button, Skip, ✕. */
+  .coach { padding: 6px 8px; }
+  .coach-steps, .coach-text { display: none; }
+  .coach-next { flex-wrap: nowrap; gap: 6px; }
+  .coach-next .primary { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .coach-next .coach-of { flex: none; font-size: 0.8rem; font-weight: 700; color: var(--muted); padding: 0 2px; }
   .selbar-actions .short-note { flex: none; white-space: nowrap; }
   .selbar-actions .parts-note { flex: none; }
 }
@@ -1112,3 +1161,4 @@ kbd { font: 600 0.8rem ui-monospace, Menlo, monospace; padding: 1px 6px; border:
 .plug-legend-chip { position: absolute; left: 8px; top: 40px; z-index: 2; width: 30px; height: 30px; min-height: 30px; padding: 0; border-radius: 50%; background: rgb(255 255 255 / 0.92); color: #0f172a; font-weight: 700; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); }
 .photo-box:not(:has(.bulb-note)) .plug-legend-chip { top: 8px; }
 @media (max-width: 720px) { .plug-legend-chip, .photo-box:not(:has(.bulb-note)) .plug-legend-chip { top: 52px; } }
+.diagram input, .diagram textarea, .photo-box input { -webkit-user-select: text; user-select: text; }

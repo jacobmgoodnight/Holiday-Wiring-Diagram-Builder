@@ -20,6 +20,7 @@ import { createContext, memo, useContext, useEffect, useMemo, useRef, useState }
 import type { Target } from '../model/actions';
 import { type Cluster, type Layout, type LayoutNode, TRUNK, prettyPort } from './layout';
 import { TieDots } from '../ui/TieDots';
+import { type MenuTarget, useHold } from '../ui/ItemMenu';
 import { TONE_COLORS } from './svg';
 
 type ItemNode = Node<{ ln: LayoutNode; selected: boolean; tall: boolean }, 'item'>;
@@ -236,6 +237,9 @@ export interface DiagramProps {
   onExportSvg: () => void;
   /** Switch between the wide and the tall layout. */
   onDirection?: (d: 'wide' | 'tall') => void;
+  /** Desktop: show or hide the strip of items to drag onto sockets. */
+  onPalette?: () => void;
+  paletteOpen?: boolean;
   onExportPng: () => void;
   /** Item being renamed on the canvas, and what to do when renaming ends (null = cancelled). */
   renamingId?: string;
@@ -248,6 +252,8 @@ export interface DiagramProps {
   onHelp: () => void;
   /** Overview map in the corner (large screens). */
   showMinimap: boolean;
+  /** Right-click, or press and hold on a phone: the menu for an item, a socket or the plan (D103). */
+  onMenu?: (target: MenuTarget, at: { x: number; y: number }) => void;
 }
 
 export function Diagram(props: DiagramProps) {
@@ -331,22 +337,24 @@ function DiagramInner(props: DiagramProps) {
     const el = box.current;
     if (!el || !layout.nodes.length) return;
     const pad = 16;
+    // The toolbar floats over the top of the plan (about the first 56 px): start below it, so it
+    // never covers the first outlet's name.
+    const top = 60;
     const cw = el.clientWidth;
     const ch = el.clientHeight;
     const w = layout.width + 24;
     const h = layout.height;
-    const zoom = Math.min(1.1, Math.max(READABLE_ZOOM, Math.min((cw - pad * 2) / w, (ch - pad * 2) / h)));
+    const zoom = Math.min(1.1, Math.max(READABLE_ZOOM, Math.min((cw - pad * 2) / w, (ch - top - pad) / h)));
     const x = w * zoom <= cw - pad * 2 ? (cw - w * zoom) / 2 + 6 * zoom : pad + 6 * zoom;
-    let y = (ch - h * zoom) / 2;
-    if (h * zoom > ch - pad * 2) {
+    let y = top + (ch - top - pad - h * zoom) / 2;
+    if (h * zoom > ch - top - pad) {
       // Too tall to fit readably: start with the first outlet in view, never above the top.
       const first = layout.clusters[0];
       const inFirst = layout.nodes.filter((m) => m.cluster === first.id);
       const minX = Math.min(...inFirst.map((m) => m.x));
       const root = inFirst.find((n) => n.x === minX);
       const anchor = root ? root.y + root.h / 2 : 0;
-      // Below the toolbar at the top (it covers about the first 56 px).
-      y = Math.min(Math.max(pad, 60), ch / 2 - anchor * zoom);
+      y = Math.min(top, ch / 2 - anchor * zoom);
       y = Math.max(y, ch - pad - h * zoom);
     }
     rf.setViewport({ x, y, zoom }, { duration: 0 });
@@ -401,6 +409,27 @@ function DiagramInner(props: DiagramProps) {
     }
   };
 
+  /** What the menu is for: an item, an open female or socket, or the plan's empty space. */
+  const menuTargetOf = (ln: LayoutNode | undefined): MenuTarget | undefined => {
+    if (!ln) return { kind: 'plan' };
+    if (ln.type === 'ghost') return ln.parentId ? { kind: 'socket', parent: ln.parentId, port: ln.port } : undefined;
+    return ln.nodeId ? { kind: 'node', id: ln.nodeId } : undefined;
+  };
+  const hold = useHold((el, x, y) => {
+    if (!props.onMenu || el.closest('.react-flow__panel, button, input')) return false;
+    const nodeEl = el.closest('.react-flow__node');
+    if (!nodeEl && !el.closest('.react-flow__pane, .react-flow__renderer')) return false;
+    const t = menuTargetOf(nodeEl ? byId.get(nodeEl.getAttribute('data-id') ?? '') : undefined);
+    if (!t) return false;
+    props.onMenu(t, { x, y });
+  }, !!props.onMenu && !movingId && !drag);
+  const contextMenu = (e: React.MouseEvent | MouseEvent, ln: LayoutNode | undefined) => {
+    e.preventDefault();
+    if (!props.onMenu || movingId || hold.fired()) return;
+    const t = menuTargetOf(ln);
+    if (t) props.onMenu(t, { x: e.clientX, y: e.clientY });
+  };
+
   const ctx = useMemo<Ctx>(
     () => ({
       onAdd: (t) => props.onAdd(t),
@@ -420,6 +449,7 @@ function DiagramInner(props: DiagramProps) {
       <div
         className={`diagram${movingId ? ' moving' : ''}`}
         ref={box}
+        {...hold.handlers}
         onDragOver={(e) => {
           if (!e.dataTransfer.types.includes(PRESET_MIME)) return;
           e.preventDefault();
@@ -492,6 +522,8 @@ function DiagramInner(props: DiagramProps) {
             onSelect(ln.nodeId);
           }}
           onPaneClick={() => (movingId ? undefined : onSelect(undefined))}
+          onNodeContextMenu={(e, n) => (n.type === 'item' ? contextMenu(e, (n as ItemNode).data.ln) : e.preventDefault())}
+          onPaneContextMenu={(e) => contextMenu(e, undefined)}
           proOptions={{ hideAttribution: false }}
         >
           <Panel position="top-right" className="dg-tools">
@@ -516,6 +548,11 @@ function DiagramInner(props: DiagramProps) {
             <button type="button" onClick={fitReadable}>
               Fit
             </button>
+            {props.onPalette && (
+              <button type="button" className={props.paletteOpen ? 'on' : ''} aria-pressed={!!props.paletteOpen} onClick={props.onPalette} title="Show items you can drag onto a socket">
+                Drag items
+              </button>
+            )}
             <details className="export">
               <summary aria-label="More diagram actions">⋯</summary>
               <div className="export-menu" role="menu">

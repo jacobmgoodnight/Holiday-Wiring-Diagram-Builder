@@ -7,10 +7,11 @@ interface Props {
   selectedId?: string;
   custom: Preset[];
   onPick: (preset: Preset) => void;
+  onClose: () => void;
 }
 
 /** Desktop palette: drag a preset onto a socket or item, or click to plug it into the selected item. */
-export function Palette({ selectedId, custom, onPick }: Props) {
+export function Palette({ selectedId, custom, onPick, onClose }: Props) {
   const first = [...new Set([...getFavorites(), ...getRecent()])].map((id) => presetById(id, custom)).filter((p): p is Preset => !!p);
   const list = [...first, ...[...custom, ...PRESETS].filter((p) => !first.includes(p))];
   return (
@@ -36,6 +37,9 @@ export function Palette({ selectedId, custom, onPick }: Props) {
           {p.name}
         </button>
       ))}
+      <button type="button" className="pal-close" aria-label="Hide drag items" title="Hide" onClick={onClose}>
+        ✕
+      </button>
     </div>
   );
 }

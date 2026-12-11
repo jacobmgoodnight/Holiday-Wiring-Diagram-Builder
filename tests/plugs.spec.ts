@@ -165,6 +165,12 @@ test('Halloween: items and splitters plug in by dragging their plugs; a splitter
 test('the number of bulbs: on the photo, and in the counts once there are lengths', async ({ page, isMobile }) => {
   await strands(page);
   const note = page.getByRole('status', { name: 'Bulbs on this photo' });
+  const key = page.getByRole('note', { name: 'Plug key' });
+  if (await key.isVisible()) {
+    // One tip at a time (D104): the bulb tip waits until the plug key is folded away.
+    await expect(note).toHaveCount(0);
+    await key.getByRole('button', { name: 'Hide the plug key' }).click();
+  }
   await expect(note).toHaveText('💡 Measure the photo to count bulbs');
   // Measure the 16 ft garage door: the strands get lengths, so bulbs can be counted.
   await page.getByRole('button', { name: /Measure|Scale set/ }).first().click();

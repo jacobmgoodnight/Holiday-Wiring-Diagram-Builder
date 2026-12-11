@@ -12,21 +12,23 @@ import {
   ActionError,
   type NodePatch,
   type Target,
+  addInlineFemale,
   addNode,
   changeKind,
   deleteNode,
   duplicateNode,
   homeLink,
   replug,
+  splitterOnEnd,
   subtreeIds,
   unplug,
   updateNode,
 } from './model/actions';
-import { displayStats, isRun, spliceable } from './model/graph';
+import { displayStats, endInUse, inlineFemales, isRun, spliceable, takesInlineFemales } from './model/graph';
 import { type Direction, navigate, parentOf } from './model/navigate';
 import { type Change, compareDisplays, copyForNextYear, nextTitle } from './model/season';
 import { type History, initHistory, push, redo, undo } from './model/history';
-import type { Display, DisplayNode, MeasuredLength, NodeKind, PhotoView, Placement, SheetInfo } from './model/types';
+import type { Display, DisplayNode, MeasuredLength, NodeKind, PhotoView, SheetInfo } from './model/types';
 import { type BuildResult, buildDisplay } from './outline';
 import { isIosBrowserTab, keepStorage, noteBackup, noteEdit, readSafety, shouldNudgeBackup, shouldShowIosTip, snoozeBackup, writeSafety } from './browser/safety';
 import { newVersionAvailable } from './browser/update';
@@ -78,6 +80,7 @@ import { FindBox } from './ui/FindBox';
 import { HelpSheet } from './ui/HelpSheet';
 import { NodePanel } from './ui/NodePanel';
 import { SelectionBar } from './ui/SelectionBar';
+import { ItemMenu, type MenuEntry, type MenuTarget } from './ui/ItemMenu';
 import { useMenusClose } from './ui/menus';
 import { needsPlace, placeChoices } from './export/placeNames';
 import { ShoppingSheet } from './ui/ShoppingSheet';
@@ -181,6 +184,7 @@ const isPhone = () => window.matchMedia('(max-width: 720px)').matches;
 type Mode = 'photo' | 'plan' | 'install';
 const TAB_KEY = 'wiring-sketchpad.tab';
 const LAYOUT_KEY = 'wiring-sketchpad.layout';
+const PALETTE_KEY = 'wiring-sketchpad.palette';
 /** The tab you were on last (Photo the first time). */
 function readTab(): Mode {
   try {
@@ -290,6 +294,18 @@ export function App() {
     });
   }, []);
   const [direction, setDirectionState] = useState<LayoutDirection>(readLayout);
+  // The desktop strip of items to drag onto sockets: folded away until asked for (D104).
+  const [paletteOpen, setPaletteOpen] = useState(() => {
+    try {
+      return localStorage.getItem(PALETTE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const togglePalette = (open: boolean) => {
+    setPaletteOpen(open);
+    remember(PALETTE_KEY, open ? '1' : '0');
+  };
   const setDirection = (d: LayoutDirection) => {
     remember(LAYOUT_KEY, d);
     setDirectionState(d);
@@ -324,6 +340,12 @@ export function App() {
     }
   });
   const [photoPicker, setPhotoPicker] = useState(false);
+  /** "+ Add item here" from a spot's menu: where on the photo (D103). */
+  const [photoPickAt, setPhotoPickAt] = useState<Pt | undefined>();
+  /** The menu for an item, socket or spot (right-click, press and hold, or ⋯: D103). */
+  const [itemMenu, setItemMenu] = useState<{ target: MenuTarget; at?: { x: number; y: number } } | null>(null);
+  /** Saving an item as a preset: its name is asked in a sheet. */
+  const [presetFor, setPresetFor] = useState<string | undefined>();
   const [busyPhoto, setBusyPhoto] = useState(false);
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const loadingPhotos = useRef(new Set<string>());
@@ -638,7 +660,7 @@ export function App() {
           doRedo();
         }
       }
-      const sheetOpen = !!(picker || photoPicker || ask || dialog || textOpen || helpOpen || labelsOpen || shoppingOpen || installSheet || diagramPrint || binLabels || gearOpen || aerialOpen || naming || renameSheet || syncOpen || (phone && detailsOpen));
+      const sheetOpen = !!(picker || photoPicker || ask || dialog || textOpen || helpOpen || labelsOpen || shoppingOpen || installSheet || diagramPrint || binLabels || gearOpen || aerialOpen || naming || renameSheet || syncOpen || itemMenu || presetFor || (phone && detailsOpen));
       if (e.key === 'Escape' && !picker && !photoPicker && !sheetOpen) {
         if (findOpen) setFindOpen(false);
         else if (intent) setIntent(undefined);
@@ -664,7 +686,7 @@ export function App() {
         if (to) jumpTo(to);
       } else if (e.key === 'Tab' && !mod && !e.shiftKey) {
         e.preventDefault();
-        openPicker({ parent: selected });
+        plugInto(selected);
       } else if (e.key === 'Enter' && !mod && !onButton) {
         e.preventDefault();
         addBeside(selected);
@@ -789,6 +811,71 @@ export function App() {
     showToast(`Deleted ${id}${childrenCount(id) ? '; what was plugged into it is now unplugged' : ''}`, true);
   };
   const childrenCount = (id: string) => (display ? subtreeIds(display, id).size - 1 : 0);
+
+  /**
+   * "+ Plug in": a new item into it. A mini string (wrap, icicles, net) whose one female, at the
+   * end, is in use offers its parent or a splitter instead of a tap it cannot have (D102).
+   */
+  const plugInto = (id: string, at?: { x: number; y: number }) => {
+    if (display && endInUse(display, id)) {
+      setItemMenu({ target: { kind: 'full', id }, at });
+      return;
+    }
+    openPicker({ parent: id });
+  };
+  /** A 3-way splitter on a full string's end, what was there into its socket 1; then plug in. */
+  const splitterAtEnd = (id: string) => {
+    const p = presetById('split3');
+    const feeds = display ? endInUse(display, id)?.feeds : undefined;
+    if (!p || !feeds) return;
+    act(
+      (d) => splitterOnEnd(d, id, withLook(d, { ...p, isNew: d.copiedFrom ? true : undefined }, false)),
+      (r, next) => {
+        reveal(r.nodeId, next);
+        if (r.nodeId) openPicker({ parent: r.nodeId });
+      },
+    );
+  };
+  /** "+ Female" (zip cord, C9 rooflines, stake lights): tap where on the photo, or one more on the plan. */
+  const addFemale = (id: string) => {
+    const n = display?.nodes[id];
+    if (!n) return;
+    if (mode === 'photo' && photoView && n.placements?.[photoView.id]?.kind === 'path') {
+      setIntent({ type: 'splice', nodeId: id });
+      return;
+    }
+    act(
+      (d) => addInlineFemale(d, id),
+      (_r, next) => {
+        const k = inlineFemales(next.result.display.nodes[id]);
+        showToast(`${id} has ${k} inline female${k === 1 ? '' : 's'} now`, true);
+      },
+    );
+  };
+  const startMove = (id: string) => {
+    if (mode === 'photo') {
+      setIntent({ type: 'move', nodeId: id });
+      return;
+    }
+    setMoving(id);
+    setDetailsOpen(false);
+    showToast(`Now tap where ${id} should plug in`);
+  };
+  const deleteBranch = (id: string) => {
+    act((d) => deleteNode(d, id, true));
+    setSelected(undefined);
+    setDetailsOpen(false);
+    showToast(`Deleted ${id} and everything below it`, true);
+  };
+  const foldAll = () =>
+    updateFolded((f) => {
+      if (display) for (const n of Object.values(display.nodes)) if (n.kind !== 'outlet' && childrenCount(n.id) > 0) f.add(n.id);
+    });
+  /** The menu for an item, socket or spot; an item is selected first, as a click would. */
+  const openItemMenu = (target: MenuTarget, at?: { x: number; y: number }) => {
+    if (target.kind === 'node') setSelected(target.id);
+    setItemMenu({ target, at });
+  };
 
   /**
    * Rename an item: on the plan, in place (mind-map style); on a phone, or on the photo or
@@ -1477,115 +1564,234 @@ export function App() {
     : tag
       ? new Set(Object.values(display.nodes).filter((n) => !n.tags.includes(tag)).map((n) => n.id))
       : undefined;
+  /** On the photo: draw, place, plug in nearby, swap ends, light a bush, join parts, take off (D103). */
+  const photoEntries = (n: DisplayNode, v: PhotoView): MenuEntry[] => {
+    const pl = n.placements?.[v.id];
+    const out: MenuEntry[] = [];
+    const group = 'photo';
+    const name = `${n.id} ${n.label}`;
+    if (drawnAsRun(n)) {
+      const area = pl && pl.kind !== 'point' ? pl.kind === 'area' : drawnAsLights(n) && drawsAsArea(n);
+      const draw = (asArea: boolean) => setIntent({ type: 'draw', nodeId: n.id, name, area: asArea, shape: !asArea && isPostWrap(n) ? 'wrap' : undefined });
+      out.push({ key: 'draw', group, label: `${area ? '🌳' : '✏️'} ${pl && pl.kind !== 'point' ? 'Redraw on photo' : area ? 'Outline on photo' : 'Draw on photo'}`, run: () => draw(area) });
+      const near = nearbyUnplugged(display, v, n.id).length;
+      if (near)
+        out.push({
+          key: 'nearby',
+          group,
+          label: `🔌 Plug in ${near} nearby`,
+          run: () =>
+            act(
+              (d) => plugNearbyIntoCord(d, v, n.id, { autoCord: autoCords, isNew: isNewHere(d) }),
+              (r) => showToast(`Plugged ${(r as ActionResult & { plugged: string[] }).plugged.join(', ')} into ${n.id}, each at its own female`, true),
+            ),
+        });
+      if (pl?.kind === 'path') out.push({ key: 'swap', group, label: '⇄ Swap plug and end', run: () => act((d) => swapEnds(d, n.id, v.id), () => showToast(`Swapped the plug and the end of ${n.id}`, true)) });
+      if (drawnAsLights(n)) out.push({ key: 'bush', group, label: area ? '✏️ Draw as a run' : '🌳 Light a bush', run: () => draw(!area) });
+    } else out.push({ key: 'place', group, label: `📍 ${pl ? 'Move on photo' : 'Place on photo'}`, run: () => setIntent({ type: 'place', nodeId: n.id, name }) });
+    if (runParts(n)?.includes(v.id)) {
+      out.push({ key: 'unjoin', group, label: 'Not one strand', run: () => act((d) => setRunParts(d, n.id, null), () => showToast(`Each photo shows ${n.id} on its own again`, true)) });
+    } else {
+      const before = pl?.kind === 'path' ? partBefore(display, n, v.id) : undefined;
+      if (before)
+        out.push({
+          key: 'join',
+          group,
+          label: `🔗 Carries on from ${before.name}`,
+          run: () =>
+            act(
+              (d) => setRunParts(d, n.id, [...(runParts(d.nodes[n.id]) ?? [before.id]), v.id]),
+              (_r, next) => showToast(`${n.id} is one strand: ${partNames(next.result.display, next.result.display.nodes[n.id])}. Its lengths add up.`, true),
+            ),
+        });
+    }
+    if (pl) out.push({ key: 'remove', group, label: 'Remove from photo', run: () => act((d) => setPlacement(d, n.id, v.id, null)) });
+    return out;
+  };
+
+  /** Everything you can do with an item: the ⋯ menu, a right-click, or press and hold (D103). */
+  const nodeEntries = (n: DisplayNode): MenuEntry[] => {
+    const up = homeLink(display, n.id);
+    const parentId = up?.kind === 'power' ? up.from : undefined;
+    const below = childrenCount(n.id);
+    const out: MenuEntry[] = [{ key: 'plug', group: 'plug', label: '+ Plug in', hint: 'Tab', run: () => plugInto(n.id) }];
+    if (parentId) out.push({ key: 'beside', group: 'plug', label: `+ Into ${parentId}`, hint: 'Enter', run: () => addBeside(n.id) });
+    if (takesInlineFemales(n)) out.push({ key: 'female', group: 'plug', label: '+ Female', run: () => addFemale(n.id) });
+    if (mode === 'photo' && photoView) out.push(...photoEntries(n, photoView));
+    else if (mode === 'plan' && (display.views ?? []).some((v) => n.placements?.[v.id]))
+      out.push({ key: 'onphoto', group: 'photo', label: '📷 On photo', run: () => showFromInstall(n.id) });
+    out.push(
+      { key: 'rename', group: 'edit', label: 'Rename', hint: 'F2', run: () => startRename(n.id) },
+      { key: 'duplicate', group: 'edit', label: 'Duplicate', hint: 'Ctrl+D', run: () => duplicateSelected(n.id) },
+      { key: 'move', group: 'edit', label: 'Move…', run: () => startMove(n.id) },
+    );
+    if (below > 0 || folded.has(n.id))
+      out.push({ key: 'fold', group: 'edit', label: folded.has(n.id) ? `Unfold (${below})` : 'Fold', hint: 'Space', run: () => toggleFold(n.id) });
+    out.push({
+      key: 'installed',
+      group: 'state',
+      label: 'Installed',
+      on: n.status !== 'planned',
+      run: () => act((d) => updateNode(d, n.id, { status: n.status === 'planned' ? 'installed' : 'planned' })),
+    });
+    if (n.kind === 'outlet') out.push({ key: 'gfci', group: 'state', label: 'GFCI', on: !!n.gfci, run: () => act((d) => updateNode(d, n.id, { gfci: n.gfci ? undefined : true })) });
+    else out.push({ key: 'fix', group: 'state', label: '🔧 Needs fixing', on: !!n.fix, run: () => act((d) => updateNode(d, n.id, { fix: n.fix ? undefined : 'Needs fixing' })) });
+    if (phone)
+      out.push({
+        key: 'details',
+        group: 'more',
+        label: 'Details…',
+        run: () => {
+          setSelected(n.id);
+          setDetailsOpen(true);
+        },
+      });
+    if (up) out.push({ key: 'unplug', group: 'more', label: 'Unplug', run: () => act((d) => unplug(d, n.id), (r, next) => reveal(r.nodeId, next)) });
+    out.push({ key: 'preset', group: 'more', label: 'Save as preset…', run: () => setPresetFor(n.id) });
+    if (n.kind !== 'outlet') out.push({ key: 'label', group: 'more', label: '🏷 Print a label', run: () => setLabels({ scope: `item:${n.id}` }) });
+    out.push({ key: 'delete', group: 'delete', label: 'Delete', hint: 'Del', danger: true, run: () => deleteSelected(n.id) });
+    if (below > 0) out.push({ key: 'delete-all', group: 'delete', label: `Delete with ${below} below`, danger: true, run: () => deleteBranch(n.id) });
+    return out;
+  };
+
+  /** The menu's title, note and entries for what it was opened on. */
+  const menuFor = (t: MenuTarget): { title: string; note?: string; entries: MenuEntry[] } | undefined => {
+    if (t.kind === 'node') {
+      const n = display.nodes[t.id];
+      return n && { title: `${n.id} ${n.label}`.trim(), entries: nodeEntries(n) };
+    }
+    if (t.kind === 'full') {
+      const n = display.nodes[t.id];
+      const full = n && endInUse(display, n.id);
+      if (!full) return undefined;
+      const up = homeLink(display, n.id);
+      const parentId = up?.kind === 'power' ? up.from : undefined;
+      return {
+        title: `Plug into ${n.id}?`,
+        note: `${n.id}'s end female is in use (it feeds ${full.feeds}). ${n.label || 'It'} has one female, at the end: no inline females on mini strings, wraps, icicles or nets.`,
+        entries: [
+          ...(parentId ? [{ key: 'parent', label: `+ Into ${parentId} instead`, run: () => openPicker({ parent: parentId }, n.id) }] : []),
+          { key: 'splitter', label: `+ Splitter on ${n.id}'s end`, run: () => splitterAtEnd(n.id) },
+        ],
+      };
+    }
+    if (t.kind === 'socket') {
+      const where = `${t.parent} ${t.port ? t.port.replace(/^tap(\d+)$/, 'tap $1') : 'socket'}`;
+      const out: MenuEntry[] = [{ key: 'add', label: '+ Plug something in here', run: () => openPicker({ parent: t.parent, port: t.port }) }];
+      if (mode === 'photo' && t.port) {
+        const port = t.port;
+        out.push({ key: 'connect', label: 'Plug in something on the photo', run: () => setIntent({ type: 'connect', parentId: t.parent, port }) });
+        if (t.index !== undefined) {
+          const index = t.index;
+          out.push({ key: 'off', label: 'Take this female off', danger: true, group: 'off', run: () => dropFemale(t.parent, index) });
+        }
+      }
+      return { title: t.port ? `Open female ${where}` : `Free socket on ${t.parent}`, entries: out };
+    }
+    const undoEntry: MenuEntry[] = hist.past.length ? [{ key: 'undo', group: 'undo', label: '↶ Undo', hint: 'Ctrl+Z', run: doUndo }] : [];
+    if (t.kind === 'plan')
+      return {
+        title: 'Plan',
+        entries: [
+          { key: 'outlet', label: '+ Outlet', run: () => openPicker({ parent: null }) },
+          { key: 'find', label: 'Find…', hint: '/', run: () => setFindOpen(true) },
+          { key: 'fit', group: 'view', label: 'Fit to screen', run: () => setFitNonce((k) => k + 1) },
+          { key: 'fold', group: 'view', label: 'Fold all branches', run: foldAll },
+          { key: 'unfold', group: 'view', label: 'Unfold all', run: () => updateFolded((f) => f.clear()) },
+          ...undoEntry,
+        ],
+      };
+    return {
+      title: 'Here on the photo',
+      entries: [
+        {
+          key: 'add',
+          label: '+ Add item or lights here',
+          run: () => {
+            setPhotoPickAt(t.at);
+            setPhotoPicker(true);
+          },
+        },
+        { key: 'measure', label: '📏 Measure the photo', run: () => setIntent({ type: 'scale' }) },
+        ...undoEntry,
+      ],
+    };
+  };
+
   const selBarShown = !!selNode && !moving && !intent && mode !== 'install';
-  const selParent = selNode ? homeLink(display, selNode.id) : undefined;
+  // The second button: what fits this item here (D103). Everything else is in ⋯.
+  const selLead = ((): MenuEntry | undefined => {
+    if (!selNode) return undefined;
+    const all = nodeEntries(selNode);
+    const by = (k: string) => all.find((e) => e.key === k);
+    if (mode === 'photo' && photoView) {
+      const pl = selNode.placements?.[photoView.id];
+      if (!pl) return by('draw') ?? by('place');
+      return by('nearby') ?? (pl.kind === 'path' ? by('female') : undefined) ?? by('draw') ?? by('place');
+    }
+    return by('female') ?? by('beside');
+  })();
+  const selShort = mode === 'photo' && photoView && selNode?.kind === 'cord' ? wiringLines(display, photoView).find((l) => l.short && l.via.includes(selNode.id))?.short : undefined;
+  const selFromPhoto = ((): { ft: number; parts?: boolean } | undefined => {
+    if (!selNode || mode !== 'photo' || !photoView) return undefined;
+    if (runParts(selNode)?.includes(photoView.id)) {
+      const ft = partsLengthFt(display, selNode)?.ft;
+      return ft ? { ft, parts: true } : undefined;
+    }
+    const pl = selNode.placements?.[photoView.id];
+    const ft = pl ? runLengthFt(pl, photoView, selNode.smooth, scaleOnFor(photoView, selNode, pl)) : undefined;
+    return ft ? { ft } : undefined;
+  })();
   const selBar = selNode && selBarShown && (
     <SelectionBar
       node={selNode}
-      parentId={selParent?.kind === 'power' ? selParent.from : undefined}
-      below={childrenCount(selNode.id)}
-      folded={folded.has(selNode.id)}
       detailsOpen={detailsOpen}
       onDetails={phone ? () => setDetailsOpen((o) => !o) : undefined}
-      onPlugIn={() => openPicker({ parent: selNode.id })}
-      onAddBeside={() => addBeside(selNode.id)}
-      onDuplicate={() => duplicateSelected(selNode.id)}
+      onPlugIn={() => plugInto(selNode.id)}
+      lead={selLead}
+      onMore={(at) => setItemMenu({ target: { kind: 'node', id: selNode.id }, at })}
       onRename={() => startRename(selNode.id)}
+      note={mode === 'photo' && photoView && runParts(selNode)?.includes(photoView.id) ? `🔗 ${partNames(display, selNode)}` : undefined}
+      alert={
+        selShort &&
+        (selShort.fix ? (
+          <button
+            type="button"
+            className="danger-solid selbar-alert"
+            onClick={() =>
+              act(
+                (d) => updateNode(d, selNode.id, { lengthFt: selShort.fix!, lengthApprox: undefined }),
+                () => showToast(`${selNode.id} is now a ${selShort.fix} ft cord`, true),
+              )
+            }
+          >
+            📏 Needs ~{selShort.need} ft: use a {selShort.fix} ft cord
+          </button>
+        ) : (
+          <span className="short-note selbar-alert">
+            The cords here add up to {selShort.have} ft; this gap needs about {selShort.need} ft.
+          </span>
+        ))
+      }
       places={needsPlace(display, selNode) ? placeChoices(display, selNode) : undefined}
       onPlace={(name) => {
         commitRename(selNode.id, name);
         showToast(`${selNode.id} is now “${name}”`, true);
       }}
-      onMove={() => {
-        if (mode === 'photo') {
-          setIntent({ type: 'move', nodeId: selNode.id });
-          return;
-        }
-        setMoving(selNode.id);
-        setDetailsOpen(false);
-        showToast(`Now tap where ${selNode.id} should plug in`);
-      }}
-      onFold={() => toggleFold(selNode.id)}
-      onDelete={() => deleteSelected(selNode.id)}
       onClose={() => {
         setSelected(undefined);
         setDetailsOpen(false);
       }}
-      extra={
-        mode === 'photo' && photoView ? (
-          <PhotoNodeActions
-            placement={selNode.placements?.[photoView.id]}
-            lengthFt={
-              runParts(selNode)?.includes(photoView.id)
-                ? partsLengthFt(display, selNode)?.ft
-                : selNode.placements?.[photoView.id]
-                  ? runLengthFt(selNode.placements[photoView.id], photoView, selNode.smooth, scaleOnFor(photoView, selNode, selNode.placements[photoView.id]))
-                  : undefined
-            }
-            parts={runParts(selNode)?.includes(photoView.id) ? partNames(display, selNode) : undefined}
-            joinWith={selNode.placements?.[photoView.id]?.kind === 'path' ? partBefore(display, selNode, photoView.id)?.name : undefined}
-            onJoin={() => {
-              const before = partBefore(display, selNode, photoView.id);
-              if (!before) return;
-              act(
-                (d) => setRunParts(d, selNode.id, [...(runParts(d.nodes[selNode.id]) ?? [before.id]), photoView.id]),
-                (_r, next) => showToast(`${selNode.id} is one strand: ${partNames(next.result.display, next.result.display.nodes[selNode.id])}. Its lengths add up.`, true),
-              );
-            }}
-            onUnjoin={() => act((d) => setRunParts(d, selNode.id, null), () => showToast(`Each photo shows ${selNode.id} on its own again`, true))}
-            drawn={drawnAsRun(selNode)}
-            canBush={drawnAsLights(selNode)}
-            canSplice={isRun(selNode) && selNode.placements?.[photoView.id]?.kind === 'path'}
-            nearby={nearbyUnplugged(display, photoView, selNode.id).length}
-            onPlugNearby={() =>
-              act(
-                (d) => plugNearbyIntoCord(d, photoView, selNode.id, { autoCord: autoCords, isNew: isNewHere(d) }),
-                (r) => {
-                  const n = (r as ActionResult & { plugged: string[] }).plugged;
-                  showToast(`Plugged ${n.join(', ')} into ${selNode.id}, each at its own female`, true);
-                },
-              )
-            }
-            onSplice={() => setIntent({ type: 'splice', nodeId: selNode.id })}
-            onSwapEnds={() => act((d) => swapEnds(d, selNode.id, photoView.id), () => showToast(`Swapped the plug and the end of ${selNode.id}`, true))}
-            onPlace={() => setIntent({ type: 'place', nodeId: selNode.id, name: `${selNode.id} ${selNode.label}` })}
-            onDraw={(area) => setIntent({ type: 'draw', nodeId: selNode.id, name: `${selNode.id} ${selNode.label}`, area, shape: !area && isPostWrap(selNode) ? 'wrap' : undefined })}
-            defaultArea={drawnAsLights(selNode) && drawsAsArea(selNode)}
-            onRemove={() => act((d) => setPlacement(d, selNode.id, photoView.id, null))}
-            onUseLength={(ft) => act((d) => updateNode(d, selNode.id, { lengthFt: ft, lengthApprox: true }))}
-            short={selNode.kind === 'cord' ? wiringLines(display, photoView).find((l) => l.short && l.via.includes(selNode.id))?.short : undefined}
-            onFixShort={(ft) =>
-              act(
-                (d) => updateNode(d, selNode.id, { lengthFt: ft, lengthApprox: undefined }),
-                () => showToast(`${selNode.id} is now a ${ft} ft cord`, true),
-              )
-            }
-          />
-        ) : mode === 'plan' && (display.views ?? []).some((v) => selNode.placements?.[v.id]) ? (
-          <button type="button" onClick={() => showFromInstall(selNode.id)} title="Open the photo it is drawn on, with it selected">
-            📷 On photo
-          </button>
-        ) : undefined
-      }
     />
   );
   const nodePanel = selNode && (
     <NodePanel
       key={selNode.id}
       node={selNode}
-      below={childrenCount(selNode.id)}
-      plugged={!!selParent}
+      fromPhoto={selFromPhoto}
       onPatch={(patch: NodePatch) => act((d) => updateNode(d, selNode.id, patch))}
       onLabel={() => setLabels({ scope: `item:${selNode.id}` })}
       onKind={(kind: NodeKind) => act((d) => changeKind(d, selNode.id, kind), (r) => setSelected(r.nodeId))}
-      onUnplug={() => act((d) => unplug(d, selNode.id), (r, next) => reveal(r.nodeId, next))}
-      onDeleteBranch={() => {
-        act((d) => deleteNode(d, selNode.id, true));
-        setSelected(undefined);
-        setDetailsOpen(false);
-        showToast(`Deleted ${selNode.id} and everything below it`, true);
-      }}
-      onSaveAsPreset={(name, icon) => void saveAsPreset(selNode.id, name, icon)}
       onLook={(opts) => act((d) => ({ display: rememberLook(updateNode(d, selNode.id, lightPatch(d.nodes[selNode.id], opts)).display, selNode, opts), nodeId: selNode.id }))}
       sameKindCount={sameKind(display, selNode).length}
       onLookAll={(opts) => {
@@ -1594,6 +1800,7 @@ export function App() {
       }}
     />
   );
+  const menuNow = itemMenu ? menuFor(itemMenu.target) : undefined;
 
   return (
     <div className={`app${phone && mode === 'photo' && intent ? ' photo-focus' : ''}`}>
@@ -1944,6 +2151,7 @@ export function App() {
                 setSelected(id);
                 if (!id) setDetailsOpen(false);
               }}
+              onMenu={openItemMenu}
               intent={intent}
               setIntent={setIntent}
               onAddItem={() => setPhotoPicker(true)}
@@ -2030,7 +2238,7 @@ export function App() {
             />
           ) : (
             <>
-              {canDrag && !phone && <Palette selectedId={selected} custom={custom} onPick={(p) => selected && addPreset(p, { parent: selected })} />}
+              {canDrag && !phone && paletteOpen && <Palette selectedId={selected} custom={custom} onPick={(p) => selected && addPreset(p, { parent: selected })} onClose={() => togglePalette(false)} />}
               <div className="diagram-wrap">
                 <Diagram
                   layout={layout}
@@ -2038,7 +2246,8 @@ export function App() {
                   onSelect={selectFromDiagram}
                   fitKey={`${doc.id}:${activeView}:${fitNonce}`}
                   centerRequest={centerRequest}
-                  onAdd={openPicker}
+                  onAdd={(t) => (t.parent && t.port === undefined ? plugInto(t.parent) : openPicker(t))}
+                  onMenu={openItemMenu}
                   onReplug={doReplug}
                   movingId={moving}
                   onCancelMove={() => setMoving(undefined)}
@@ -2053,6 +2262,8 @@ export function App() {
                   redo={{ can: hist.future.length > 0, run: doRedo }}
                   onExportSvg={exportSvg}
                   onDirection={setDirection}
+                  onPalette={canDrag && !phone ? () => togglePalette(!paletteOpen) : undefined}
+                  paletteOpen={paletteOpen}
                   onExportPng={exportPng}
                   renamingId={renaming}
                   onStartRename={(id) => {
@@ -2062,11 +2273,7 @@ export function App() {
                   }}
                   onRename={commitRename}
                   onUnfold={(id) => updateFolded((f) => f.delete(id))}
-                  onFoldAll={() =>
-                    updateFolded((f) => {
-                      for (const n of Object.values(display.nodes)) if (n.kind !== 'outlet' && childrenCount(n.id) > 0) f.add(n.id);
-                    })
-                  }
+                  onFoldAll={foldAll}
                   onUnfoldAll={() => updateFolded((f) => f.clear())}
                   onFind={() => setFindOpen(true)}
                   onHelp={() => setHelpOpen(true)}
@@ -2131,6 +2338,23 @@ export function App() {
         <Sheet title={`${selNode.id} details`} onClose={() => setDetailsOpen(false)}>
           {nodePanel}
         </Sheet>
+      )}
+      {itemMenu && menuNow && (
+        <ItemMenu title={menuNow.title} note={menuNow.note} entries={menuNow.entries} at={itemMenu.at} sheet={phone} onClose={() => setItemMenu(null)} />
+      )}
+      {presetFor && display.nodes[presetFor] && (
+        <NameDialog
+          heading={`Save ${presetFor} as a preset`}
+          current={display.nodes[presetFor].label}
+          label="Preset name"
+          hint={`Saves the kind, name, length, socket count and colour for your next ${display.nodes[presetFor].kind === 'load' ? 'lights' : 'gear'}: not its connections or status.`}
+          onSave={(name) => {
+            const id = presetFor;
+            setPresetFor(undefined);
+            void saveAsPreset(id, name, iconFor(display.nodes[id]));
+          }}
+          onClose={() => setPresetFor(undefined)}
+        />
       )}
       {textOpen && (
         <TextSheet
@@ -2303,11 +2527,18 @@ export function App() {
           custom={custom}
           onDeleteCustom={(p) => void deletePreset(p)}
           lead={photoView && <StartHere display={display} view={photoView} onPlace={(it) => { setPhotoPicker(false); setIntent(it); }} />}
-          onClose={() => setPhotoPicker(false)}
+          onClose={() => {
+            setPhotoPicker(false);
+            setPhotoPickAt(undefined);
+          }}
           onPick={(p) => {
             setPhotoPicker(false);
+            setPhotoPickAt(undefined);
             // Lights are drawn along the house (or around a bush); everything else is placed with a tap.
-            setIntent(photoIntentFor(p));
+            const it = photoIntentFor(p);
+            // From a spot's menu (D103): placed right there, or the strand starts there.
+            if (photoPickAt && it.type === 'place') placePoint(it, photoPickAt);
+            else setIntent(photoPickAt && it.type === 'draw' ? { ...it, start: photoPickAt } : it);
           }}
         />
       )}
@@ -2377,112 +2608,6 @@ export function App() {
         </div>
       )}
     </div>
-  );
-}
-
-function PhotoNodeActions(props: {
-  placement?: Placement;
-  lengthFt?: number;
-  /** One strand drawn in parts (D89): its photos in order, "Front → Left side". */
-  parts?: string;
-  /** Drawn on another photo too: the photo it could carry on from. */
-  joinWith?: string;
-  onJoin?: () => void;
-  onUnjoin?: () => void;
-  /** Drawn as a run (lights, zip cord) rather than placed as a marker. */
-  drawn: boolean;
-  /** Lights can also light a bush. */
-  canBush: boolean;
-  /** A run drawn on this photo: inline females can be spliced in. */
-  canSplice: boolean;
-  /** A zip cord: unplugged items close to it that "Plug in nearby" would plug in. */
-  nearby?: number;
-  onPlugNearby?: () => void;
-  /** Lights that are outlined as a bush (net lights, wraps) rather than drawn as a run. */
-  defaultArea: boolean;
-  onPlace: () => void;
-  onDraw: (area: boolean) => void;
-  onSplice: () => void;
-  onSwapEnds: () => void;
-  onRemove: () => void;
-  onUseLength: (ft: number) => void;
-  /** A cord that no longer reaches on this photo (see WiringLine.short). */
-  short?: { have: number; need: number; fix?: number };
-  onFixShort: (ft: number) => void;
-}) {
-  const { placement, lengthFt, drawn, canBush, defaultArea, short } = props;
-  const ft = lengthFt !== undefined ? Math.round(lengthFt) : undefined;
-  const area = placement && placement.kind !== 'point' ? placement.kind === 'area' : defaultArea;
-  return (
-    <>
-      {short &&
-        (short.fix ? (
-          <button type="button" className="danger-solid" onClick={() => props.onFixShort(short.fix!)}>
-            📏 Needs ~{short.need} ft: use a {short.fix} ft cord
-          </button>
-        ) : (
-          <span className="short-note">
-            The cords here add up to {short.have} ft; this gap needs about {short.need} ft.
-          </span>
-        ))}
-      {drawn ? (
-        <>
-          <button type="button" className="primary" onClick={() => props.onDraw(area)}>
-            {area ? '🌳' : '✏️'} {placement && placement.kind !== 'point' ? 'Redraw on photo' : area ? 'Outline on photo' : 'Draw on photo'}
-          </button>
-          {!!props.nearby && (
-            <button type="button" className="primary" onClick={props.onPlugNearby}>
-              🔌 Plug in {props.nearby} nearby
-            </button>
-          )}
-          {props.canSplice && (
-            <button type="button" onClick={props.onSplice}>
-              ✂️ Add inline female
-            </button>
-          )}
-          {placement?.kind === 'path' && (
-            <button type="button" onClick={props.onSwapEnds} title="Make the other end the plug (male) end">
-              ⇄ Swap plug and end
-            </button>
-          )}
-          {canBush && (
-            <button type="button" onClick={() => props.onDraw(!area)}>
-              {area ? '✏️ Draw as a run' : '🌳 Light a bush'}
-            </button>
-          )}
-        </>
-      ) : (
-        <button type="button" className={placement ? '' : 'primary'} onClick={props.onPlace}>
-          📍 {placement ? 'Move on photo' : 'Place on photo'}
-        </button>
-      )}
-      {placement && (
-        <button type="button" onClick={props.onRemove}>
-          Remove from photo
-        </button>
-      )}
-      {props.parts ? (
-        <>
-          <span className="parts-note" title="One strand drawn in parts on several photos: its lengths add up">
-            🔗 {props.parts}
-          </span>
-          <button type="button" onClick={props.onUnjoin} title="Show the same lights on each photo instead">
-            Not one strand
-          </button>
-        </>
-      ) : (
-        props.joinWith && (
-          <button type="button" onClick={props.onJoin} title={`It goes on from ${props.joinWith} round the house: one strand, its lengths add up`}>
-            🔗 Carries on from {props.joinWith}
-          </button>
-        )
-      )}
-      {ft !== undefined && ft > 0 && (
-        <button type="button" onClick={() => props.onUseLength(ft)}>
-          Use ~{ft} ft as length{props.parts ? ' (all parts)' : ''}
-        </button>
-      )}
-    </>
   );
 }
 

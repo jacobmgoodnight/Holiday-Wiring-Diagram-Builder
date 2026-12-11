@@ -142,6 +142,9 @@ test.describe('desktop', () => {
     await newDisplay(page);
     await setText(page, '# Palette\nO01 Porch\n  S01 2-way splitter\n');
     await page.getByRole('button', { name: 'Fit', exact: true }).click();
+    // The strip is folded away until asked for (D104).
+    await expect(page.locator('.palette')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Drag items' }).click();
     await page.locator('.pal', { hasText: 'Inflatable' }).dragTo(node(page, 'Unused socket 2 on S01'));
     await expectText(page, '# Palette\nO01 Porch\n  S01 2-way splitter\n    2: Inflatable\n');
   });

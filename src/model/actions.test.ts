@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { buildDisplay } from '../outline/build';
 import { syncFromModel } from '../outline/sync';
 import { PRESETS, presetById, searchPresets } from '../presets/presets';
-import { ActionError, addNode, changeKind, deleteNode, replug, subtreeIds, unplug, updateNode } from './actions';
-import { socketLabels, unusedSockets } from './graph';
+import { ActionError, addInlineFemale, addNode, changeKind, deleteNode, replug, splitterOnEnd, subtreeIds, unplug, updateNode } from './actions';
+import { endFemaleOnly, endInUse, socketLabels, takesInlineFemales, unusedSockets } from './graph';
 import { COALESCE_MS, HISTORY_LIMIT, initHistory, push, redo, undo } from './history';
 import type { Display } from './types';
 
@@ -206,5 +206,70 @@ describe('presets', () => {
     expect(searchPresets('kasa').map((p) => p.id)).toEqual(['smartplug', 'smartplug2']);
     expect(searchPresets('candy').map((p) => p.id)).toEqual(['pathway']);
     expect(searchPresets('')).toHaveLength(PRESETS.length);
+  });
+});
+
+describe('inline females only on zip cord, C9 and stakes (D102)', () => {
+  const plan = (body: string) => buildDisplay(`# Test\nO01 Outlet\n${body}`, { id: 't' }).display;
+
+  it('knows which runs take inline females', () => {
+    const d = plan('  C01 SPT-1 zip cord [spt]\n  L01 C9 stringer [c9]\n  L02 Pathway lights [pathway]\n  L03 Mini lights [mini]\n  L04 Icicle lights [icicle]\n  L05 Mega tree [tree]\n');
+    const kinds = Object.fromEntries(Object.values(d.nodes).map((n) => [n.id, takesInlineFemales(n)]));
+    expect(kinds).toMatchObject({ C01: true, L01: true, L02: true, L03: false, L04: false, L05: false, O01: false });
+    expect(endFemaleOnly(d.nodes.L03)).toBe(true);
+    expect(endFemaleOnly(d.nodes.L01)).toBe(false);
+  });
+
+  it('will not add a tap to a full mini string: it says to use its parent or a splitter', () => {
+    let d = buildDisplay('# Test\nO01 Outlet\n', { id: 't' }).display;
+    d = syncFromModel(addNode(d, preset('split3'), { parent: 'O01' }).display).result.display;
+    d = syncFromModel(addNode(d, preset('mini'), { parent: 'S01' }).display).result.display;
+    d = syncFromModel(addNode(d, preset('mini'), { parent: 'L01' }).display).result.display;
+    expect(endInUse(d, 'L01')).toEqual({ feeds: 'L02', port: 'end' });
+    expect(() => addNode(d, preset('mini'), { parent: 'L01' })).toThrow("L01's end female is in use (it feeds L02). Plug into S01 instead, or put a splitter on L01's end.");
+    expect(() => replug(d, 'S01', { parent: 'L02' })).toThrow(ActionError);
+    // A zip cord still gets another tap, with a warning, as before.
+    d = syncFromModel(addNode(d, { ...preset('spt'), outputs: 1 }, { parent: 'S01' }).display).result.display;
+    d = syncFromModel(addNode(d, preset('mini'), { parent: 'C01' }).display).result.display;
+    expect(addNode(d, preset('mini'), { parent: 'C01' }).warning).toMatch(/adds another tap/);
+  });
+
+  const build = (steps: [string, string][]) => {
+    let d = buildDisplay('# Test\nO01 Outlet\n', { id: 't' }).display;
+    for (const [id, parent] of steps) d = syncFromModel(addNode(d, preset(id), { parent }).display).result.display;
+    return d;
+  };
+
+  it('puts a splitter on the end, moving what was there into socket 1', () => {
+    let d = build([
+      ['mini', 'O01'],
+      ['mini', 'L01'],
+    ]);
+    const r = splitterOnEnd(d, 'L01', preset('split3'));
+    d = syncFromModel(r.display).result.display;
+    expect(r.nodeId).toBe('S01');
+    expect(text(d)).toBe('# Test\nO01 Outlet\n  Mini lights\n    S01 3-way splitter\n      Mini lights\n');
+    expect(endInUse(d, 'L01')?.feeds).toBe('S01'); // the splitter is on its end now
+    expect(() => addNode(d, preset('mini'), { parent: 'S01' })).not.toThrow();
+  });
+
+  it('adds a female on the Plan only where it can go; old taps on a mini stay', () => {
+    let d = build([
+      ['spt', 'O01'],
+      ['mini', 'O01'],
+    ]);
+    d = updateNode(d, 'L01', { outputs: 3 }).display; // an older plan gave it two taps
+    expect(addInlineFemale(d, 'C01').display.nodes.C01.outputs).toBe(4);
+    expect(() => addInlineFemale(d, 'L01')).toThrow(/one female, at the end/);
+    expect(d.nodes.L01.outputs).toBe(3);
+    // Its taps can still be used; only when all three are full does it say so.
+    d = build([
+      ['mini', 'O01'],
+      ['mini', 'L01'],
+    ]);
+    d = updateNode(d, 'L01', { outputs: 2 }).display;
+    expect(endInUse(d, 'L01')).toBeUndefined();
+    d = syncFromModel(addNode(d, preset('mini'), { parent: 'L01' }).display).result.display;
+    expect(endInUse(d, 'L01')?.feeds).toBeDefined();
   });
 });
