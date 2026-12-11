@@ -1,5 +1,5 @@
 import { type Locator, type Page, expect, test } from '@playwright/test';
-import { newDisplay } from './helpers';
+import { newDisplay, photoAdd } from './helpers';
 
 /**
  * Measure from above, offline: drawn tiles stand in for the aerial photos, and a fixed answer for
@@ -157,7 +157,7 @@ test('measure from above: "I\'m at the house" uses this device\'s location; noth
 
 test('drawing helpers (follow and suggest edges) are off until turned on, and small', async ({ page }) => {
   await sampleHouse(page);
-  await page.getByRole('button', { name: '✏️ Draw lights' }).click();
+  await photoAdd(page, '✏️ Draw lights');
   await page.getByRole('button', { name: 'Draw C9 stringer' }).click();
   const helpers = page.getByRole('group', { name: 'Drawing helpers' });
   await expect(helpers.getByRole('button', { name: 'Follow edges' })).toHaveAttribute('aria-pressed', 'false');
@@ -277,7 +277,7 @@ test('measure from above: a big property can use the view from above as a photo,
   expect(Math.max(...size)).toBeLessThanOrEqual(2048);
 
   // A run drawn across it has a length in feet, from the map's scale.
-  await page.getByRole('button', { name: '✏️ Draw lights' }).click();
+  await photoAdd(page, '✏️ Draw lights');
   await page.getByRole('button', { name: 'Draw C9 stringer' }).click();
   // On a phone the photo re-fits as the drawing bar comes and goes: click where it is now.
   for (const fx of [0.1, 0.9]) {

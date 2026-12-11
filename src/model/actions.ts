@@ -2,7 +2,7 @@
  * Graph actions used by the diagram (tap/drag) editor. Pure: each returns a new Display.
  * Connections only change through these explicit actions; layout never changes them.
  */
-import { isRun, powerChildren, socketLabels } from './graph';
+import { endInUse, isRun, powerChildren, socketLabels, takesInlineFemales } from './graph';
 import type { Display, DisplayNode, Link, LoadCategory, NodeKind } from './types';
 import { ID_PREFIX } from './types';
 
@@ -119,6 +119,44 @@ function makeRoot(display: Display, node: DisplayNode) {
   if (node.blankBefore === undefined) delete node.blankBefore;
 }
 
+/**
+ * "L05's end female is in use (it feeds L06): plug into S01 instead, or put a splitter on its
+ * end." Mini strings and the like take no inline females (D102).
+ */
+export function endInUseText(display: Display, runId: string, feeds: string): string {
+  const up = homeLink(display, runId);
+  const parent = up?.kind === 'power' ? up.from : undefined;
+  return `${runId}'s end female is in use (it feeds ${feeds}). ${parent ? `Plug into ${parent} instead, or put` : 'Put'} a splitter on ${runId}'s end.`;
+}
+
+/**
+ * Put a splitter on the end of a full end-female-only string (D102): the splitter plugs into
+ * its end female and what was there moves into the splitter's socket 1, so one more thing can
+ * plug in. Returns the splitter as nodeId.
+ */
+export function splitterOnEnd(display: Display, runId: string, splitter: NewItem): ActionResult {
+  const full = endInUse(display, runId);
+  if (!full) throw new ActionError(`${runId}'s end female is free: plug into it`);
+  const made = addNode(display, splitter, { parent: null });
+  const sid = made.nodeId!;
+  const moved = replug(made.display, full.feeds, { parent: sid });
+  const placed = replug(moved.display, sid, { parent: runId, port: full.port });
+  return { display: placed.display, nodeId: sid };
+}
+
+/**
+ * One more inline female on a zip cord, C9 roofline or stake lights (Plan's "+ Female"): the
+ * taps come before the end female. Mini strings and the like have none (D102).
+ */
+export function addInlineFemale(display: Display, id: string): ActionResult {
+  const n = display.nodes[id];
+  if (!n) throw new ActionError(`No item ${id}`);
+  if (!takesInlineFemales(n)) throw new ActionError(`${id} has one female, at the end. Only zip cord, C9 rooflines and stake lights take inline females.`);
+  const end = n.endFemale !== false;
+  const taps = n.outputs === undefined ? 0 : Math.max(0, n.outputs - (end ? 1 : 0));
+  return updateNode(display, id, { outputs: taps + 1 + (end ? 1 : 0) });
+}
+
 /** Plug `childId` into `target` (mutates `d`). Returns a warning if the socket was taken. */
 function attach(d: Display, childId: string, target: Target): string | undefined {
   const child = d.nodes[childId];
@@ -140,6 +178,9 @@ function attach(d: Display, childId: string, target: Target): string | undefined
       delete placeholder.src;
       return undefined;
     }
+    // A mini string, wrap, icicle or net has one female, at the end (D102): no extra tap.
+    const full = endInUse(d, parent);
+    if (full) throw new ActionError(endInUseText(d, parent, full.feeds));
     const outputs = d.nodes[parent].outputs;
     const used = kids.filter((l) => l.to).length;
     if (outputs !== undefined && used >= outputs) {

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { expectText, newDisplay, openDetails, setText } from './helpers';
+import { expectText, itemAction, newDisplay, openDetails, setText } from './helpers';
 
 const halloween = readFileSync(new URL('../fixtures/halloween-2026.outline.txt', import.meta.url), 'utf8');
 const node = (page: Page, label: string) => page.locator(`.react-flow__node[aria-label^="${label}"]`);
@@ -123,7 +123,7 @@ test.describe('desktop', () => {
 test.describe('phone', () => {
   test.skip(({ isMobile }) => !isMobile, 'touch layout');
 
-  test('the selection bar does the common things in one tap', async ({ page }) => {
+  test('the selection bar does the common things in one tap; the rest are in its ⋯ menu', async ({ page }) => {
     await page.goto('./');
     await newDisplay(page);
     await setText(page, '# P\nO01 Porch\n  S01 3-way splitter\n    Spotlight\n');
@@ -131,19 +131,19 @@ test.describe('phone', () => {
     await node(page, 'L01').click();
     const bar = page.getByRole('region', { name: 'Selected L01' });
     await expect(bar).toBeVisible();
-    await bar.getByRole('button', { name: 'Duplicate' }).click();
+    await itemAction(page, 'L01', 'Duplicate');
     await expect(page.getByRole('region', { name: 'Selected L02' })).toBeVisible();
     await page.getByRole('region', { name: 'Selected L02' }).getByRole('button', { name: '+ Into S01' }).click();
     await pick(page, 'Another Spotlight').click();
     await expectText(page, '# P\nO01 Porch\n  S01 3-way splitter\n    Spotlight\n    Spotlight\n    Spotlight\n');
 
-    // Details open in a sheet; Fold from the bar; tap the "+3" pill to unfold.
+    // Details open in a sheet; Fold from the ⋯ menu; tap the "+3" pill to unfold.
     await page.getByRole('button', { name: 'Fit', exact: true }).click();
     await node(page, 'S01').click();
     const details = await openDetails(page, 'S01');
     await expect(details.getByLabel('Sockets')).toHaveValue('3');
     await page.keyboard.press('Escape');
-    await page.getByRole('region', { name: 'Selected S01' }).getByRole('button', { name: 'Fold' }).click();
+    await itemAction(page, 'S01', 'Fold');
     await expect(node(page, 'L01')).toHaveCount(0);
     await page.getByRole('button', { name: 'Unfold S01 (3 hidden)' }).click();
     await expect(node(page, 'L01')).toHaveCount(1);

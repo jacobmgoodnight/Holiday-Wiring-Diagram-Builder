@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { menuItem, newDisplay, openDetails, setText } from './helpers';
+import { menuItem, newDisplay, openDetails, openLook, setText } from './helpers';
 
 test('strands and wire colour on a light item go on the shopping list, and text edits keep them (D86)', async ({ page }) => {
   await page.goto('./');
@@ -10,6 +10,7 @@ test('strands and wire colour on a light item go on the shopping list, and text 
   const strands = details.getByLabel('Strands', { exact: true });
   await strands.fill('3');
   await strands.press('Enter');
+  await openLook(details);
   await details.getByLabel('Wire color').selectOption('white');
   await expect(details.getByLabel('Wire color')).toHaveValue('white');
   await page.keyboard.press('Escape'); // close the details sheet on phones

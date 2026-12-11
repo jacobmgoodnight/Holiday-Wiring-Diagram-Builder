@@ -26,6 +26,41 @@ export function spliceable(node: Pick<DisplayNode, 'kind' | 'subtype' | 'categor
 }
 
 /**
+ * Runs that take inline females (D102): SPT-1 zip cord, C9 rooflines (stringers and older
+ * pre-made C9 runs) and ground stake (pathway) lights. Mini strings, column wraps, icicles, nets,
+ * bush wraps and trees have one female, at the end; taps an older plan gave them stay until
+ * taken off, but no more are added.
+ */
+export function takesInlineFemales(node: Pick<DisplayNode, 'kind' | 'subtype' | 'category'> | undefined): boolean {
+  if (!node) return false;
+  if (node.kind === 'cord') return node.subtype === 'spt';
+  return node.kind === 'load' && (node.category === 'c9' || node.category === 'pathway');
+}
+
+/** A light string with one female, at the end (minis, wraps, icicles, nets): see takesInlineFemales. */
+export function endFemaleOnly(node: Pick<DisplayNode, 'kind' | 'subtype' | 'category'> | undefined): boolean {
+  return !!node && node.kind === 'load' && isRun(node) && !takesInlineFemales(node);
+}
+
+/**
+ * An end-female-only string whose females are all in use: what its end female feeds. Plugging
+ * another thing into it would need a tap it cannot have, so the app offers its parent or a
+ * splitter instead (D102). A string with no count written counts as one female at the end.
+ */
+export function endInUse(display: Display, nodeId: string): { feeds: string; port?: string } | undefined {
+  const node = display.nodes[nodeId];
+  if (!endFemaleOnly(node) || node.endFemale === false) return undefined;
+  const kids = powerChildren(display, nodeId);
+  if (kids.some((l) => l.to === null)) return undefined; // a written "Unused socket" is free
+  const outputs = node.outputs ?? 1;
+  const used = kids.filter((l) => l.to);
+  if (used.length < outputs) return undefined;
+  const labels = socketLabels(display, nodeId);
+  const end = used.find((l) => labels.get(l.id) === 'end') ?? used[used.length - 1];
+  return { feeds: end.to!, port: labels.get(end.id) };
+}
+
+/**
  * Socket names of a run with a known socket count: inline females `tap1`…`tapN`, then `end`
  * (unless it has no female at the end). Undefined for anything else.
  */

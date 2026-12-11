@@ -1,4 +1,4 @@
-import { type Page, expect } from '@playwright/test';
+import { type Locator, type Page, expect } from '@playwright/test';
 
 /** The outline text box (only on screen while "Edit as text" is open). */
 export const outline = (page: Page) => page.getByRole('textbox', { name: 'Outline' });
@@ -73,4 +73,31 @@ export async function openDetails(page: Page, id: string) {
   await page.getByRole('region', { name: `Selected ${id}` }).getByRole('button', { name: 'Details' }).click();
   await expect(details).toBeVisible();
   return details;
+}
+
+/** Choose an action from a selected item's ⋯ menu (D103): Rename, Duplicate, Move…, Delete… */
+export async function itemAction(page: Page, id: string, name: string) {
+  await page.getByRole('button', { name: `More for ${id}` }).click();
+  const menu = page.getByRole('menu');
+  await menu.getByRole('menuitem', { name, exact: true }).or(menu.getByRole('menuitemcheckbox', { name, exact: true })).click();
+}
+
+/** Unfold "Bulbs and look" in an item's details (folded with a one-line summary, D103). */
+export async function openLook(details: Locator) {
+  const fold = details.locator('details.lights-section');
+  if ((await fold.getAttribute('open')) === null) await fold.locator('summary').click();
+  return fold;
+}
+
+/**
+ * A button in the photo's add row (+ Add item, ✏️ Draw lights, Place from plan). On a phone the
+ * row steps aside while something is selected (D104), so deselect first, as a person would.
+ */
+export async function photoAdd(page: Page, name: string | RegExp) {
+  const row = page.locator('.photo-actions');
+  if (!(await row.isVisible())) {
+    const deselect = page.getByRole('button', { name: 'Deselect' });
+    if (await deselect.isVisible()) await deselect.click();
+  }
+  await row.getByRole('button', { name }).click();
 }

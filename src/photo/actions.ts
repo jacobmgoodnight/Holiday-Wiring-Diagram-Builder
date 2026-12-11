@@ -1,6 +1,6 @@
 /** Photo view actions (pure). Placing items never changes their wiring. */
 import { type ActionResult, ActionError, type NewItem, type Target, addNode, replug, subtreeIds } from '../model/actions';
-import { inlineFemales, isRun, powerChildren, powerParent, socketLabels, spliceable } from '../model/graph';
+import { inlineFemales, isRun, powerChildren, powerParent, socketLabels, spliceable, takesInlineFemales } from '../model/graph';
 import type { Display, DisplayNode, Measure, Placement, PhotoView, YardScale } from '../model/types';
 import {
   type Pt,
@@ -193,6 +193,8 @@ function runOnPhoto(display: Display, runId: string, viewId: string) {
 
 /** Splice an inline female into a run at a spot along it (0..1). Returns its socket name. */
 export function spliceFemale(display: Display, runId: string, viewId: string, along: number): ActionResult & { port: string } {
+  if (display.nodes[runId] && !takesInlineFemales(display.nodes[runId]))
+    throw new ActionError(`${runId} has one female, at the end. Only zip cord, C9 rooflines and stake lights take inline females.`);
   const { positions, names } = runOnPhoto(display, runId, viewId);
   const entries = [...positions.map((p, i) => ({ along: p, old: names[i] as string | null })), { along: Math.min(0.995, Math.max(0.005, along)), old: null }];
   const r = arrangeTaps(display, runId, viewId, entries);

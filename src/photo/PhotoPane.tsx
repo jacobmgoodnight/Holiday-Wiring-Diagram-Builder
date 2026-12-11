@@ -29,6 +29,8 @@ interface Props {
   busyPhoto: boolean;
   selectedId?: string;
   onSelect: (id: string | undefined) => void;
+  /** Right-click, or press and hold on a phone (D103). */
+  onMenu?: PhotoEditorProps['onMenu'];
   intent?: PhotoIntent;
   setIntent: (i: PhotoIntent | undefined) => void;
   /** Open the icon picker; the chosen preset is then placed with a tap. */
@@ -259,6 +261,7 @@ export function PhotoPane(props: Props) {
         photoUrl={props.photoUrl}
         selectedId={props.selectedId}
         onSelect={props.onSelect}
+        onMenu={props.onMenu}
         intent={props.intent}
         draftBase={props.draftBase}
         onCancelIntent={() => props.setIntent(undefined)}
@@ -448,7 +451,7 @@ export function nextPhotoStep(display: Display, view: PhotoView, skipMeasure = f
   }
   if (!onPhoto.some((n) => drawnAsRun(n))) return { step: 2, text: 'Draw your lights along the house, or outline a bush.', action: '✏️ Draw your lights' };
   const loose = onPhoto.find((n) => n.kind !== 'outlet' && !homeLink(display, n.id));
-  if (loose) return { step: 3, text: `${loose.id} ${loose.label} is not plugged in yet.`, action: '🔌 Plug it in', nodeId: loose.id };
+  if (loose) return { step: 3, text: `${loose.id} ${loose.label} is not plugged in yet.`, action: `🔌 Plug in ${loose.id}`, nodeId: loose.id };
   return undefined;
 }
 
@@ -496,7 +499,11 @@ function Coach(props: { display: Display; view: PhotoView; onMeasure: () => void
         ))}
       </ol>
       <div className="coach-next">
-        <span>{next.text}</span>
+        {/* On a phone the guide is one line: the step, then its button (D104). */}
+        <span className="coach-of narrow-only" aria-hidden="true">
+          {next.step + 1}/{STEPS.length}
+        </span>
+        <span className="coach-text">{next.text}</span>
         <button type="button" className="primary" onClick={act}>
           {next.action}
         </button>

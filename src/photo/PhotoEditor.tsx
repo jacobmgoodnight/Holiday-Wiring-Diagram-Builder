@@ -5,6 +5,7 @@ import { type Target, subtreeIds } from '../model/actions';
 import type { Display, DisplayNode, Measure, MeasuredLength, Placement, PhotoView } from '../model/types';
 import { GoogleLengths } from './GoogleLengths';
 import { measureSpread } from './actions';
+import { type MenuTarget, useHold } from '../ui/ItemMenu';
 import { powerParent, spliceable, unusedSockets } from '../model/graph';
 import { iconFor } from '../presets/custom';
 import { TONE_COLORS } from '../diagram/svg';
@@ -108,7 +109,7 @@ export type PhotoIntent =
   /** Tap once to put an item (or a new one from a preset) on the photo. */
   | { type: 'place'; nodeId?: string; presetId?: string; name: string; target?: Target }
   /** Tap along the house to draw lights; `area` outlines a bush instead. */
-  | { type: 'draw'; nodeId?: string; presetId?: string; name: string; target?: Target; area?: boolean; shape?: DrawShape }
+  | { type: 'draw'; nodeId?: string; presetId?: string; name: string; target?: Target; area?: boolean; shape?: DrawShape; start?: Pt }
   | { type: 'scale' }
   /** Tap what this item plugs into; `fresh` right after adding it ("Later" instead of Cancel). */
   | { type: 'move'; nodeId: string; fresh?: boolean }
@@ -149,6 +150,8 @@ export const YARD_REFS: { name: string; ft: number; size: string }[] = [
 export type LightNode = Pick<DisplayNode, 'id' | 'kind' | 'label' | 'category' | 'color' | 'bulbColors' | 'spacingIn' | 'smooth' | 'wireColor'>;
 
 export interface PhotoEditorProps {
+  /** Right-click, or press and hold on a phone: the menu for what is there (D103). */
+  onMenu?: (target: MenuTarget, at: { x: number; y: number }) => void;
   display: Display;
   view: PhotoView;
   photoUrl?: string;
@@ -307,6 +310,11 @@ export function PhotoEditor(props: PhotoEditorProps) {
     setShapeTaps([]);
     setRefName(undefined);
     setGmaps(false);
+    // "Add item here" from a spot's menu (D103): the strand starts where it was opened.
+    if (intent?.type === 'draw' && intent.start && !intent.shape && !(intent.area && draftBase && areaStyle(draftBase) === 'fan')) {
+      setDraft([intent.start]);
+      setSegs([ONE]);
+    }
     // New lights start with the look last chosen for that kind, so the house stays matching.
     setOpts(
       intent?.type === 'draw' && draftBase
@@ -408,6 +416,42 @@ export function PhotoEditor(props: PhotoEditorProps) {
       tapAt(toImage(e.clientX, e.clientY));
     }
     endHold();
+  };
+
+  // ---- The menu (D103): right-click, or press and hold on a phone, on an item, a female or a spot.
+  const menuTargetAt = (el: Element, x: number, y: number): MenuTarget | undefined => {
+    const tagged = el.closest('[data-menu]')?.getAttribute('data-menu');
+    if (tagged?.startsWith('node:')) return display.nodes[tagged.slice(5)] ? { kind: 'node', id: tagged.slice(5) } : undefined;
+    if (tagged?.startsWith('socket:')) {
+      const [, parent, port, index] = tagged.split(':');
+      return { kind: 'socket', parent, port, index: index ? Number(index) : undefined };
+    }
+    // Only the photo itself: not the buttons and notes over it.
+    if (!el.closest('.photo-stage')) return undefined;
+    const p = toImage(x, y);
+    return inPhoto(p) ? { kind: 'photo', at: toFrac(p, view) } : undefined;
+  };
+  const menuHold = useHold((el, x, y) => {
+    const t = props.onMenu && menuTargetAt(el, x, y);
+    if (!t) return false;
+    // The finger stays down under the menu: forget the press as a pan, drag or tap.
+    ptrs.current.clear();
+    gesture.current = null;
+    drag.current = null;
+    sockDrag.current = null;
+    plugDrag.current = null;
+    setPreview(null);
+    setTapPreview(null);
+    setPlugGhost(null);
+    props.onMenu!(t, { x, y });
+  }, !!props.onMenu && !intent);
+  const onContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault(); // never the browser's own menu over the photo
+    if (!props.onMenu || intent || menuHold.fired()) return;
+    // The photo holds on to the pointer while pressed: ask what is really under it.
+    const el = document.elementFromPoint(e.clientX, e.clientY) ?? (e.target instanceof Element ? e.target : null);
+    const t = el && menuTargetAt(el, e.clientX, e.clientY);
+    if (t) props.onMenu(t, { x: e.clientX, y: e.clientY });
   };
 
   const onDown = (e: RPointerEvent) => {
@@ -895,10 +939,24 @@ export function PhotoEditor(props: PhotoEditorProps) {
       <div
         className={`photo-box${intent ? ' armed' : ''}`}
         ref={box}
-        onPointerDownCapture={holdDown}
-        onPointerMoveCapture={holdMove}
-        onPointerUpCapture={holdUp}
-        onPointerCancelCapture={() => endHold()}
+        onPointerDownCapture={(e) => {
+          menuHold.handlers.onPointerDownCapture(e);
+          holdDown(e);
+        }}
+        onPointerMoveCapture={(e) => {
+          menuHold.handlers.onPointerMoveCapture(e);
+          holdMove(e);
+        }}
+        onPointerUpCapture={(e) => {
+          menuHold.handlers.onPointerUpCapture(e);
+          if (!e.isPropagationStopped()) holdUp(e);
+        }}
+        onPointerCancelCapture={(e) => {
+          menuHold.handlers.onPointerCancelCapture(e);
+          endHold();
+        }}
+        onClickCapture={menuHold.handlers.onClickCapture}
+        onContextMenu={onContextMenu}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
@@ -1039,6 +1097,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
                     u={cu}
                     big={runId === selectedId}
                     label={intent ? `Plug end of ${runId}` : `Plug end of ${runId}: drag it onto what it plugs into, or tap`}
+                    menu={`node:${runId}`}
                     onDown={(e) => plugDown(e, runId)}
                     onMove={plugMove}
                     onUp={plugUp}
@@ -1056,6 +1115,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
                 u={cu * 0.85}
                 loose={p.loose}
                 label={`Plug of ${p.id}${p.loose ? ' (not plugged in)' : ''}: drag it onto what it plugs into, or tap`}
+                menu={`node:${p.id}`}
                 onDown={(e) => plugDown(e, p.id)}
                 onMove={plugMove}
                 onUp={plugUp}
@@ -1080,6 +1140,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
                     pulse={!sp.childId && (intent?.type === 'move' || intent?.type === 'connect' || (intent?.type === 'draw' && !draft.length))}
                     hot={hot || (snap?.parent === runId && snap.port === sp.port)}
                     label={sp.childId ? `${runId} ${name}: ${sp.childId} plugs in here` : `Open female ${name} on ${runId}`}
+                    menu={sp.childId ? `node:${sp.childId}` : `socket:${runId}:${sp.port}:${sp.index ?? ''}`}
                     onDown={(e) => sockDown(e, runId, sp)}
                     onMove={sockMove}
                     onUp={sockUp}
@@ -1267,7 +1328,8 @@ export function PhotoEditor(props: PhotoEditorProps) {
             <span aria-hidden="true">🌙</span>
           </label>
         )}
-        {photoBulbs.runs > 0 && !night && (!intent || intent.type === 'draw') && (
+        {/* One tip at a time (D104): "Measure to count bulbs" waits until the plug key folds away. */}
+        {photoBulbs.runs > 0 && !night && (!intent || intent.type === 'draw') && (photoBulbs.bulbs > 0 || !(keyShown && legendOpen)) && (
           <div className="bulb-note" role="status" aria-label="Bulbs on this photo">
             💡{' '}
             {photoBulbs.bulbs > 0
@@ -1645,7 +1707,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
           )}
           {intent.type === 'move' && (
             <span>
-              Tap what <b>{intent.nodeId}</b> plugs into{intent.fresh ? ' to run its cord' : ''}. On a run, tap near the female it uses.
+              Tap what <b>{intent.nodeId}</b> plugs into<span className="wide-only">{intent.fresh ? ' to run its cord' : ''}. On a run, tap near the female it uses.</span>
             </span>
           )}
           {intent.type === 'connect' && (
@@ -1800,6 +1862,7 @@ export function Marker({ node, at, r, u, night, selected, target, dim, onDown, o
     return (
       <g
         className={`marker night${selected ? ' selected' : ''}`}
+        data-menu={`node:${node.id}`}
         transform={`translate(${at[0]} ${at[1]})`}
         onPointerDown={onDown}
         onPointerMove={onMove}
@@ -1818,6 +1881,7 @@ export function Marker({ node, at, r, u, night, selected, target, dim, onDown, o
   return (
     <g
       className={`marker${selected ? ' selected' : ''}${target ? ' target' : ''}${dim ? ' dim' : ''}`}
+      data-menu={`node:${node.id}`}
       transform={`translate(${at[0]} ${at[1]})`}
       onPointerDown={onDown}
       onPointerMove={onMove}
@@ -2029,6 +2093,7 @@ export function Lights(props: LightsProps) {
   return (
     <g
       className={`run${area ? ' bush' : ''}${selected ? ' selected' : ''}${dim ? ' dim' : ''}${target ? ' target' : ''}${draft ? ' draft-run' : ''}`}
+      data-menu={draft ? undefined : `node:${node.id}`}
       onPointerMove={onMove}
       onPointerUp={onUp}
       pointerEvents={draft ? 'none' : undefined}
@@ -2119,6 +2184,8 @@ function MalePlug(props: {
   big?: boolean;
   /** Not plugged into anything yet: an amber ring. */
   loose?: boolean;
+  /** What a right-click or a held finger opens the menu for (D103). */
+  menu?: string;
   onDown?: (e: RPointerEvent) => void;
   onMove?: (e: RPointerEvent) => void;
   onUp?: (e: RPointerEvent) => void;
@@ -2131,6 +2198,7 @@ function MalePlug(props: {
   return (
     <g
       className={`male-plug${live ? ' grab' : ''}`}
+      data-menu={props.menu}
       transform={`translate(${at[0]} ${at[1]}) rotate(${angle})`}
       pointerEvents={live ? undefined : 'none'}
       role={live ? 'button' : label ? 'img' : undefined}
@@ -2164,6 +2232,8 @@ function Socket(props: {
   big?: boolean;
   /** Open, while choosing what plugs in where: it pulses. */
   pulse?: boolean;
+  /** What a right-click or a held finger opens the menu for (D103). */
+  menu?: string;
   onDown?: (e: RPointerEvent) => void;
   onMove?: (e: RPointerEvent) => void;
   onUp?: (e: RPointerEvent) => void;
@@ -2176,6 +2246,7 @@ function Socket(props: {
   return (
     <g
       className={`socket${open ? ' open' : ''}${hot ? ' hot' : ''}${pulse ? ' pulse' : ''}${joined ? ' joined' : ''}`}
+      data-menu={props.menu}
       transform={`translate(${at[0]} ${at[1]})`}
       role={live ? 'button' : undefined}
       aria-label={live ? label : undefined}

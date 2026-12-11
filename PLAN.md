@@ -1363,3 +1363,47 @@ used, because the tote page hangs on the tote and is read both ways.
   the sheet's picture and beside each step either way; with marks off nothing is added. A
   sheet saved with "Take down" picked opens in plug-in order. The Install tab keeps its own
   Put up and Take down.
+
+## Females where they really are, one menu for an item, more room
+
+From a careful pass over every step and option. Most light strings have one female, at the
+end. The panel for a selected item had grown into a wall of buttons. Phones were losing room
+to strips and tips that could wait.
+
+* **D102. Inline females only on zip cord, C9 rooflines and stake lights.** These are the
+  items whose wire really takes a female anywhere along it: SPT-1 zip cord, the C9 stringer,
+  and ground stake / pathway lights. Mini lights, column wraps, icicles, nets, bush wraps and
+  trees have one female, at the end. Their details show "Female at the end" and nothing to add.
+  Once that end female is in use, "+ Plug in" asks "Plug into L01?" and offers two ways: plug
+  into the item before it (its parent) instead, or put a splitter on the end. A splitter on the
+  end moves what was there onto the splitter, so nothing is unplugged. On the photo, "+ Female"
+  only appears for the three kinds that take one. Saved plans keep what they have: a mini that
+  already had inline taps keeps them, shown as "N inline from before" with a − to take one off;
+  no more can be added. Multi-outlet cords keep their own "Outlets along the cord".
+
+* **D103. One menu for an item, and a slimmer bar and details.** The same menu opens three
+  ways: right-click on a computer, press and hold for about half a second on a phone (with a
+  buzz where the phone can, shown as a sheet from the bottom), or the ⋯ button in the bar. It
+  works on Plan items, photo strands and markers, open females and sockets, the plan's empty
+  space (+ Outlet, Find, Fit, Fold all, Undo) and an empty spot on the photo ("+ Add item or
+  lights here" starts right where you held). Moving your finger instead of holding still drags
+  or pans as before, and while drawing, a hold stays the magnifier. The lift that ends a hold
+  never picks a menu item. The selection bar is three buttons and ⋯: "+ Plug in", the one
+  action that fits the moment (draw it, plug in nearby, + Female, add beside), and the menu.
+  Everything else (rename, duplicate, move, fold, installed, needs fixing, unplug, save as
+  preset, print a label, delete) is in the menu, with its keyboard shortcut shown on a
+  computer. Details have a fixed order: the basics (quantity, length, strands, sockets,
+  females, outlet place), then status, then "Bulbs and look" folded with a one-line summary
+  ("Warm white · 4″ · green wire"), then More details folded, with Kind inside it. The name is
+  edited from the bar, so there is no second Name box. On a phone the details sheet opens at
+  half height.
+
+* **D104. More room on screen.** On a computer the strip of items to drag onto sockets is
+  folded behind a "Drag items" button on the Plan toolbar (remembered once opened). On a phone,
+  while something is selected on the photo, the "Add item / Draw lights / Place from plan" row
+  and the step guide step aside for the item's bar; the step guide is one line ("1/4", its
+  button, Skip, ✕); "Tap what L02 plugs into" is one short line over the photo. Only one tip
+  shows at a time: the plug key first, then "Measure to count bulbs". The Plan opens with the
+  first outlet below the toolbar instead of under it (phones open in the top-to-bottom layout
+  already). Watts and rated amps in More details only show where the load check is on (the
+  CRM); the standalone app has no watts.
