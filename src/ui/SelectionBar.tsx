@@ -37,7 +37,7 @@ export function SelectionBar(p: Props) {
     <section className="selbar" aria-label={`Selected ${n.id}`}>
       <div className="selbar-head">
         <span className={`badge tone-${toneOf(n)}`}>{n.id}</span>
-        <button type="button" className="selbar-name" onClick={p.onRename} title="Rename (F2)">
+        <button type="button" className="selbar-name" onClick={p.onRename} title="Rename (F2)" aria-label={`Rename ${n.label || n.id}`}>
           {n.label || <em>(no name)</em>}
         </button>
         {p.onDetails && (

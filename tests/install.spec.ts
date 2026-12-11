@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { expectText, newDisplay, setText } from './helpers';
+import { expectText, newDisplay, setText, photoAdd } from './helpers';
 
 const halloween = readFileSync(new URL('../fixtures/halloween-2026.outline.txt', import.meta.url), 'utf8');
 const SAFE = { name: 'wiring-sketchpad.safety', value: '{"editsSinceBackup":0,"iosTipDone":true,"snoozeUntil":32503680000000}' };
@@ -95,7 +95,7 @@ test('zip cord: draw it past the bushes and plug them all in with one tap', asyn
   await page.getByRole('button', { name: 'Try it with a sample house' }).click();
   await expect(page.locator('.photo-stage img')).toBeVisible();
   for (const cx of [390, 848]) {
-    await page.getByRole('button', { name: '+ Add item' }).click();
+    await photoAdd(page, '+ Add item');
     await page.getByRole('searchbox').fill('net');
     await page.getByRole('dialog').getByRole('button').filter({ hasText: /Net lights/ }).first().click();
     for (const [dx, dy] of [[0, 735], [40, 715], [0, 700], [-40, 715]] as const) await tap(page, cx + dx, dy);
@@ -105,7 +105,7 @@ test('zip cord: draw it past the bushes and plug them all in with one tap', asyn
     await page.waitForTimeout(200);
     if (await later.count()) await later.click();
   }
-  await page.getByRole('button', { name: '+ Add item' }).click();
+  await photoAdd(page, '+ Add item');
   await page.getByRole('searchbox').fill('spt');
   await page.getByRole('dialog').getByRole('button', { name: /SPT-1 zip cord/ }).first().click();
   // No window or arch shapes for a cord.

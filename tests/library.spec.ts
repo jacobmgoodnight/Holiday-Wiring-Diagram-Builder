@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
-import { closeText, expectText, newDisplay, openDetails, openText, outline, setText, menuItem } from './helpers';
+import { closeText, expectText, itemAction, newDisplay, openDetails, openText, outline, setText, menuItem } from './helpers';
 
 const halloween = readFileSync(new URL('../fixtures/halloween-2026.outline.txt', import.meta.url), 'utf8');
 
@@ -16,14 +16,14 @@ const menu = menuItem;
 test('save an item as a preset, add it, autocomplete it, remove it', async ({ page }) => {
   await load(page, '# Lib\nO01 Porch\n  C01 green cord 25ft\n  S01 3-way splitter\n');
   await page.locator('.react-flow__node[aria-label^="C01"]').click();
-  const panel = await openDetails(page, 'C01');
-  await panel.getByRole('button', { name: 'Save as preset' }).click();
-  await panel.getByLabel('Preset name').fill('Green 25');
-  await panel.getByRole('button', { name: 'Save preset' }).click();
+  // From the item's ⋯ menu (D103).
+  await itemAction(page, 'C01', 'Save as preset…');
+  const save = page.getByRole('dialog', { name: 'Save C01 as a preset' });
+  await save.getByLabel('Preset name').fill('Green 25');
+  await save.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('.toast')).toContainText('Saved "Green 25"');
 
   // In the picker under My presets.
-  await page.keyboard.press('Escape'); // close the details sheet on phones
   await page.locator('.react-flow__node[aria-label^="S01"]').click();
   await page.getByRole('region', { name: 'Selected S01' }).getByRole('button', { name: '+ Plug in' }).click();
   const dialog = page.getByRole('dialog');

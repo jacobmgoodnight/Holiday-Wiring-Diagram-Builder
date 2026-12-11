@@ -2314,7 +2314,7 @@ export function App() {
                 </p>
                 <ul className="tips">
                   <li>
-                    <b>Click an item</b> to plug something in, add another next to it, duplicate, rename or move it.
+                    <b>Click an item</b> to plug something in. <b>Right-click</b> it (or ⋯) for everything else: rename, duplicate, move, delete.
                   </li>
                   <li>
                     <b>Click a dashed “+”</b> (an open female or unused socket) to fill that exact one.
@@ -2323,7 +2323,7 @@ export function App() {
                     <b>Keyboard:</b> <kbd>Tab</kbd> plug in, <kbd>Enter</kbd> add beside, <kbd>F2</kbd> rename, <kbd>/</kbd> find,
                     arrows to move around.
                   </li>
-                  <li>Drag an item onto a socket to re-plug it, or drag from the palette.</li>
+                  <li>Drag an item onto a socket to re-plug it. <b>Drag items</b> (top right) shows more to drag in.</li>
                 </ul>
                 <button type="button" onClick={() => setHelpOpen(true)}>
                   Shortcuts and colours

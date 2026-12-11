@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectText, newDisplay, menuItem, setText, startNew } from './helpers';
+import { expectText, itemAction, newDisplay, menuItem, setText, startNew } from './helpers';
 
 test('New asks for a name; any plan can be renamed from the ⋯ menu', async ({ page }) => {
   await page.goto('./');
@@ -44,7 +44,8 @@ test('Rename on a phone, or off the plan tab, opens a sheet with the name ready 
     await page.getByRole('button', { name: 'Try it with a sample house' }).click();
     await expect(page.locator('.photo-stage img')).toBeVisible();
   }
-  await page.getByRole('region', { name: 'Selected L01' }).getByRole('button', { name: 'Rename', exact: true }).click();
+  // Tap the name in the item's bar.
+  await page.getByRole('region', { name: 'Selected L01' }).getByRole('button', { name: 'Rename Wreath', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: 'Rename L01' });
   const name = sheet.getByRole('textbox', { name: 'Name of L01' });
   await expect(name).toBeFocused();
@@ -54,8 +55,8 @@ test('Rename on a phone, or off the plan tab, opens a sheet with the name ready 
   await expect(sheet).toHaveCount(0);
   await expectText(page, { contains: '  Door wreath\n  Spotlight\n' });
 
-  // Cancel keeps the name.
-  await page.getByRole('region', { name: 'Selected L01' }).getByRole('button', { name: 'Rename', exact: true }).click();
+  // Cancel keeps the name. (Rename is in the item's ⋯ menu too.)
+  await itemAction(page, 'L01', 'Rename');
   await sheet.getByRole('textbox', { name: 'Name of L01' }).fill('Never mind');
   await sheet.getByRole('button', { name: 'Cancel' }).click();
   await expectText(page, { contains: '  Door wreath\n' });

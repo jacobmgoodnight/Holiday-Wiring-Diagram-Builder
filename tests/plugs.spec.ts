@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test';
-import { newDisplay, menuItem } from './helpers';
+import { itemAction, newDisplay, menuItem, photoAdd } from './helpers';
 
 /** A spot on the sample house (1600 × 1000 drawing), on screen. */
 async function at(page: Page, x: number, y: number): Promise<[number, number]> {
@@ -23,7 +23,7 @@ async function strands(page: Page) {
   await page.getByRole('button', { name: 'Try it with a sample house' }).click();
   await expect(page.locator('.photo-stage img')).toBeVisible();
   await page.waitForTimeout(300);
-  await page.getByRole('button', { name: /Place from plan/ }).click();
+  await photoAdd(page, /Place from plan/);
   await page.getByRole('dialog').getByRole('button', { name: /O01/ }).click();
   await tap(page, 580, 700);
   const runs: [number, number][][] = [
@@ -32,7 +32,7 @@ async function strands(page: Page) {
     [[1432, 455], [1190, 332]],
   ];
   for (const [i, pts] of runs.entries()) {
-    await page.getByRole('button', { name: '✏️ Draw lights' }).click();
+    await photoAdd(page, '✏️ Draw lights');
     await page.getByRole('button', { name: 'Draw C9 stringer' }).click();
     for (const [x, y] of pts) await tap(page, x, y);
     await page.getByRole('button', { name: 'Done' }).click();
@@ -114,7 +114,7 @@ test('Halloween: items and splitters plug in by dragging their plugs; a splitter
   await expect(page.locator('.photo-stage img')).toBeVisible();
   await page.waitForTimeout(300);
   for (const [id, x, y] of [['O01', 580, 700], ['S01', 760, 860], ['L01', 300, 860], ['L02', 1000, 900], ['L03', 450, 930], ['L04', 1250, 880]] as const) {
-    await page.getByRole('button', { name: /Place from plan/ }).click();
+    await photoAdd(page, /Place from plan/);
     await page.getByRole('dialog').getByRole('button', { name: new RegExp(id) }).first().click();
     await tap(page, x, y);
     const later = page.locator('.photo-banner').getByRole('button', { name: 'Later' });
@@ -239,7 +239,7 @@ test('the plan links back to the photo: a drawn item has "📷 On photo"', async
   const bar = page.getByRole('region', { name: 'Selected L01' });
   await expect(bar).toBeVisible();
   await expect(page.locator('.react-flow__node-item').filter({ hasText: 'L01' }).first()).not.toContainText(' W');
-  await bar.getByRole('button', { name: '📷 On photo' }).click();
+  await itemAction(page, 'L01', '📷 On photo');
   await expect(page.getByRole('button', { name: 'Photo', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('region', { name: 'Selected L01' })).toBeVisible();
   if (!isMobile) await expect(page.locator('.dg-key')).toHaveCount(0); // the colour key is on the plan only
@@ -256,10 +256,12 @@ test('white zip cord: in the picker, a colour on any cord, and bought apart from
   await picker.getByRole('button', { name: /SPT-1 zip cord \(white\)/ }).first().click();
   const panel = page.getByRole('region', { name: /^Details for C\d+/ });
   await expect(panel.getByLabel('Cord colour')).toHaveValue('white');
-  await expect(panel.getByLabel('Name')).toHaveValue('White SPT-1 zip cord');
+  // The name is in the item's bar (the details have no second Name box, D103).
+  const name = page.getByRole('region', { name: /^Selected C\d+/ }).locator('.selbar-name');
+  await expect(name).toHaveText('White SPT-1 zip cord');
   // Green instead: the name follows, so the plan as text keeps it.
   await panel.getByLabel('Cord colour').selectOption('green');
-  await expect(panel.getByLabel('Name')).toHaveValue('Green SPT-1 zip cord');
+  await expect(name).toHaveText('Green SPT-1 zip cord');
   await panel.getByLabel('Cord colour').selectOption('white');
   await panel.getByLabel('Length ft').fill('30');
   await panel.getByLabel('Length ft').press('Enter');

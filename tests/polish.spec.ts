@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { newDisplay } from './helpers';
+import { newDisplay, photoAdd } from './helpers';
 
 test('a ⋯ menu closes on a tap outside it, and on Escape (D95)', async ({ page }) => {
   await page.goto('./');
@@ -26,7 +26,7 @@ test('pickers show drawn icons (D98)', async ({ page }) => {
   await page.getByRole('button', { name: 'Photo', exact: true }).click();
   await page.getByRole('button', { name: 'Try it with a sample house' }).click();
   await expect(page.locator('.photo-stage img')).toBeVisible();
-  await page.getByRole('button', { name: '✏️ Draw lights' }).click();
+  await photoAdd(page, '✏️ Draw lights');
   const sheet = page.getByRole('dialog');
   await expect(sheet.getByRole('button', { name: 'Draw C9 stringer' }).locator('svg.preset-icon')).toBeVisible();
   expect(await sheet.locator('svg.preset-icon').count()).toBeGreaterThan(8);

@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test';
-import { expectText, newDisplay, setText } from './helpers';
+import { expectText, itemAction, newDisplay, setText, photoAdd } from './helpers';
 
 /** Screen point for a spot on the sample house (1600 × 1000 drawing). */
 async function tap(page: Page, x: number, y: number) {
@@ -9,7 +9,7 @@ async function tap(page: Page, x: number, y: number) {
 }
 
 async function drawC9(page: Page, points: [number, number][]) {
-  await page.getByRole('button', { name: '✏️ Draw lights' }).click();
+  await photoAdd(page, '✏️ Draw lights');
   await page.getByRole('button', { name: 'Draw C9 stringer' }).click();
   for (const [x, y] of points) await tap(page, x, y);
   await page.getByRole('button', { name: 'Done' }).click();
@@ -30,7 +30,7 @@ test('names that say where (D93): one tap names a drawn run "Garage C9", and a s
   await expectText(page, { contains: '\nGarage C9 stringer\n' });
   // Named: the row goes away.
   await expect(places).toHaveCount(0);
-  await expect(bar.getByRole('button', { name: 'Garage C9 stringer', exact: true })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Rename Garage C9 stringer', exact: true })).toBeVisible();
 
   // A second run: the same place gets a number, so the two stay apart.
   await bar.getByRole('button', { name: 'Deselect' }).click();
@@ -41,7 +41,7 @@ test('names that say where (D93): one tap names a drawn run "Garage C9", and a s
   await expectText(page, { contains: '\nGarage C9 stringer 2\n' });
 
   // Rename offers the places too, and Undo takes a name back.
-  await page.getByRole('region', { name: 'Selected L02' }).getByRole('button', { name: 'Rename', exact: true }).click();
+  await itemAction(page, 'L02', 'Rename');
   const sheet = page.getByRole('dialog', { name: 'Rename L02' });
   await sheet.getByRole('group', { name: 'Where it goes' }).getByRole('button', { name: 'Front eave' }).click();
   await expect(sheet.getByRole('textbox', { name: 'Name of L02' })).toHaveValue('Front eave C9 stringer');

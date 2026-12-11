@@ -1,5 +1,5 @@
 import { type Locator, type Page, expect, test } from '@playwright/test';
-import { expectText, getText, newDisplay, setText } from './helpers';
+import { expectText, getText, itemAction, newDisplay, setText } from './helpers';
 
 const node = (page: Page, label: string) => page.locator(`.react-flow__node[aria-label^="${label}"]`);
 const plus = (page: Page, id: string) => page.getByRole('button', { name: `Plug something into ${id}`, exact: true });
@@ -94,7 +94,7 @@ test.describe('phone', () => {
     await node(page, 'S01').click();
     // Move C01 into S01's free socket 2.
     await node(page, 'C01').click();
-    await page.getByRole('button', { name: 'Move…' }).click();
+    await itemAction(page, 'C01', 'Move…');
     await expect(page.locator('.move-banner')).toBeVisible();
     await node(page, 'Unused socket 2 on S01').click();
     await expectText(page, '# Move\nO01 Porch\n  S01 3-way splitter\n    Spotlight\n    C01 cord\n');
@@ -144,7 +144,7 @@ test.describe('desktop', () => {
     await page.getByRole('button', { name: 'Fit', exact: true }).click();
     // The strip is folded away until asked for (D104).
     await expect(page.locator('.palette')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Drag items' }).click();
+    await page.getByRole('button', { name: 'Drag items', exact: true }).click();
     await page.locator('.pal', { hasText: 'Inflatable' }).dragTo(node(page, 'Unused socket 2 on S01'));
     await expectText(page, '# Palette\nO01 Porch\n  S01 2-way splitter\n    2: Inflatable\n');
   });
@@ -195,7 +195,7 @@ test.describe('desktop', () => {
     await setText(page, '# Loop\nO01 Porch\n  S01 2-way splitter\n    C01 cord\n');
     await page.getByRole('button', { name: 'Fit', exact: true }).click();
     await node(page, 'S01').click();
-    await page.getByRole('button', { name: 'Move…' }).click();
+    await itemAction(page, 'S01', 'Move…');
     await node(page, 'C01').click();
     await expectText(page, '# Loop\nO01 Porch\n  S01 2-way splitter\n    C01 cord\n');
     // S01, C01 and S01's free socket cannot be targets.

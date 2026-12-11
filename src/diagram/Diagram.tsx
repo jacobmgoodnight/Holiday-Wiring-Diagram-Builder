@@ -522,7 +522,7 @@ function DiagramInner(props: DiagramProps) {
             onSelect(ln.nodeId);
           }}
           onPaneClick={() => (movingId ? undefined : onSelect(undefined))}
-          onNodeContextMenu={(e, n) => (n.type === 'item' ? contextMenu(e, (n as ItemNode).data.ln) : e.preventDefault())}
+          onNodeContextMenu={(e, n) => contextMenu(e, n.type === 'item' ? (n as ItemNode).data.ln : undefined)}
           onPaneContextMenu={(e) => contextMenu(e, undefined)}
           proOptions={{ hideAttribution: false }}
         >

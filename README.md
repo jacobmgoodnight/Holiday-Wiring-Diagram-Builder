@@ -38,8 +38,14 @@ data model, phases and the decisions that need your review.
 * **Find** (🔍 or <kbd>/</kbd>): jump to any item by ID, name, tag or storage spot, even on
   another outlet. **Fold** a branch to hide what is plugged into it; folds are remembered
   on this device. Exports always show everything.
-* **Re-plug:** select an item → **Move…** → tap the new socket. On a computer you can also
-  drag it, or drag a preset from the palette onto a socket.
+* **One menu for an item** (D103): right-click it on a computer, press and hold it on a
+  phone (about half a second), or tap ⋯ in its bar. It has everything you can do to it:
+  rename, duplicate, move, fold, installed, needs fixing, unplug, save as preset, print a
+  label, delete. Right-click or hold an open female, the plan's empty space or an empty spot
+  on the photo for what fits there. The bar itself keeps three buttons: **+ Plug in**, the
+  next thing to do, and ⋯.
+* **Re-plug:** select an item → ⋯ → **Move…** → tap the new socket. On a computer you can
+  also drag it, or open **Drag items** on the Plan toolbar and drag a preset onto a socket.
 * **Undo** with ↶, Ctrl/Cmd+Z, or the Undo button on the message after a change.
 * **Tabs: Photo, Plan, Install.** The app opens on Photo the first time, then on the tab you
   used last.
@@ -105,8 +111,10 @@ data model, phases and the decisions that need your review.
     in one tap (drawing one says when there are some). It starts with just the end female.
     Green or white: pick **SPT-1 zip cord (white)** (for white trim and gutters), or change
     any cord's **Colour** in its details. The shopping list buys each colour on its own.
-  * **Inline females**: select a zip cord or light string → **✂️ Add inline female** and
-    tap where it goes. Drag a female to slide it; tap an open one to plug a strand or a new
+  * **Inline females** (zip cord, C9 rooflines and stake lights only, D102): select one →
+    **+ Female** and tap where it goes. Mini lights, column wraps, icicles, nets, bush wraps
+    and trees have one female, at the end; when it is in use, "+ Plug in" offers the item
+    before it or a splitter on the end. Drag a female to slide it; tap an open one to plug a strand or a new
     item into it (or remove it). Females keep what is plugged into them when renumbered.
   * **Light lines stay put**: dragging on a strand, zip cord or bush pans the photo (and two
     fingers zoom) instead of moving it, so a pan never shifts a line by accident. Tap it to
@@ -205,8 +213,8 @@ data model, phases and the decisions that need your review.
       being viewed and asked about, like any map. Nothing else leaves your device.
     * Estimates: aerial photos are never perfectly straight down, so check on site before
       cutting lights to length.
-* **Christmas runs**: an **SPT-1 zip cord** or **C9 stringer** can have inline females
-  (vampire plugs) plus one at the end. Set them in the details (Females on this run); plug
+* **Christmas runs**: an **SPT-1 zip cord**, **C9 stringer** or stake lights can have inline
+  females (vampire plugs) plus one at the end; other light strings have just the end one. Set them in the details (Females on this run); plug
   into "tap 1", "tap 2"… or "end". Outlets have a **Location** (Front porch, Left side…)
   that shows on the diagram.
 * **Install** tab: **Put up** lists the plug-in order as a tree, like the tote page: one line
