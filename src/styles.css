@@ -257,7 +257,7 @@ button.danger { color: var(--err); }
 .dg-key-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .dg-key-item i { width: 12px; height: 10px; border: 1.5px solid; border-radius: 3px; }
 @media (max-width: 719px) {
-  /* phones: ⋯ → Shortcuts and colours; only the zip-tie key stays on the plan */
+  /* phones: ⋯ → Colors and shortcuts; only the zip-tie key stays on the plan */
   .dg-key:not(.has-ties) { display: none; }
   .dg-key.has-ties .dg-key-item:not(.dg-key-ties) { display: none; }
 }
@@ -696,6 +696,11 @@ details.lights-section[open] > summary { margin-bottom: 6px; }
 .measure-tips[open] { display: block; margin-top: 4px; font-size: 0.85rem; color: var(--muted); }
 /* The message after a change never blocks taps on the photo; only its Undo button is live. */
 .toast { pointer-events: none; }
+/* Above the photo's bottom bar and a phone's selection bar, not over their buttons. */
+body:has(.photo-actions) .toast { bottom: 72px; }
+@media (max-width: 720px) {
+  body:has(.selbar) .toast { bottom: 120px; }
+}
 .toast button { pointer-events: auto; }
 
 /* Trace and photos round */

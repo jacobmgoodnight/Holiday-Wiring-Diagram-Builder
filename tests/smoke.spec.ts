@@ -12,7 +12,7 @@ test('outline → diagram, live, with saving and export', async ({ page, isMobil
   await expect(page.locator('.dn').first()).toBeVisible();
 
   await setText(page, halloween);
-  await expect(page.locator('.counts')).toHaveText('55 items · 46 power · 4 signal');
+  await expect(page.locator('.counts')).toHaveText('55 items · 46 plugged in · 4 signal links');
 
   if (isMobile) {
     // Phones keep whatever view is chosen; Overall is one tap away.

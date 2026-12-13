@@ -170,7 +170,8 @@ export function photoNote(display: Display, node: DisplayNode): { text?: string;
     const len = lengthOf(display, node);
     if (len) {
       if (node.lengthFt === undefined) parts.push(fmtFt(len.ft, true));
-      parts.push(plural(bulbCount(len.ft, spacingInOf(node)) * (node.qty ?? 1), 'bulb'));
+      // Per run, like the photo's tag; the photo's total and the shopping list count every copy.
+      parts.push(`${plural(bulbCount(len.ft, spacingInOf(node)), 'bulb')}${(node.qty ?? 1) > 1 ? ' each' : ''}`);
     }
   }
   // Strands as counted, and a wire that isn't the usual green (D86).

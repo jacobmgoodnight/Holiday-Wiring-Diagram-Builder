@@ -24,7 +24,7 @@ import {
   unplug,
   updateNode,
 } from './model/actions';
-import { displayStats, endInUse, inlineFemales, isRun, spliceable, takesInlineFemales } from './model/graph';
+import { displayStats, statsText, endInUse, inlineFemales, isRun, spliceable, takesInlineFemales } from './model/graph';
 import { type Direction, navigate, parentOf } from './model/navigate';
 import { type Change, compareDisplays, copyForNextYear, nextTitle } from './model/season';
 import { type History, initHistory, push, redo, undo } from './model/history';
@@ -563,7 +563,7 @@ export function App() {
 
   const showToast = (message: string, canUndo = false) => setToast({ message, canUndo, key: Date.now() });
   // A message never covers a dialog or sheet the user just opened.
-  const sheetOpen = !!(dialog || picker || shopping || gearOpen || binLabels || installSheet || labels || diagramPrint || aerialOpen || naming || renameSheet);
+  const sheetOpen = !!(picker || photoPicker || ask || dialog || textOpen || helpOpen || labels || shopping || installSheet || diagramPrint || binLabels || gearOpen || aerialOpen || naming || renameSheet || syncOpen || itemMenu || presetFor || (phone && detailsOpen));
   useEffect(() => {
     if (sheetOpen) setToast(null);
   }, [sheetOpen]);
@@ -1827,7 +1827,7 @@ export function App() {
             {phone && <option value={NEW_PLAN}>＋ New plan…</option>}
           </select>
           <span className="counts">
-            {stats.nodes} items · {stats.powerLinks} power · {stats.signalLinks} signal
+            {statsText(stats)}
             {bulbNote}
           </span>
         </div>
@@ -2309,9 +2309,24 @@ export function App() {
               <div className="inspector-empty">
                 <h2>{title}</h2>
                 <p className="muted small">
-                  {stats.nodes} items · {stats.powerLinks} plugged in · {stats.signalLinks} signal links
+                  {statsText(stats)}
                   {bulbNote}
                 </p>
+                {/* What to do here depends on the tab: the photo has its own ways in (D106). */}
+                {mode === 'photo' ? (
+                  <ul className="tips">
+                    <li>
+                      <b>Click an item</b> on the photo to see its details here. <b>Right-click</b> it (or ⋯) for everything else.
+                    </li>
+                    <li>
+                      <b>+ Add item</b> puts an outlet, prop or plug on the photo; <b>Draw lights</b> draws a run along the house or round a bush.
+                    </li>
+                    <li>Drag a run's plug onto what it plugs into. <b>Wiring</b> shows every cord.</li>
+                    <li>
+                      <b>📏 Measure</b> one thing you know (a garage door) so lengths, bulbs and cords come out right.
+                    </li>
+                  </ul>
+                ) : (
                 <ul className="tips">
                   <li>
                     <b>Click an item</b> to plug something in. <b>Right-click</b> it (or ⋯) for everything else: rename, duplicate, move, delete.
@@ -2325,8 +2340,9 @@ export function App() {
                   </li>
                   <li>Drag an item onto a socket to re-plug it. <b>Drag items</b> (top right) shows more to drag in.</li>
                 </ul>
+                )}
                 <button type="button" onClick={() => setHelpOpen(true)}>
-                  Shortcuts and colours
+                  Colors and shortcuts
                 </button>
               </div>
             )}
@@ -2368,7 +2384,7 @@ export function App() {
           onClose={() => setTextOpen(false)}
         />
       )}
-      {helpOpen && <HelpSheet onClose={() => setHelpOpen(false)} />}
+      {helpOpen && <HelpSheet keyboard={canDrag && !phone} onClose={() => setHelpOpen(false)} />}
 
       {dialog === 'restore' && doc && (
         <RestoreDialog load={() => listSnapshots(doc.id)} onSaveNow={saveRestorePoint} onRestore={restore} onClose={() => setDialog(null)} />

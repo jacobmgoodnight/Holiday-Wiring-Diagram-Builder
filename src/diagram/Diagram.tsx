@@ -18,7 +18,7 @@ import {
 import '@xyflow/react/dist/style.css';
 import { createContext, memo, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Target } from '../model/actions';
-import { type Cluster, type Layout, type LayoutNode, TRUNK, prettyPort } from './layout';
+import { type Cluster, type Layout, type LayoutNode, TONE_KEY, TRUNK, prettyPort } from './layout';
 import { TieDots } from '../ui/TieDots';
 import { type MenuTarget, useHold } from '../ui/ItemMenu';
 import { TONE_COLORS } from './svg';
@@ -565,7 +565,7 @@ function DiagramInner(props: DiagramProps) {
                   ...(props.showMinimap && tooBig ? [[mapHidden ? 'Show overview map' : 'Hide overview map', () => setMapHidden((h) => !h)]] : []),
                   ['Download SVG', props.onExportSvg],
                   ['Download PNG', props.onExportPng],
-                  ['Shortcuts and colours', props.onHelp],
+                  ['Colors and shortcuts', props.onHelp],
                 ].map(([text, run]) => (
                   <button
                     key={text as string}
@@ -597,21 +597,10 @@ function DiagramInner(props: DiagramProps) {
           )}
           {layout.nodes.length > 0 && !movingId && (
             <Panel position="bottom-left" className={`dg-key${layout.tieKey ? ' has-ties' : ''}`} aria-label="Colours">
-              {(
-                [
-                  ['outlet', 'Outlets'],
-                  ['power', 'Cords and plugs'],
-                  ['load', 'C9s and stakes'],
-                  ['mini', 'Minis and wraps'],
-                  ['bush', 'Bushes and trees'],
-                  ['prop', 'Props and other'],
-                  ['media', 'Controllers'],
-                  ['new', 'New this year'],
-                ] as const
-              )
-                // Only the colours this plan uses (D88).
-                .filter(([tone]) => layout.nodes.some((n) => n.type === 'item' && n.tone === tone))
-                .map(([tone, name]) => (
+              {TONE_KEY
+                // Only the colors this plan uses (D88).
+                .filter(({ tone }) => layout.nodes.some((n) => n.type === 'item' && n.tone === tone))
+                .map(({ tone, short: name }) => (
                 <span key={tone} className="dg-key-item">
                   <i className={`tone-${tone}`} aria-hidden="true" />
                   {name}

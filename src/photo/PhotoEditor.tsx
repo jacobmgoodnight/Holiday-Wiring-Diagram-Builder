@@ -1020,7 +1020,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
                 <Lights
                   key={node.id}
                   {...lightsProps(node, placement)}
-                  hideLabel={night}
+                  hideLabel={night || intent?.type === 'scale'}
                   compact={compact}
                   selected={node.id === selectedId}
                   editable={node.id === selectedId && !intent}
@@ -1101,7 +1101,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
                   key={node.id}
                   {...lightsProps(node, placement)}
                   whole={wholeFt(node.id)}
-                  hideLabel={night}
+                  hideLabel={night || intent?.type === 'scale'}
                   compact={compact}
                   selected={node.id === selectedId}
                   editable={node.id === selectedId && !intent}
@@ -1306,11 +1306,15 @@ export function PhotoEditor(props: PhotoEditorProps) {
                 const a = toPx(m.a, view);
                 const b = toPx(m.b, view);
                 const mid: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-                const text = `${m.name ? `${m.name} ` : ''}${+m.ft.toFixed(2)} ft`;
+                // "Sidewalk square (often)" is how the size was picked; on the photo, just the thing.
+                const text = `${m.name ? `${m.name.replace(/\s*\(often\)/, '')} ` : ''}${+m.ft.toFixed(2)} ft`;
+                // Kept inside the photo, like the runs' tags.
+                const half = (text.length * 3.6 + 8) * u;
+                const tx = Math.min(Math.max(mid[0], half), Math.max(half, view.width - half));
                 return (
                   <g key={`m${i}`} className="draft scale saved">
                     <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} strokeWidth={2.5 * u} />
-                    <g transform={`translate(${mid[0]} ${mid[1] - 14 * u})`}>
+                    <g transform={`translate(${tx} ${Math.max(mid[1] - 14 * u, 12 * u)})`}>
                       <rect x={-(text.length * 3.6 + 6) * u} y={-9 * u} width={(text.length * 7.2 + 12) * u} height={16 * u} rx={4 * u} fill="rgba(255,255,255,0.92)" stroke="#38bdf8" strokeWidth={u} />
                       <text y={3.5 * u} fontSize={11 * u} textAnchor="middle" fill="#0f172a" fontWeight={700}>
                         {text}
@@ -2057,14 +2061,23 @@ export function Lights(props: LightsProps) {
       const ft = (placement.kind === 'path' && placement.wrap ? wrapLengthFt(placement.points.map((q) => toPx(q, view)), view, on) : undefined) ?? lengthFtAlong(shape, view, on) ?? 0;
       // One part of a strand drawn in parts: this part's feet of the whole (D89).
       const of = props.whole ? ` of ${props.whole.ft !== undefined ? `~${Math.round(props.whole.ft)}` : '?'}` : '';
-      info = ` · ~${Math.round(ft)}${of} ft${style !== 'plain' ? ` · ${bulbCount(ft, spacingInOf(node))} bulbs` : ''}`;
+      // A run put up more than once (Qty): this run's feet and bulbs "each", as on the plan card;
+      // the photo's bulb total counts every copy.
+      const copies = (node as DisplayNode).qty ?? 1;
+      const each = copies > 1 ? ' each' : '';
+      info = `${copies > 1 ? ` · x${copies}` : ''} · ~${Math.round(ft)}${of} ft${style !== 'plain' ? ` · ${bulbCount(ft, spacingInOf(node))} bulbs${each}` : ''}`;
     }
   }
   // Names first once selected (D91): "C9 roofline run · L01 · ~25 ft"; just the code otherwise.
   const label = `${draft ? 'New' : selected ? tagName(node) : node.id}${compact && !selected && !draft ? '' : info}`;
   const labelW = (label.length * 7.4 + 12) * u;
-  const [lx, ly] = shape[0] ?? [0, 0];
   const lift = shapeKind === 'c9' && !area ? 2.4 * w + (style === 'pathway' ? Math.max(6 * inch, 2.2 * w) : 0) : 0;
+  // Over the run's start, but kept inside the photo: a run that starts at its edge kept only half
+  // of its tag ("ine C9 warm white, f…").
+  const [sx, sy] = shape[0] ?? [0, 0];
+  const edge = labelW / 2 + 2 * u;
+  const lx = Math.min(Math.max(sx, edge), Math.max(edge, view.width - edge));
+  const ly = Math.max(sy, 32 * u + lift);
 
   const bulb = (p: Pt, i: number, rot = 0) => {
     const c = colors[i % colors.length];

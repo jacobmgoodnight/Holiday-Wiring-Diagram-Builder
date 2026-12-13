@@ -1,3 +1,4 @@
+import { TONE_KEY } from '../diagram/layout';
 import { TONE_COLORS } from '../diagram/svg';
 import { Sheet } from './Sheet';
 
@@ -14,47 +15,45 @@ const KEYS: [string, string][] = [
   ['Esc', 'Deselect or cancel'],
 ];
 
-const TONES: [keyof typeof TONE_COLORS, string][] = [
-  ['power', 'Outlets, plugs, cords, splitters'],
-  ['load', 'C9 and C7 lights, ground stakes'],
-  ['mini', 'Minis, icicles, column wraps'],
-  ['bush', 'Lit bushes and trees, nets, mega trees'],
-  ['prop', 'Props: inflatables, wreaths, spotlights, anything else'],
-  ['media', 'Controllers, projectors, media, totes'],
-  ['new', 'New this year'],
-  ['unused', 'Dashed +: open female or unused socket (tap to fill)'],
+const TOUCH: [string, string][] = [
+  ['Tap an item', 'Select it: the bar at the bottom plugs in, adds a female or opens its details'],
+  ['Tap ⋯ on the bar', 'Everything else: rename, duplicate, move, delete'],
+  ['Tap a dashed +', 'Fill that open female or unused socket'],
+  ['Pinch', 'Zoom the diagram or the photo'],
 ];
 
-export function HelpSheet({ onClose }: { onClose: () => void }) {
+/** The colors (the same key the diagram shows) and how to work it: keys on a computer, taps on a phone. */
+export function HelpSheet({ onClose, keyboard = true }: { onClose: () => void; keyboard?: boolean }) {
   return (
-    <Sheet title="Shortcuts and colours" onClose={onClose}>
-      <h3>Colours</h3>
+    <Sheet title="Colors and shortcuts" onClose={onClose}>
+      <h3>Colors</h3>
       <ul className="legend">
-        {TONES.map(([t, text]) => (
-          <li key={t}>
-            <span className="swatch" style={{ background: TONE_COLORS[t].fill, borderColor: TONE_COLORS[t].stroke, borderStyle: t === 'unused' ? 'dashed' : 'solid' }} />
-            {text}
+        {TONE_KEY.map(({ tone, long }) => (
+          <li key={tone}>
+            <span className="swatch" style={{ background: TONE_COLORS[tone].fill, borderColor: TONE_COLORS[tone].stroke }} />
+            {long}
           </li>
         ))}
+        <li>
+          <span className="swatch" style={{ background: TONE_COLORS.unused.fill, borderColor: TONE_COLORS.unused.stroke, borderStyle: 'dashed' }} />
+          Dashed +: open female or unused socket ({keyboard ? 'click' : 'tap'} to fill)
+        </li>
         <li>
           <span className="swatch line" />
           Dashed purple line: signal (HDMI, BLE, Wi-Fi), not power
         </li>
       </ul>
-      <h3>Keyboard (select an item first)</h3>
+      <h3>{keyboard ? 'Keyboard (select an item first)' : 'On a phone'}</h3>
       <table className="keys">
         <tbody>
-          {KEYS.map(([k, v]) => (
+          {(keyboard ? KEYS : TOUCH).map(([k, v]) => (
             <tr key={k}>
-              <th scope="row">
-                <kbd>{k}</kbd>
-              </th>
+              <th scope="row">{keyboard ? <kbd>{k}</kbd> : k}</th>
               <td>{v}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="muted small">On a phone: tap an item for its actions, tap an unused socket to fill it, pinch to zoom.</p>
     </Sheet>
   );
 }

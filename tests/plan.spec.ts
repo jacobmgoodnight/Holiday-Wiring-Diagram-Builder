@@ -113,8 +113,8 @@ test.describe('desktop', () => {
     await expect.poll(() => page.locator('.dn').count()).toBe(before);
 
     await page.getByLabel('More diagram actions').click();
-    await page.getByRole('menuitem', { name: 'Shortcuts and colours' }).click();
-    const help = page.getByRole('dialog', { name: 'Shortcuts and colours' });
+    await page.getByRole('menuitem', { name: 'Colors and shortcuts' }).click();
+    const help = page.getByRole('dialog', { name: 'Colors and shortcuts' });
     await expect(help).toContainText('Plug something into the selected item');
     await expect(help).toContainText('New this year');
   });
