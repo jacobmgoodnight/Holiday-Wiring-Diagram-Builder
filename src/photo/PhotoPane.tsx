@@ -160,7 +160,7 @@ export function PhotoPane(props: Props) {
             <button type="button" aria-pressed={wiring} className={wiring ? 'on' : ''} onClick={() => setWiring((w) => !w)} title="Show what plugs into what">
               🔌 Wiring
             </button>
-            <button type="button" aria-pressed={props.intent?.type === 'scale'} className={hasScale(view) ? 'on' : ''} onClick={() => props.setIntent({ type: 'scale' })} title="Measure: set the photo's scale">
+            <button type="button" aria-pressed={props.intent?.type === 'scale'} className={props.intent?.type === 'scale' ? 'on' : hasScale(view) ? 'done' : ''} onClick={() => props.setIntent({ type: 'scale' })} title="Measure: set the photo's scale">
               📏 {hasScale(view) ? 'Scale set' : 'Measure'}
             </button>
             <button
@@ -327,7 +327,7 @@ export function PhotoPane(props: Props) {
 
       {sheet === 'draw' && (
         <Sheet title="Draw lights" onClose={() => setSheet(null)}>
-          <p className="muted small">Pick a style, then tap along the house (or around a bush). Set colours, spacing and wire while you draw.</p>
+          <p className="muted small">Pick a style, then tap along the house (or around a bush). Set colors, spacing and wire while you draw.</p>
           {selected && drawnAsLights(selected) && (
             <button
               type="button"

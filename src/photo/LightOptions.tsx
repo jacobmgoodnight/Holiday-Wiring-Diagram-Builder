@@ -53,7 +53,7 @@ export function LightOptions({ value, onChange, area }: Props) {
           {pal === 'custom' && <option value="custom">Custom</option>}
         </select>
       </label>
-      <input ref={picker} className="lo-picker" type="color" aria-label="Custom bulb color" title="Any colour" key={value.bulbColors[0]} defaultValue={asHex(value.bulbColors[0])} />
+      <input ref={picker} className="lo-picker" type="color" aria-label="Custom bulb color" title="Any color" key={value.bulbColors[0]} defaultValue={asHex(value.bulbColors[0])} />
       <label className="lo">
         <span className="lo-name">Spacing</span>
         <select aria-label="Bulb spacing" value={value.spacingIn} onChange={(e) => onChange({ spacingIn: Number(e.target.value) })}>

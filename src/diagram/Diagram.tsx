@@ -596,7 +596,7 @@ function DiagramInner(props: DiagramProps) {
             />
           )}
           {layout.nodes.length > 0 && !movingId && (
-            <Panel position="bottom-left" className={`dg-key${layout.tieKey ? ' has-ties' : ''}`} aria-label="Colours">
+            <Panel position="bottom-left" className={`dg-key${layout.tieKey ? ' has-ties' : ''}`} aria-label="Colors">
               {TONE_KEY
                 // Only the colors this plan uses (D88).
                 .filter(({ tone }) => layout.nodes.some((n) => n.type === 'item' && n.tone === tone))

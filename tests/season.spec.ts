@@ -154,7 +154,7 @@ test('pack: give everything a bin, rename one, find where something is, tick it 
   // label shows its ties, in words as well as dots, with a key.
   await menuItem(page, 'Labels and zip ties…');
   const sheet = page.getByRole('dialog', { name: 'Labels' });
-  await sheet.getByRole('checkbox', { name: 'A colour for each outlet' }).check();
+  await sheet.getByRole('checkbox', { name: 'A color for each outlet' }).check();
   await sheet.getByText(/^Set up/).click();
   await sheet.getByRole('checkbox', { name: /One tie per story/ }).check();
   await sheet.getByRole('group', { name: 'Story for L01' }).getByRole('button', { name: '2' }).click();
@@ -163,7 +163,7 @@ test('pack: give everything a bin, rename one, find where something is, tick it 
   await page.getByRole('button', { name: 'Pack', exact: true }).click();
   await page.getByRole('button', { name: '🖨 Bin labels' }).click();
   await expect(tote.locator('li')).toHaveText('C9 roofline run L01 · 2 red ties');
-  await expect(tote).toContainText('Zip ties: Colour = outlet (brown = stakes, green = trees) · dots = story');
+  await expect(tote).toContainText('Zip ties: Color = outlet (brown = stakes, green = trees) · dots = story');
   await expect(tote.locator('.tie-dots i')).toHaveCount(2);
   await expect(labels.getByRole('article', { name: 'Bin label Cords and wreath' })).toContainText('Wreath L02 · 1 red tie');
   await labels.getByRole('button', { name: 'Close bin labels' }).click();

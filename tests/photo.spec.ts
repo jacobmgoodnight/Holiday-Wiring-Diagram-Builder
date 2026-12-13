@@ -103,7 +103,7 @@ test('photo and placements survive a reload; a backup carries the photo', async 
   await expect(page.getByRole('button', { name: 'O01 Outlet on photo' })).toBeVisible();
 
   const dl = page.waitForEvent('download');
-  await menuItem(page, 'Back up all displays (JSON)');
+  await menuItem(page, 'Back up all plans');
   const backup = JSON.parse(readFileSync((await (await dl).path())!, 'utf8'));
   expect(backup.version).toBe(2);
   expect(backup.photos.length).toBeGreaterThan(0);
@@ -119,7 +119,7 @@ test('copy a plan with its photo, and paste it into another copy of the app (D83
   await page.getByRole('dialog').getByRole('button', { name: /O01/ }).click();
   await tap(page, 580, 700);
   await menuItem(page, 'Copy plan to paste elsewhere');
-  await expect(page.locator('.toast')).toContainText(/Copied "New display \d{4}" and its photo\. In the other app: ⋯ → Paste a copied plan\./);
+  await expect(page.locator('.toast')).toContainText(/Copied "New plan \d{4}" and its photo\. In the other app: ⋯ → Paste a copied plan\./);
   const json = await page.evaluate(() => navigator.clipboard.readText());
   const copy = JSON.parse(json);
   expect(copy.displays).toHaveLength(1);
@@ -131,7 +131,7 @@ test('copy a plan with its photo, and paste it into another copy of the app (D83
     const ctx = await browser.newContext({ baseURL: 'http://localhost:4173/', storageState: 'tests/storage-state.json', isMobile, hasTouch: isMobile, viewport: page.viewportSize(), permissions });
     const other = await ctx.newPage();
     await other.goto('./');
-    await expect(other.getByRole('combobox', { name: 'Display' })).toBeVisible();
+    await expect(other.getByRole('combobox', { name: 'Current plan' })).toBeVisible();
     return other;
   };
   const other = await fresh(['clipboard-read', 'clipboard-write']);
@@ -141,8 +141,8 @@ test('copy a plan with its photo, and paste it into another copy of the app (D83
   await expect(other.locator('.toast')).toContainText('Nothing to paste yet');
   await other.evaluate((t) => navigator.clipboard.writeText(t), json);
   await menuItem(other, 'Paste a copied plan');
-  await expect(other.locator('.toast')).toContainText(/Pasted "New display \d{4}"/);
-  await expect(other.getByRole('combobox', { name: 'Display' })).toContainText(/New display \d{4}/);
+  await expect(other.locator('.toast')).toContainText(/Pasted "New plan \d{4}"/);
+  await expect(other.getByRole('combobox', { name: 'Current plan' })).toContainText(/New plan \d{4}/);
   await other.getByRole('button', { name: 'Photo', exact: true }).click();
   await expect(other.locator('.photo-stage img')).toBeVisible();
   await expect(other.getByRole('button', { name: 'O01 Outlet on photo' })).toBeVisible();
@@ -158,7 +158,7 @@ test('copy a plan with its photo, and paste it into another copy of the app (D83
   await expect(box).toBeVisible();
   await box.getByLabel('Copied plan').fill(json);
   await box.getByRole('button', { name: 'Add the plan' }).click();
-  await expect(denied.locator('.toast')).toContainText(/Pasted "New display \d{4}"/);
+  await expect(denied.locator('.toast')).toContainText(/Pasted "New plan \d{4}"/);
   await denied.context().close();
 });
 

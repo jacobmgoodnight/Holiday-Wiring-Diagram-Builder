@@ -29,7 +29,7 @@ test('iPhone in Safari: a one-time tip to add the app to the Home Screen', async
   await tip.getByRole('button', { name: 'Got it' }).click();
   await expect(tip).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole('combobox', { name: 'Display' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Current plan' })).toBeVisible();
   await expect(tip).toHaveCount(0);
 });
 

@@ -132,8 +132,8 @@ function ItemColor({ id, own, auto, onPick }: { id: string; own?: string; auto: 
   return (
     <span className="ls-color ls-item-color">
       <span className="tie-swatch" style={{ background: tieHex(own ?? auto.color) ?? 'transparent' }} aria-hidden="true" />
-      <select aria-label={`Zip-tie colour for ${id}`} value={own ?? ''} onChange={(e) => onPick(e.target.value || undefined)}>
-        <option value="">{auto.color ? `Auto: ${tieName(auto.color)} (${why})` : 'Auto: no colour'}</option>
+      <select aria-label={`Zip-tie color for ${id}`} value={own ?? ''} onChange={(e) => onPick(e.target.value || undefined)}>
+        <option value="">{auto.color ? `Auto: ${tieName(auto.color)} (${why})` : 'Auto: no color'}</option>
         {TIE_COLORS.map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}
@@ -352,7 +352,7 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
           </label>
           <label className="check">
             <input type="checkbox" checked={!!content.outlet} onChange={(e) => set({ outlet: e.target.checked })} />
-            Which outlet ("on O03"){marks.colors && [...sharing.values()].some((o) => o.length > 1) ? ': some outlets share a tie colour' : ''}
+            Which outlet ("on O03"){marks.colors && [...sharing.values()].some((o) => o.length > 1) ? ': some outlets share a tie color' : ''}
           </label>
         </fieldset>
 
@@ -360,7 +360,7 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
           <legend>Zip ties (optional)</legend>
           <label className="check">
             <input type="checkbox" checked={!!marks.colors} onChange={(e) => onMarks({ ...marks, colors: e.target.checked })} />
-            A colour for each outlet
+            A color for each outlet
           </label>
           {marks.colors &&
             TIE_PLACES.map((p) => (
@@ -370,8 +370,8 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
                 </span>
                 <span className="ls-color">
                   <span className="tie-swatch" style={{ background: tieHex(marks[p.id] || undefined) ?? 'transparent' }} aria-hidden="true" />
-                  <select aria-label={`Zip-tie colour for ${p.name.toLowerCase()}`} value={marks[p.id] || ''} onChange={(e) => onMarks({ ...marks, [p.id]: e.target.value || false })}>
-                    <option value="">Their outlet's colour</option>
+                  <select aria-label={`Zip-tie color for ${p.name.toLowerCase()}`} value={marks[p.id] || ''} onChange={(e) => onMarks({ ...marks, [p.id]: e.target.value || false })}>
+                    <option value="">Their outlet's color</option>
                     {TIE_COLORS.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
@@ -406,7 +406,7 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
         </p>
 
         <details className="ls-setup" open={!!scopeItem}>
-          <summary>Set up: which items, where things go, label text{marks.stories ? ', stories' : ''}{marks.colors ? ', outlet colours' : ''}</summary>
+          <summary>Set up: which items, where things go, label text{marks.stories ? ', stories' : ''}{marks.colors ? ', outlet colors' : ''}</summary>
           <p className="muted small">Untick an item to leave it out. Lights and props show where they go, cords their length; "Label text" replaces either. Changes save to the plan.</p>
           {groups.map((g) => (
             <section key={g.root.id} className="ls-group" aria-label={g.root.kind === 'outlet' ? clusterTitle(display, g.root.id) : 'Not plugged in yet'}>
@@ -415,8 +415,8 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
                 {marks.colors && g.root.kind === 'outlet' && (
                   <label className="ls-color">
                     <span className="tie-swatch" style={{ background: tieHex(g.root.tieColor) ?? 'transparent' }} aria-hidden="true" />
-                    <select aria-label={`Zip-tie colour for ${g.root.id}`} value={g.root.tieColor ?? ''} onChange={(e) => onPatch(g.root.id, { tieColor: e.target.value || undefined })}>
-                      <option value="">No colour</option>
+                    <select aria-label={`Zip-tie color for ${g.root.id}`} value={g.root.tieColor ?? ''} onChange={(e) => onPatch(g.root.id, { tieColor: e.target.value || undefined })}>
+                      <option value="">No color</option>
                       {TIE_COLORS.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}

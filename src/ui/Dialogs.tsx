@@ -105,7 +105,7 @@ export function CopyDialog(props: { from: string; suggested: string; onCopy: (ti
   return (
     <Sheet title="Copy for next year" onClose={props.onClose}>
       <p className="small">
-        Makes a new display from <strong>{props.from}</strong> with the same items, IDs and wiring. Every item goes back
+        Makes a new plan from <strong>{props.from}</strong> with the same items, IDs and wiring. Every item goes back
         to <em>planned</em>; “new” and “packed” are cleared; notes and storage spots are kept. Retired items are kept
         (grey) so nothing is rewired for you. Items you add to the copy are marked new. The original is not changed.
       </p>
@@ -132,7 +132,7 @@ export function PasteDialog(props: { onPaste: (text: string) => void; onClose: (
     <Sheet title="Paste a copied plan" onClose={props.onClose}>
       <p className="small">
         First, in the other app: open the plan, then ⋯ → <strong>Copy plan to paste elsewhere</strong>. Then press and hold in
-        the box below and tap <strong>Paste</strong>. The plan comes in as a new display, with its photos; nothing already{' '}
+        the box below and tap <strong>Paste</strong>. The plan comes in as a new plan, with its photos; nothing already{' '}
         {words().where} is changed.
       </p>
       <label className="field wide">

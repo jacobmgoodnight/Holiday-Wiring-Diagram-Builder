@@ -174,7 +174,7 @@ const numOrUndef = (v: string): number | undefined | null => {
 /** "Warm white · 12″ · green wire": the look in one line, on the folded section. */
 function lookSummary(o: LightOpts): string {
   const pal = paletteOf(o.bulbColors);
-  const name = PALETTES.find((p) => p.id === pal)?.name ?? 'Custom colours';
+  const name = PALETTES.find((p) => p.id === pal)?.name ?? 'Custom colors';
   return `${name} · ${o.spacingIn}″ · ${o.wireColor} wire`;
 }
 
@@ -214,8 +214,8 @@ export function NodePanel({ node, onPatch, onKind, fromPhoto, onLook, sameKindCo
         )}
         {node.kind === 'cord' && (
           <label className="field">
-            <span>Colour</span>
-            <select aria-label="Cord colour" value={node.color ?? ''} onChange={(e) => onPatch(recolour(node, e.target.value || undefined))}>
+            <span>Color</span>
+            <select aria-label="Cord color" value={node.color ?? ''} onChange={(e) => onPatch(recolour(node, e.target.value || undefined))}>
               <option value="">Not set</option>
               {CORD_COLORS.map((c) => (
                 <option key={c} value={c}>

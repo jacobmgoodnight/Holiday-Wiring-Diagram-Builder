@@ -624,7 +624,13 @@ kbd { font: 600 0.8rem ui-monospace, Menlo, monospace; padding: 1px 6px; border:
 .item-menu > button.menu-split::before { content: ''; position: absolute; left: 8px; right: 8px; top: -3px; border-top: 1px solid var(--line); }
 .item-menu > button.danger { color: var(--err); }
 .item-menu-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
-.item-menu .tick { display: inline-block; width: 1em; color: var(--accent); font-weight: 700; }
+/* A box for on/off entries, empty when off: "Installed" read as an oddly indented item (D106). */
+.item-menu .tick { display: inline-grid; place-items: center; width: 1.05em; height: 1.05em; margin-right: 2px; border: 1.5px solid var(--muted); border-radius: 4px; color: var(--accent); font-weight: 700; font-size: 0.85em; line-height: 1; vertical-align: -0.1em; }
+.item-menu [aria-checked='true'] .tick { border-color: var(--accent); }
+/* A photo with its scale set: a quiet "done" look, not the dark "on" of a toggle. */
+.photo-toggles button.done { border-color: #86efac; background: #f0fdf4; color: #166534; }
+[data-theme='dark'] .photo-toggles button.done { border-color: #166534; background: rgb(22 101 52 / 0.25); color: #bbf7d0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .photo-toggles button.done { border-color: #166534; background: rgb(22 101 52 / 0.25); color: #bbf7d0; } }
 .item-menu kbd { font-size: 0.72rem; color: var(--muted); border-bottom-width: 1px; }
 .item-menu-backdrop { z-index: 60; }
 .item-menu.as-sheet { position: relative; inset: auto; width: min(560px, 100%); max-width: 100%; max-height: 82dvh; border-radius: 14px 14px 0 0; padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)); border: 0; }

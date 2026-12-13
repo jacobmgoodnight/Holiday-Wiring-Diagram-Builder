@@ -156,7 +156,7 @@ export function createDexieBackend(): DisplayBackend {
       deleteNote: 'Its restore points are deleted too, and this cannot be undone here. A JSON backup (⋯ menu) keeps a copy.',
       where: 'on this device',
       restoreNote:
-        'Complete copies of this display, kept on this device only. Saved automatically every 10 minutes while you edit (the newest 20 are kept) and whenever you ask. Restoring can be undone.',
+        'Complete copies of this plan, kept on this device only. Saved automatically every 10 minutes while you edit (the newest 20 are kept) and whenever you ask. Restoring can be undone.',
       photosNote: 'Photos are shrunk and kept on this device only. They are included in JSON backups.',
       presetsNote: 'as a preset on this device.',
     },
@@ -179,7 +179,7 @@ export function createDexieBackend(): DisplayBackend {
     deleteCustomPreset,
     getMeta,
     setMeta,
-    newDisplayText: (year: number) => `# New display ${year}\nO01 Outlet\n`,
+    newDisplayText: (year: number) => `# New plan ${year}\nO01 Outlet\n`,
   };
 }
 

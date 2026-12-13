@@ -936,7 +936,7 @@ export function App() {
       open(d);
       await refreshList();
       syncSoon.current();
-      setNaming('new'); // name it now, so the list isn't all "New display 2026"
+      setNaming('new'); // name it now, so the list isn't all "New plan 2026"
     });
 
   const switchTo = (id: string) =>
@@ -1083,7 +1083,7 @@ export function App() {
   };
 
   const deletePreset = async (p: Preset) => {
-    if (!(await confirmInApp('Remove preset', `Remove "${p.name}" from My presets? Items already in your displays are not changed.`, 'Remove preset'))) return;
+    if (!(await confirmInApp('Remove preset', `Remove "${p.name}" from My presets? Items already in your plans are not changed.`, 'Remove preset'))) return;
     await deleteCustomPreset(p.id);
     await refreshCustom();
   };
@@ -1099,7 +1099,7 @@ export function App() {
     const day = new Date().toISOString().slice(0, 10);
     downloadText(JSON.stringify(backup, null, 1), `wiring-sketchpad-backup-${day}.json`, 'application/json');
     if (features().safety) updateSafety((s) => noteBackup(s, Date.now()));
-    showToast(`Backup of ${backup.displays.length} display${backup.displays.length === 1 ? '' : 's'} downloaded. Keep it somewhere safe.`);
+    showToast(`Backup of ${backup.displays.length} plan${backup.displays.length === 1 ? '' : 's'} downloaded. Keep it somewhere safe.`);
   };
 
   /** Excel: the current display's items and wiring as an .xlsx workbook. */
@@ -1134,7 +1134,7 @@ export function App() {
         await refreshList();
         const n = Object.keys(d.result.display.nodes).length;
         showToast(
-          `Imported "${imported.title}" with ${n} item${n === 1 ? '' : 's'} as a new display.` +
+          `Imported "${imported.title}" with ${n} item${n === 1 ? '' : 's'} as a new plan.` +
             (warnings.length ? ` ${warnings.length} row${warnings.length === 1 ? '' : 's'} needed a fix: ${warnings.slice(0, 2).join(' ')}${warnings.length > 2 ? ' …' : ''}` : ''),
         );
       } catch (e) {
@@ -1212,7 +1212,7 @@ export function App() {
       if (planned.length) await switchTo(planned[0].id);
       const copies = planned.filter((r) => r.title.endsWith('(imported)')).length;
       if (pasted && planned.length === 1) showToast(`Pasted "${planned[0].title}"${copies ? ' as a copy (it was already here)' : ''}.`);
-      else showToast(`Imported ${planned.length} display${planned.length === 1 ? '' : 's'}${copies ? `; ${copies} already here came in as copies` : ''}.`);
+      else showToast(`Imported ${planned.length} plan${planned.length === 1 ? '' : 's'}${copies ? `; ${copies} already here came in as copies` : ''}.`);
     } catch (e) {
       showToast(e instanceof BackupError ? e.message : pasted ? 'Could not read the copied plan.' : 'Could not read that file.');
     }
@@ -1438,7 +1438,7 @@ export function App() {
 
   const removeCurrent = async () => {
     if (!doc || !persist.current) return;
-    if (!(await confirmInApp('Delete display', `Delete "${doc.result.display.title}"? ${words().deleteNote}`, 'Delete display'))) return;
+    if (!(await confirmInApp('Delete plan', `Delete "${doc.result.display.title}"? ${words().deleteNote}`, 'Delete plan'))) return;
     pending.current = null;
     window.clearTimeout(saveTimer.current);
     writeDraft(scope(), null);
@@ -1808,7 +1808,7 @@ export function App() {
         <div className="bar-title">
           {features().brand && <Brand />}
           <select
-            aria-label="Display"
+            aria-label="Current plan"
             value={doc.id}
             onChange={(e) => {
               // On a phone, New is the list's last choice, so the plan's name has the room (D97).
@@ -1862,12 +1862,12 @@ export function App() {
               New
             </button>
           )}
-          <button type="button" onClick={() => void exportBackup()} disabled={!persist.current} aria-label="Back up" title="Download a JSON backup of every display (restore it from ⋯ → Backup and files → Import a backup)">
+          <button type="button" onClick={() => void exportBackup()} disabled={!persist.current} aria-label="Back up" title="Download a backup of every plan (restore it from ⋯ → Backup and files → Import a backup)">
             <span className="wide-only">Back up</span>
             <span className="narrow-only" aria-hidden="true">💾</span>
           </button>
           <details className="menu">
-            <summary aria-label="More display actions">⋯</summary>
+            <summary aria-label="More plan actions">⋯</summary>
             <div className="menu-list" role="menu">
               <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); flushSync(() => setNaming('rename')); }}>
                 Rename this plan…
@@ -1934,7 +1934,7 @@ export function App() {
                   Paste a copied plan
                 </button>
                 <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); void exportBackup(); }}>
-                  Back up all displays (JSON)
+                  Back up all plans
                 </button>
                 <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); importInput.current?.click(); }}>
                   Import a backup…
@@ -1956,7 +1956,7 @@ export function App() {
                 </button>
               </details>
               <button type="button" role="menuitem" className="danger" disabled={!persist.current} onClick={(e) => { closeMenu(e); void removeCurrent(); }}>
-                Delete this display
+                Delete this plan
               </button>
             </div>
           </details>
@@ -2363,7 +2363,7 @@ export function App() {
           heading={`Save ${presetFor} as a preset`}
           current={display.nodes[presetFor].label}
           label="Preset name"
-          hint={`Saves the kind, name, length, socket count and colour for your next ${display.nodes[presetFor].kind === 'load' ? 'lights' : 'gear'}: not its connections or status.`}
+          hint={`Saves the kind, name, length, socket count and color for your next ${display.nodes[presetFor].kind === 'load' ? 'lights' : 'gear'}: not its connections or status.`}
           onSave={(name) => {
             const id = presetFor;
             setPresetFor(undefined);

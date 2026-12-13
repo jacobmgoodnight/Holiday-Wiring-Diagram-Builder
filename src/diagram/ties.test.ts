@@ -42,13 +42,13 @@ describe('zip ties on the plan diagram (D81)', () => {
     expect(card(on, 'O02').tiesText).toBe('Blue ties');
     // The row adds to the card's height, so nothing overlaps.
     expect(card(on, 'L01').h).toBe(card(before, 'L01').h + TIES_H);
-    expect(on.tieKey).toBe('Colour = outlet (brown = stakes, green = trees) · dots = story');
+    expect(on.tieKey).toBe('Color = outlet (brown = stakes, green = trees) · dots = story');
   });
 
   it('the key says only what is on', () => {
     expect(tieKeyText({ stories: true })).toBe('Dots = story');
-    expect(tieKeyText({ colors: true, ground: false, greenery: false })).toBe('Colour = outlet');
-    expect(tieKeyText({ colors: true, ground: 'black' })).toBe('Colour = outlet (black = stakes)');
+    expect(tieKeyText({ colors: true, ground: false, greenery: false })).toBe('Color = outlet');
+    expect(tieKeyText({ colors: true, ground: 'black' })).toBe('Color = outlet (black = stakes)');
     expect(tieKeyText({})).toBeUndefined();
   });
 
@@ -56,7 +56,7 @@ describe('zip ties on the plan diagram (D81)', () => {
     let d = plan({ colors: true, stories: true });
     d = updateNode(d, 'O02', { tieColor: 'white' }).display;
     const svg = layoutToSvg(layoutDisplay(d), 'Plan');
-    expect(svg).toContain('Zip ties: Colour = outlet (brown = stakes, green = trees) · dots = story');
+    expect(svg).toContain('Zip ties: Color = outlet (brown = stakes, green = trees) · dots = story');
     expect(svg).toContain('>2 red ties</text>');
     expect(svg).toContain('>1 white tie</text>');
     // Two dots for the 2nd-story item, each with a dark outline.

@@ -62,7 +62,7 @@ export async function runSync(state: SyncState, api: SyncApi = syncApi(), now = 
     const m = mergeSync(await allDisplays(), remote, state.base, now);
     if (m.changedCloud) {
       const sealed = await sealJson(keys, m.doc, 'doc');
-      if (sealed.length > MAX_DOC) throw new Error('Your plans are too big to sync (over 2 MB, photos aside). Delete old displays you no longer need and try again.');
+      if (sealed.length > MAX_DOC) throw new Error('Your plans are too big to sync (over 2 MB, photos aside). Delete old plans you no longer need and try again.');
       const rev = await api.push(keys.lookup, row?.rev ?? 0, sealed);
       if (!rev) continue; // another device synced in between: merge again
     }
