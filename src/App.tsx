@@ -1587,7 +1587,9 @@ export function App() {
             ),
         });
       if (pl?.kind === 'path') out.push({ key: 'swap', group, label: '⇄ Swap plug and end', run: () => act((d) => swapEnds(d, n.id, v.id), () => showToast(`Swapped the plug and the end of ${n.id}`, true)) });
-      if (drawnAsLights(n)) out.push({ key: 'bush', group, label: area ? '✏️ Draw as a run' : '🌳 Light a bush', run: () => draw(!area) });
+      // C9 stringers and pathway lights don't wrap a bush; anything already outlined can go back to a run (D106).
+      if (drawnAsLights(n) && (area || (n.category !== 'c9' && n.category !== 'pathway')))
+        out.push({ key: 'bush', group, label: area ? '✏️ Draw as a run' : '🌳 Light a bush', run: () => draw(!area) });
     } else out.push({ key: 'place', group, label: `📍 ${pl ? 'Move on photo' : 'Place on photo'}`, run: () => setIntent({ type: 'place', nodeId: n.id, name }) });
     if (runParts(n)?.includes(v.id)) {
       out.push({ key: 'unjoin', group, label: 'Not one strand', run: () => act((d) => setRunParts(d, n.id, null), () => showToast(`Each photo shows ${n.id} on its own again`, true)) });
@@ -1615,7 +1617,8 @@ export function App() {
     const parentId = up?.kind === 'power' ? up.from : undefined;
     const below = childrenCount(n.id);
     const out: MenuEntry[] = [{ key: 'plug', group: 'plug', label: '+ Plug in', hint: 'Tab', run: () => plugInto(n.id) }];
-    if (parentId) out.push({ key: 'beside', group: 'plug', label: `+ Into ${parentId}`, hint: 'Enter', run: () => addBeside(n.id) });
+    // "+ Into S01" read as plugging this one in again; it adds another next to it (D106).
+    if (parentId) out.push({ key: 'beside', group: 'plug', label: `+ Another into ${parentId}`, hint: 'Enter', run: () => addBeside(n.id) });
     if (takesInlineFemales(n)) out.push({ key: 'female', group: 'plug', label: '+ Female', run: () => addFemale(n.id) });
     if (mode === 'photo' && photoView) out.push(...photoEntries(n, photoView));
     else if (mode === 'plan' && (display.views ?? []).some((v) => n.placements?.[v.id]))
@@ -1955,6 +1958,8 @@ export function App() {
                   Edit as text…
                 </button>
               </details>
+              {/* On a phone the theme lives here, so the plan's name has the header (D106). */}
+              {features().themes && phone && <ThemeButton menuItem />}
               <button type="button" role="menuitem" className="danger" disabled={!persist.current} onClick={(e) => { closeMenu(e); void removeCurrent(); }}>
                 Delete this plan
               </button>
@@ -1984,7 +1989,7 @@ export function App() {
               if (f) void importExcel(f);
             }}
           />
-          {features().themes && <ThemeButton />}
+          {features().themes && !phone && <ThemeButton />}
         </div>
       </header>
       {(() => {

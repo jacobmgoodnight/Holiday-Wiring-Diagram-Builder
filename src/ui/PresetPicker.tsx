@@ -62,7 +62,7 @@ export function PresetPicker({ title, custom, onDeleteCustom, suggested = [], le
       {!p.id.startsWith('like:') && !p.useId && <button
         type="button"
         className={`tile-star${favs.includes(p.id) ? ' on' : ''}`}
-        aria-label={favs.includes(p.id) ? `Unstar ${p.name}` : `Star ${p.name} as a favourite`}
+        aria-label={favs.includes(p.id) ? `Unstar ${p.name}` : `Star ${p.name} as a favorite`}
         onClick={() => setFavs(toggleFavorite(p.id))}
       >
         {favs.includes(p.id) ? '★' : '☆'}
@@ -115,7 +115,7 @@ export function PresetPicker({ title, custom, onDeleteCustom, suggested = [], le
           )}
           {!query && favorites.length > 0 && (
             <section>
-              <h3>Favourites</h3>
+              <h3>Favorites</h3>
               <div className="tiles row">{favorites.map((p) => tile(p, `f-${p.id}`))}</div>
             </section>
           )}
@@ -139,6 +139,10 @@ export function PresetPicker({ title, custom, onDeleteCustom, suggested = [], le
               <section>
                 <h3>Things that use power</h3>
                 <div className="tiles">{PRESETS.filter((p) => p.group === 'load').map((p) => tile(p, p.id))}</div>
+              </section>
+              <section>
+                <h3>Boxes</h3>
+                <div className="tiles">{PRESETS.filter((p) => p.group === 'other').map((p) => tile(p, p.id))}</div>
               </section>
               {gear.length > 0 && (
                 <details className="gear-fold">

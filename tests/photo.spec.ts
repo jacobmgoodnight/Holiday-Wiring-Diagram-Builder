@@ -513,7 +513,7 @@ test('install mode ticks items on the photo; the install sheet lists the plug-in
   await page.getByRole('button', { name: 'L01 Inflatable on photo' }).click();
   await expect(bar).toContainText('2 of 2 done on this photo. All done.');
   await expect(page.getByRole('img', { name: 'installed' })).toHaveCount(2);
-  await bar.getByRole('button', { name: 'Done' }).click();
+  await bar.getByRole('button', { name: 'Exit' }).click();
 
   // The install sheet: numbered steps (installed ones ticked) and the numbered picture.
   await page.getByLabel('Photo options').click();

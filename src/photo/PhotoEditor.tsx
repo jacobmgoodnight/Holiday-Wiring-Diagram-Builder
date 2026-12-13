@@ -54,6 +54,7 @@ import { bulbTally } from '../export/takeoff';
 import { paintNightSky } from '../browser/night';
 import { DEFAULT_NIGHT_LEVEL, nightVars } from './night';
 import { TieMark } from './TieMark';
+import { type Ties, tiesFor, tiesText } from '../export/ties';
 import { tieMarks } from './tieMarks';
 import { noAutoscroll, otherButton, released } from './pointer';
 
@@ -974,7 +975,17 @@ export function PhotoEditor(props: PhotoEditorProps) {
   }, [placed, draftNode?.bulbColors?.join(), draftNode?.label]);
   const grad = (c: string) => `bc${Math.max(0, colors.indexOf(c))}`;
 
-  const lightsProps = (node: LightNode, placement: Placement) => ({ node, placement, view, u, ub, night, grad });
+  const lightsProps = (node: LightNode, placement: Placement) => ({
+    node,
+    placement,
+    view,
+    u,
+    ub,
+    night,
+    grad,
+    // The selected run's zip ties ride on its tag, clear of the cords' labels round its plug (D106).
+    ties: !intent && !night && node.id === selectedId ? tiesFor(live, node.id) : undefined,
+  });
 
   return (
     <div ref={photoRoot} className={`photo${night ? ' night' : ''}`} style={night ? nightStyle(props.nightLevel ?? DEFAULT_NIGHT_LEVEL) : undefined}>
@@ -1206,7 +1217,9 @@ export function PhotoEditor(props: PhotoEditorProps) {
             {/* The selected item's zip ties, by its plug end (D81); the photo stays clean otherwise, and at night. */}
             {!intent &&
               selectedId &&
-              tieMarks(live, view, { night, ties: true, only: selectedId }, u).map((m) => <TieMark key={`t-${m.id}`} ties={m.ties} at={m.at} u={u} />)}
+              tieMarks(live, view, { night, ties: true, only: selectedId }, u)
+                .filter((m) => live.nodes[m.id]?.placements?.[view.id]?.kind === 'point')
+                .map((m) => <TieMark key={`t-${m.id}`} ties={m.ties} at={m.at} u={u} />)}
             {selectedConn && (
               <g pointerEvents="none">
                 {selectedConn.plug &&
@@ -1399,7 +1412,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
             onPointerUp={(e) => e.stopPropagation()}
             onClick={() => setLegendOpen(true)}
           >
-            ?
+            Key
           </button>
         )}
         {keyShown && legendOpen && (
@@ -1591,12 +1604,13 @@ export function PhotoEditor(props: PhotoEditorProps) {
           )}
           {intent.type === 'scale' && (
             <>
+              <b className="banner-title">📏 Measure</b>
               {!!view.measures?.length && (
                 <span className="measure-list" aria-label="Measurements">
                   Scale from{' '}
                   {view.measures.map((m, i) => (
                     <span key={i} className="chip measure-chip">
-                      {m.name ? `${m.name} ` : ''}
+                      {m.name ? `${m.name.replace(/\s*\(often\)/, '')} ` : ''}
                       {+m.ft.toFixed(2)} ft{m.on === 'yard' ? ' · yard' : ''}
                       <button type="button" aria-label={`Remove measurement ${i + 1}`} onClick={() => props.onRemoveMeasure(i)}>
                         ✕
@@ -1810,8 +1824,9 @@ export function PhotoEditor(props: PhotoEditorProps) {
                   ✓ {install.next.name || install.next.id} is up
                 </button>
               )}
+              {/* Leaves install mode ("Done" beside "… is up" read like ticking it off). */}
               <button type="button" onClick={props.onCancelIntent}>
-                Done
+                Exit
               </button>
             </>
           )}
@@ -1830,7 +1845,8 @@ export function PhotoEditor(props: PhotoEditorProps) {
           )}
           {!drawing && intent.type !== 'splice' && intent.type !== 'install' && intent.type !== 'part' && (
             <button type="button" onClick={props.onCancelIntent}>
-              {intent.type === 'move' && intent.fresh ? 'Later' : 'Cancel'}
+              {/* Measurements are saved as they are made: leaving says Done, not Cancel (D106). */}
+              {intent.type === 'move' && intent.fresh ? 'Later' : intent.type === 'scale' && view.measures?.length ? 'Done' : 'Cancel'}
             </button>
           )}
         </div>
@@ -1956,6 +1972,8 @@ interface LightsProps {
   node: LightNode;
   placement: Placement;
   view: PhotoView;
+  /** Zip ties to show beside the tag (the selected run's). */
+  ties?: Ties;
   /** One screen pixel in photo pixels (exact, for outlines and labels). */
   u: number;
   /** The same, in zoom steps (for bulb sizes and how many to draw). */
@@ -2076,7 +2094,8 @@ export function Lights(props: LightsProps) {
   // of its tag ("ine C9 warm white, f…").
   const [sx, sy] = shape[0] ?? [0, 0];
   const edge = labelW / 2 + 2 * u;
-  const lx = Math.min(Math.max(sx, edge), Math.max(edge, view.width - edge));
+  const tieW = props.ties ? ((Math.min(props.ties.count, 4) * 2.6 + 0.6) * 5 + tiesText(props.ties).length * 7.2 + 22) * u : 0;
+  const lx = Math.min(Math.max(sx, edge), Math.max(edge, view.width - edge - tieW));
   const ly = Math.max(sy, 32 * u + lift);
 
   const bulb = (p: Pt, i: number, rot = 0) => {
@@ -2187,6 +2206,7 @@ export function Lights(props: LightsProps) {
           </text>
           {!draft && (node as DisplayNode).status !== undefined && (node as DisplayNode).status !== 'planned' && <DoneBadge at={[labelW / 2 + 2 * u, -3 * u]} u={u} />}
           {!draft && (node as DisplayNode).fix && <FixBadge at={[-labelW / 2 - 2 * u, -3 * u]} u={u} />}
+          {props.ties && <TieMark ties={props.ties} at={[labelW / 2 + 16 * u, -3 * u]} u={u} />}
         </g>
       </g>
       {editable &&
@@ -2417,8 +2437,9 @@ function PhotoLinkTag({ link, u, hot, onTap }: { link: PhotoLink; u: number; hot
   const out = link.kind === 'to' || link.kind === 'on';
   const text = `${out ? '' : '↩ '}${link.text}${out ? ' ↪' : ''}`;
   const w = (text.length * 6.4 + 16) * u;
-  // Below the point, clear of a run's own label; above a female something plugs into.
-  const dy = (link.kind === 'to' ? -24 : 24) * u;
+  // Above a female something plugs into; otherwise below the point, clear of a run's label and
+  // of a marker's own tag under it (the tag hid under this one: D106).
+  const dy = (link.kind === 'to' ? -24 : 46) * u;
   return (
     <g
       className={`photo-link${hot ? ' hot' : ''}`}

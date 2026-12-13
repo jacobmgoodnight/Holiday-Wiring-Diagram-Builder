@@ -253,14 +253,12 @@ button.danger { color: var(--err); }
 .pane-diagram .diagram { flex: 1; min-height: 0; }
 .dn { position: relative; overflow: visible; } /* the + sits on the card's edge, whole */
 /* Which colour is which, in a corner of the plan. */
-.dg-key { display: flex; flex-wrap: wrap; gap: 4px 10px; max-width: min(460px, calc(100% - 24px)); padding: 4px 8px; border-radius: 8px; background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--line); font-size: 11.5px; color: var(--muted); pointer-events: none; }
+.dg-key { max-width: min(460px, calc(100vw - 24px)); padding: 4px 8px; border-radius: 8px; background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--line); font-size: 11.5px; color: var(--muted); pointer-events: none; }
+.dg-key summary { pointer-events: auto; cursor: pointer; font-weight: 600; min-height: 24px; display: flex; align-items: center; gap: 4px; }
+.dg-key[open] summary { margin-bottom: 4px; }
+.dg-key-items { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .dg-key-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .dg-key-item i { width: 12px; height: 10px; border: 1.5px solid; border-radius: 3px; }
-@media (max-width: 719px) {
-  /* phones: ⋯ → Colors and shortcuts; only the zip-tie key stays on the plan */
-  .dg-key:not(.has-ties) { display: none; }
-  .dg-key.has-ties .dg-key-item:not(.dg-key-ties) { display: none; }
-}
 .dg-key-ties { white-space: normal; }
 .dn-add { position: absolute; right: -14px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; min-height: 28px; padding: 0; border-radius: 50%; border: 1.5px solid currentColor; background: var(--panel); color: inherit; font-size: 18px; line-height: 1; display: grid; place-items: center; box-shadow: 0 1px 3px rgb(0 0 0 / 0.15); cursor: pointer; z-index: 2; }
 .dn-add::before { content: ''; position: absolute; inset: -8px; }
@@ -328,6 +326,9 @@ button.danger { color: var(--err); }
 .tile-w { font-size: 0.68rem; color: var(--muted); }
 .tile-star { position: absolute; top: 2px; right: 2px; min-height: 28px; min-width: 28px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 15px; }
 .tile-star.on { color: var(--sel); }
+/* An empty star stays faint until pointed at, so it doesn't read as part of every tile (D106). */
+.tile-star:not(.on) { opacity: .4; }
+.tile:hover .tile-star, .tile-star:hover, .tile-star:focus-visible { opacity: 1; }
 .small { font-size: 0.78rem; }
 
 .toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 60; display: flex; gap: 10px; align-items: center; max-width: calc(100% - 32px); padding: 8px 8px 8px 14px; border-radius: 10px; background: var(--text); color: var(--panel); box-shadow: 0 6px 20px rgb(0 0 0 / 0.25); font-size: 0.9rem; }
@@ -481,6 +482,8 @@ button.danger { color: var(--err); }
 .scale-form input { min-height: 40px; width: 5em; font: inherit; font-size: 16px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
 .photo-tools { position: absolute; top: 10px; right: 10px; z-index: 2; display: flex; gap: 6px; }
 .photo-tools button { min-height: 38px; min-width: 38px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
+/* Over a photo a see-through button is hard to read: when there is nothing to undo, only the arrow fades (D106). */
+.photo-tools button:disabled { opacity: 1; color: color-mix(in srgb, var(--muted) 55%, transparent); }
 .photo-actions { flex: none; display: flex; gap: 8px; padding: 8px; overflow-x: auto; background: var(--panel); border-top: 1px solid var(--line); }
 .photo-actions button { flex: none; min-height: 44px; }
 .photo-empty { align-items: center; justify-content: center; padding: 16px; }
@@ -888,6 +891,12 @@ body:has(.photo-actions) .toast { bottom: 72px; }
   .photo-bar { overflow: visible; }
   .photo-scroll { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
   .photo-scroll::-webkit-scrollbar { display: none; }
+  /* A fade at the right edge says there is more to scroll to (D106). */
+  .photo-scroll { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 22px; }
+}
+.menu-list .phone-tool { display: none; }
+@media (max-width: 720px) {
+  .menu-list .phone-tool { display: block; }
 }
 @media (max-width: 720px) {
   .photo-bar > .menu .menu-list { right: 0; }
@@ -1171,7 +1180,7 @@ body:has(.photo-actions) .toast { bottom: 72px; }
   .plug-legend, .photo-box:not(:has(.bulb-note)) .plug-legend { top: 52px; flex-wrap: nowrap; gap: 8px; font-size: 0.74rem; }
   .plug-legend .wide-only { display: none; }
 }
-.plug-legend-chip { position: absolute; left: 8px; top: 40px; z-index: 2; width: 30px; height: 30px; min-height: 30px; padding: 0; border-radius: 50%; background: rgb(255 255 255 / 0.92); color: #0f172a; font-weight: 700; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); }
+.plug-legend-chip { position: absolute; left: 8px; top: 40px; z-index: 2; height: 30px; min-height: 30px; padding: 0 10px; border-radius: 15px; font-size: 0.8rem; background: rgb(255 255 255 / 0.92); color: #0f172a; font-weight: 700; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); }
 .photo-box:not(:has(.bulb-note)) .plug-legend-chip { top: 8px; }
 @media (max-width: 720px) { .plug-legend-chip, .photo-box:not(:has(.bulb-note)) .plug-legend-chip { top: 52px; } }
 .diagram input, .diagram textarea, .photo-box input { -webkit-user-select: text; user-select: text; }

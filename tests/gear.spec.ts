@@ -29,7 +29,7 @@ test('gear across plans: one number per thing, clashes fixed in a tap, gear reus
   await picker.getByRole('button', { name: 'Add C02 10 ft black cord' }).click();
   await expectText(page, { contains: 'C02 black cord 10ft' });
   // A brand-new cord gets a number no plan has used.
-  await page.getByRole('region', { name: 'Selected C02' }).getByRole('button', { name: '+ Into O01' }).click();
+  await page.getByRole('region', { name: 'Selected C02' }).getByRole('button', { name: '+ Another into O01' }).click();
   await page.getByRole('dialog', { name: 'Plug into O01' }).getByRole('button', { name: 'Add Extension cord', exact: true }).first().click();
   await expectText(page, { contains: 'C04 Extension cord' });
 });
