@@ -162,6 +162,8 @@ interface Toast {
   message: string;
   canUndo?: boolean;
   key: number;
+  /** Shown before a sheet opened over it: out of sight until the sheet closes (D106). */
+  waiting?: boolean;
 }
 
 const newId = () => `d-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -564,12 +566,14 @@ export function App() {
   const showToast = (message: string, canUndo = false) => setToast({ message, canUndo, key: Date.now() });
   // A message never covers a dialog or sheet the user just opened. Opening one of these sheets
   // ends it; under the rest (text, help, the item menu, details…) it only waits out of sight,
-  // so its Undo is still there when the sheet closes (D106).
+  // so its Undo is still there when the sheet closes (D106). A message from something done in
+  // the open sheet (a renumber in Gear, say) shows as usual.
   const sheetOpen = !!(picker || photoPicker || ask || dialog || textOpen || helpOpen || labels || shopping || installSheet || diagramPrint || binLabels || gearOpen || aerialOpen || naming || renameSheet || syncOpen || itemMenu || presetFor || (phone && detailsOpen));
   const sheetReplaces = !!(dialog || picker || shopping || gearOpen || binLabels || installSheet || labels || diagramPrint || aerialOpen || naming || renameSheet);
   useEffect(() => {
     if (sheetReplaces) setToast(null);
-  }, [sheetReplaces]);
+    else setToast((t) => (t && !!t.waiting !== sheetOpen ? { ...t, waiting: sheetOpen } : t));
+  }, [sheetOpen, sheetReplaces]);
   useEffect(() => {
     if (!toast) return;
     const t = window.setTimeout(() => setToast(null), 6000);
@@ -2616,7 +2620,7 @@ export function App() {
           </div>
         </Sheet>
       )}
-      {toast && !sheetOpen && (
+      {toast && !toast.waiting && (
         <div className="toast" role="status" key={toast.key}>
           <span>{toast.message}</span>
           {toast.canUndo && (
