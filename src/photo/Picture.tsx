@@ -218,7 +218,9 @@ export function PictureSheet({ display, view, photoUrl, night: startNight, night
           Show cords
         </label>
       </div>
-      <p className="muted small">Lights only makes a picture to show family; add items, labels and cords for whoever helps install.</p>
+      <p className="muted small">
+        <b>Lights only:</b> a picture for family. <b>Add items, labels and cords</b> for whoever helps install.
+      </p>
       <div className="row confirm-row">
         {canShare && (
           <button type="button" disabled={busy || !file} onClick={() => file && void navigator.share({ files: [file], title: display.title }).catch(() => {})}>

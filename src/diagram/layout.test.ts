@@ -214,3 +214,21 @@ describe('layout: tall (indented) for phones and upright pages', () => {
     expect(layoutToSvg(tall, 'Halloween')).toContain('>left</text>');
   });
 });
+
+describe('what the cards and the key say', () => {
+  it('shows a breaker only with the load check (watts on), like watts and amps', async () => {
+    const { metaOf } = await import('./layout');
+    const d = buildDisplay('O01 Porch @15A GFCI\n  Spotlight 150W\n', { id: 'b' }).display;
+    expect(metaOf(d.nodes.O01, false)).toBe('GFCI');
+    expect(metaOf(d.nodes.O01, true)).toBe('15 A breaker · GFCI');
+    expect(metaOf(d.nodes.L01, false)).toBeUndefined();
+  });
+
+  it('has a name in the key for every color a card can have', async () => {
+    const { TONE_KEY, toneOf } = await import('./layout');
+    const keyed = new Set(TONE_KEY.map((k) => k.tone));
+    for (const name of ['christmas-2026.outline.txt', 'halloween-2026.outline.txt'])
+      for (const n of Object.values(load(name).display.nodes)) expect(keyed.has(toneOf(n))).toBe(true);
+    expect(TONE_KEY.find((k) => k.tone === 'outlet')?.long).toMatch(/^Outlets/);
+  });
+});

@@ -163,8 +163,8 @@ export function displaySheetRows(display: Display): Cell[][] {
     ['version', WORKBOOK_VERSION],
     ['zip_tie_colors', display.marks?.colors ? 'yes' : 'no'],
     ['zip_ties_per_story', display.marks?.stories ? 'yes' : 'no'],
-    ['zip_ties_ground_stakes', display.marks?.ground ? tieName(display.marks.ground) : 'outlet colour'],
-    ['zip_ties_trees_and_bushes', display.marks?.greenery ? tieName(display.marks.greenery) : 'outlet colour'],
+    ['zip_ties_ground_stakes', display.marks?.ground ? tieName(display.marks.ground) : 'outlet color'],
+    ['zip_ties_trees_and_bushes', display.marks?.greenery ? tieName(display.marks.greenery) : 'outlet color'],
     ['note', 'Items and wiring only. Photos and light looks are in the JSON backup.'],
   ];
 }
@@ -213,7 +213,7 @@ function marksFrom(sheets: Sheet[]): Marks | undefined {
   const stories = truthy(info.get('zip_ties_per_story')) || undefined;
   if (!colors && !stories) return undefined;
   const m: Marks = { colors, stories };
-  // A colour name, or "outlet colour" (off). Missing (an older sheet): left unset.
+  // A color name, or "outlet color" (off; also the older "outlet colour"). Missing (an older sheet): left unset.
   const place = (key: string) => {
     if (!info.has(key)) return undefined;
     const c = tieColorFrom(info.get(key));
@@ -235,7 +235,7 @@ const tieColorFrom = (v: Cell) => {
 function titleFrom(sheets: Sheet[], fallback: string): { title: string; season: Season; year?: number } {
   const info = new Map<string, Cell>();
   for (const r of findSheet(sheets, DISPLAY_SHEET)?.rows.slice(1) ?? []) if (r && str(r[0])) info.set(str(r[0]).toLowerCase(), r[1]);
-  const title = str(info.get('title')) || fallback || 'Imported display';
+  const title = str(info.get('title')) || fallback || 'Imported plan';
   const guess = seasonFromTitle(title);
   const seasonText = str(info.get('season')).toLowerCase();
   const season: Season = seasonText === 'halloween' || seasonText === 'christmas' || seasonText === 'other' ? seasonText : guess.season;

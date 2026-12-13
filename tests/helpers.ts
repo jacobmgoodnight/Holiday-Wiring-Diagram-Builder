@@ -5,7 +5,7 @@ export const outline = (page: Page) => page.getByRole('textbox', { name: 'Outlin
 
 /** ⋯ → an item, opening the group it is folded into first when it is in one. */
 export async function menuItem(page: Page, name: string) {
-  await page.getByLabel('More display actions').click();
+  await page.getByLabel('More plan actions').click();
   const item = page.getByRole('menuitem', { name });
   if (!(await item.isVisible())) await page.locator('.menu-list .menu-group').filter({ has: page.getByRole('menuitem', { name, includeHidden: true }) }).locator('summary').click();
   await item.click();
@@ -52,18 +52,18 @@ export async function expectText(page: Page, want: string | RegExp | { contains:
 
 /** New: a button on a computer; on a phone, the plan list's last choice (D97). */
 export async function startNew(page: Page) {
-  await page.getByRole('combobox', { name: 'Display' }).waitFor();
+  await page.getByRole('combobox', { name: 'Current plan' }).waitFor();
   const button = page.getByRole('button', { name: 'New', exact: true });
   if (await button.isVisible()) await button.click();
-  else await page.getByRole('combobox', { name: 'Display' }).selectOption({ label: '＋ New plan…' });
+  else await page.getByRole('combobox', { name: 'Current plan' }).selectOption({ label: '＋ New plan…' });
 }
 
 /** Start a new display and wait until it is open (keeping the default name: "Later"). */
 export async function newDisplay(page: Page) {
   await startNew(page);
   await page.getByRole('dialog', { name: 'Name this plan' }).getByRole('button', { name: 'Later' }).click();
-  await expect(page.getByRole('combobox', { name: 'Display' })).toContainText('New display');
-  await expectText(page, /^# New display \d{4}\nO01 Outlet\n$/);
+  await expect(page.getByRole('combobox', { name: 'Current plan' })).toContainText('New plan');
+  await expectText(page, /^# New plan \d{4}\nO01 Outlet\n$/);
 }
 
 /** Show an item's details: docked on desktop, a sheet on phones. */

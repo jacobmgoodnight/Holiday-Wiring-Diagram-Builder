@@ -14,7 +14,8 @@ function read(): Theme {
   }
 }
 
-export function ThemeButton() {
+/** The light/dark switch: a button in the header, or (on a phone, where the plan's name needs the room) an entry in ⋯. */
+export function ThemeButton({ menuItem = false }: { menuItem?: boolean }) {
   const [theme, setTheme] = useState<Theme>(read);
   useEffect(() => {
     const root = document.documentElement;
@@ -26,9 +27,16 @@ export function ThemeButton() {
       /* per-device convenience only */
     }
   }, [theme]);
+  const glyph = theme === 'auto' ? '◐' : theme === 'light' ? '☀' : '☾';
+  if (menuItem)
+    return (
+      <button type="button" role="menuitem" onClick={() => setTheme(NEXT[theme])}>
+        <span aria-hidden="true">{glyph}</span> {LABEL[theme]}
+      </button>
+    );
   return (
     <button type="button" onClick={() => setTheme(NEXT[theme])} aria-label={LABEL[theme]} title={LABEL[theme]}>
-      {theme === 'auto' ? '◐' : theme === 'light' ? '☀' : '☾'}
+      {glyph}
     </button>
   );
 }

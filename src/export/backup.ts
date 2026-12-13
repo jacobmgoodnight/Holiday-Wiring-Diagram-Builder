@@ -52,7 +52,7 @@ export const looksLikeBackup = (text: string) => text.trimStart().startsWith('{'
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
 function checkDisplay(d: unknown, i: number): asserts d is StoredDisplay {
-  const where = `display ${i + 1}`;
+  const where = `plan ${i + 1}`;
   if (!isObj(d)) throw new BackupError(`${where} is not an object`);
   if (typeof d.id !== 'string' || !d.id) throw new BackupError(`${where} has no id`);
   if (typeof d.text !== 'string') throw new BackupError(`${where} has no outline text`);
@@ -79,7 +79,7 @@ export function parseBackup(text: string): Backup {
   if (typeof data.version !== 'number' || data.version > BACKUP_VERSION) {
     throw new BackupError('This backup was made by a newer version of the app.');
   }
-  if (!Array.isArray(data.displays)) throw new BackupError('The backup has no displays.');
+  if (!Array.isArray(data.displays)) throw new BackupError('The backup has no plans.');
   data.displays.forEach(checkDisplay);
   if (data.photos !== undefined) {
     if (!Array.isArray(data.photos)) throw new BackupError('The photos in this backup are damaged.');

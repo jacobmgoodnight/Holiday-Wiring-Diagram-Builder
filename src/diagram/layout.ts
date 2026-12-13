@@ -96,7 +96,7 @@ export interface LayoutOptions {
   /** Items whose branches are folded away (mind-map style). */
   collapsed?: ReadonlySet<string>;
   direction?: LayoutDirection;
-  /** Watts and amps on the cards (the CRM's load check); the standalone app leaves them off. */
+  /** Watts, amps and breakers on the cards (the CRM's load check); the standalone app leaves them off. */
   watts?: boolean;
   /** More for a card's second line (Plug & Glow: a strand's feet and bulbs from the photo). */
   note?: (node: DisplayNode) => string | undefined;
@@ -143,6 +143,22 @@ export function toneOf(node: DisplayNode): Tone {
   return 'power';
 }
 
+/**
+ * What each color stands for, in one place for the diagram's key (short) and Help (long), so the
+ * two never disagree again (outlets were still "blue, with cords" in Help after D99).
+ */
+export const TONE_KEY: readonly { tone: Tone; short: string; long: string }[] = [
+  { tone: 'outlet', short: 'Outlets', long: 'Outlets: where each run starts' },
+  { tone: 'power', short: 'Cords and plugs', long: 'Cords, smart plugs, timers, splitters, power supplies' },
+  { tone: 'load', short: 'C9s and stakes', long: 'C9 and C7 lights, ground stakes' },
+  { tone: 'mini', short: 'Minis and wraps', long: 'Minis, icicles, column wraps' },
+  { tone: 'bush', short: 'Bushes and trees', long: 'Lit bushes and trees, nets, mega trees' },
+  { tone: 'prop', short: 'Props and other', long: 'Props: inflatables, wreaths, spotlights, anything else' },
+  { tone: 'media', short: 'Controllers, totes', long: 'Controllers, projectors, media, totes' },
+  { tone: 'new', short: 'New this year', long: 'New this year' },
+  { tone: 'retired', short: 'Retired', long: 'Retired: kept in the plan, not put up' },
+];
+
 /** Greedy word wrap with an ellipsis on the last allowed line. */
 export function wrap(text: string, width = WRAP, maxLines = MAX_LINES): string[] {
   const words = text.split(/\s+/).filter(Boolean);
@@ -176,7 +192,8 @@ export function metaOf(node: DisplayNode, watts = true): string | undefined {
     node.lengthFt !== undefined ? `${node.lengthApprox ? '~' : ''}${fmt(node.lengthFt)} ft` : '',
     watts && node.watts !== undefined ? `${node.wattsApprox ? '~' : ''}${fmt(node.watts)} W` : '',
     watts && node.amps !== undefined ? `${node.ampsApprox ? '~' : ''}${fmt(node.amps)} A` : '',
-    node.breakerAmps !== undefined ? `${fmt(node.breakerAmps)} A breaker` : '',
+    // Breakers belong to the load check too (D82, D103): not on Plug & Glow's cards.
+    watts && node.breakerAmps !== undefined ? `${fmt(node.breakerAmps)} A breaker` : '',
     node.gfci ? 'GFCI' : '',
     node.status !== 'planned' ? node.status : '',
     node.isNew ? 'new' : '',

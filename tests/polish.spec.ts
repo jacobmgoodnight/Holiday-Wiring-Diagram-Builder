@@ -4,7 +4,7 @@ import { newDisplay, photoAdd } from './helpers';
 test('a ⋯ menu closes on a tap outside it, and on Escape (D95)', async ({ page }) => {
   await page.goto('./');
   await newDisplay(page);
-  const more = page.locator('summary[aria-label="More display actions"]');
+  const more = page.locator('summary[aria-label="More plan actions"]');
   const open = page.locator('details.menu[open], details.export[open]');
   await more.click();
   await expect(open).toHaveCount(1);

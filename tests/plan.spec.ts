@@ -113,8 +113,8 @@ test.describe('desktop', () => {
     await expect.poll(() => page.locator('.dn').count()).toBe(before);
 
     await page.getByLabel('More diagram actions').click();
-    await page.getByRole('menuitem', { name: 'Shortcuts and colours' }).click();
-    const help = page.getByRole('dialog', { name: 'Shortcuts and colours' });
+    await page.getByRole('menuitem', { name: 'Colors and shortcuts' }).click();
+    const help = page.getByRole('dialog', { name: 'Colors and shortcuts' });
     await expect(help).toContainText('Plug something into the selected item');
     await expect(help).toContainText('New this year');
   });
@@ -133,7 +133,7 @@ test.describe('phone', () => {
     await expect(bar).toBeVisible();
     await itemAction(page, 'L01', 'Duplicate');
     await expect(page.getByRole('region', { name: 'Selected L02' })).toBeVisible();
-    await page.getByRole('region', { name: 'Selected L02' }).getByRole('button', { name: '+ Into S01' }).click();
+    await page.getByRole('region', { name: 'Selected L02' }).getByRole('button', { name: '+ Another into S01' }).click();
     await pick(page, 'Another Spotlight').click();
     await expectText(page, '# P\nO01 Porch\n  S01 3-way splitter\n    Spotlight\n    Spotlight\n    Spotlight\n');
 

@@ -6,12 +6,12 @@ test('New asks for a name; any plan can be renamed from the ⋯ menu', async ({ 
   await startNew(page);
   const naming = page.getByRole('dialog', { name: 'Name this plan' });
   const name = naming.getByLabel('Plan name');
-  await expect(name).toHaveValue(/^New display \d{4}$/);
+  await expect(name).toHaveValue(/^New plan \d{4}$/);
   await expect(name).toBeFocused();
   await name.fill('Front yard 2026');
   await naming.getByRole('button', { name: 'Save' }).click();
   await expect(naming).toHaveCount(0);
-  const plans = page.getByRole('combobox', { name: 'Display' });
+  const plans = page.getByRole('combobox', { name: 'Current plan' });
   await expect(plans).toContainText('Front yard 2026');
   await expectText(page, { contains: '# Front yard 2026\n' });
 

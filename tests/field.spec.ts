@@ -61,11 +61,11 @@ test('copy for next year: fresh statuses, new items flagged, changes listed', as
   const dialog = page.getByRole('dialog', { name: 'Copy for next year' });
   await expect(dialog.getByLabel('Name')).toHaveValue('Halloween 2027');
   await dialog.getByRole('button', { name: 'Make the copy' }).click();
-  await expect(page.getByRole('combobox', { name: 'Display' })).toHaveValue(/.+/);
+  await expect(page.getByRole('combobox', { name: 'Current plan' })).toHaveValue(/.+/);
   await expectText(page, /^# Halloween 2027\n/);
   await expectText(page, { notContains: '[installed]' });
   // The original is untouched.
-  await expect(page.getByRole('combobox', { name: 'Display' }).locator('option', { hasText: 'Halloween 2026' })).toHaveCount(1);
+  await expect(page.getByRole('combobox', { name: 'Current plan' }).locator('option', { hasText: 'Halloween 2026' })).toHaveCount(1);
 
   // Find S03 from the install steps, then plug something into it from its panel.
   await page.getByRole('button', { name: 'Install', exact: true }).click();

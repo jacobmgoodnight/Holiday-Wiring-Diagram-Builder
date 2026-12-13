@@ -183,7 +183,7 @@ test('the number of bulbs: on the photo, and in the counts once there are length
   expect(n).toBeGreaterThan(60); // three C9 strands, 12" apart
   if (!isMobile) await expect(page.locator('.counts')).toContainText(`💡 ~${n} bulbs`);
   // A strand's tag: just the ID (on a phone or a computer) until it is selected, then its name, length and bulbs.
-  const cancel = page.locator('.photo-banner').getByRole('button', { name: 'Cancel' });
+  const cancel = page.locator('.photo-banner').getByRole('button', { name: /^(Cancel|Done)$/ });
   if (await cancel.isVisible().catch(() => false)) await cancel.click();
   const tag = page.getByRole('button', { name: 'L02 C9 stringer light run' }).locator('text', { hasText: /L02/ });
   await expect(tag).toHaveText('L02');
@@ -255,14 +255,14 @@ test('white zip cord: in the picker, a colour on any cord, and bought apart from
   const picker = page.getByRole('dialog');
   await picker.getByRole('button', { name: /SPT-1 zip cord \(white\)/ }).first().click();
   const panel = page.getByRole('region', { name: /^Details for C\d+/ });
-  await expect(panel.getByLabel('Cord colour')).toHaveValue('white');
+  await expect(panel.getByLabel('Cord color')).toHaveValue('white');
   // The name is in the item's bar (the details have no second Name box, D103).
   const name = page.getByRole('region', { name: /^Selected C\d+/ }).locator('.selbar-name');
   await expect(name).toHaveText('White SPT-1 zip cord');
   // Green instead: the name follows, so the plan as text keeps it.
-  await panel.getByLabel('Cord colour').selectOption('green');
+  await panel.getByLabel('Cord color').selectOption('green');
   await expect(name).toHaveText('Green SPT-1 zip cord');
-  await panel.getByLabel('Cord colour').selectOption('white');
+  await panel.getByLabel('Cord color').selectOption('white');
   await panel.getByLabel('Length ft').fill('30');
   await panel.getByLabel('Length ft').press('Enter');
   await menuItem(page, 'Shopping list…');

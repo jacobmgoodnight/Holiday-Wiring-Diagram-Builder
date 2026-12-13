@@ -97,6 +97,8 @@ export function PhotoPane(props: Props) {
   };
   const selected = props.selectedId ? display.nodes[props.selectedId] : undefined;
   const list = view ? unplaced(display, view.id) : [];
+  /** Names of the other photos an item is already on. */
+  const elsewhere = (n: (typeof list)[number]) => views.filter((v) => v.id !== view?.id && n.placements?.[v.id]).map((v) => v.name);
 
   const fileInput = (
     <input
@@ -124,7 +126,7 @@ export function PhotoPane(props: Props) {
           <h2>Plan it on a photo of your house</h2>
           <p>
             Take or choose a photo, then draw light runs along the roofline and drop inflatables, spotlights and outlets
-            where they go. Everything you place is part of this plan: same items, same IDs, same wiring.
+            where they go. What you place on the photo is the same plan you see on the Plan and Install tabs.
           </p>
           <button type="button" className="primary big" disabled={props.busyPhoto} onClick={() => file.current?.click()}>
             {props.busyPhoto ? 'Preparing photo…' : '📷 Add a photo'}
@@ -160,7 +162,7 @@ export function PhotoPane(props: Props) {
             <button type="button" aria-pressed={wiring} className={wiring ? 'on' : ''} onClick={() => setWiring((w) => !w)} title="Show what plugs into what">
               🔌 Wiring
             </button>
-            <button type="button" aria-pressed={props.intent?.type === 'scale'} className={hasScale(view) ? 'on' : ''} onClick={() => props.setIntent({ type: 'scale' })} title="Measure: set the photo's scale">
+            <button type="button" aria-pressed={props.intent?.type === 'scale'} className={props.intent?.type === 'scale' ? 'on' : hasScale(view) ? 'done' : ''} onClick={() => props.setIntent({ type: 'scale' })} title="Measure: set the photo's scale">
               📏 {hasScale(view) ? 'Scale set' : 'Measure'}
             </button>
             <button
@@ -171,16 +173,26 @@ export function PhotoPane(props: Props) {
               title="Install mode: tap each item as you put it up"
               aria-label="Install mode"
             >
-              ✅
+              ✅<span className="wide-only"> Install</span>
             </button>
             <button type="button" onClick={() => setSheet('picture')} title="Save the photo with its lights as a picture" aria-label="Save picture">
-              📸
+              📸<span className="wide-only"> Picture</span>
             </button>
           </div>
         </div>
         <details className="menu">
           <summary aria-label="Photo options">⋯</summary>
           <div className="menu-list" role="menu">
+            {/* On a phone the toolbar scrolls sideways and these were off the screen (D106): here too. */}
+            <button type="button" role="menuitemcheckbox" aria-checked={wiring} className="phone-tool" onClick={(e) => { closeMenu(e); setWiring((w) => !w); }}>
+              🔌 {wiring ? 'Hide the wiring' : 'Show the wiring'}
+            </button>
+            <button type="button" role="menuitem" className="phone-tool" onClick={(e) => { closeMenu(e); props.setIntent({ type: 'scale' }); }}>
+              📏 {hasScale(view) ? 'Measure (scale set)…' : 'Measure…'}
+            </button>
+            <button type="button" role="menuitem" className="phone-tool" onClick={(e) => { closeMenu(e); props.setIntent({ type: 'install' }); }}>
+              ✅ Install mode…
+            </button>
             <button
               type="button"
               role="menuitem"
@@ -319,15 +331,18 @@ export function PhotoPane(props: Props) {
           <button type="button" onClick={() => setSheet('draw')}>
             ✏️ Draw lights
           </button>
-          <button type="button" onClick={() => setSheet('plan')} disabled={!list.length}>
-            Place from plan{list.length ? ` (${list.length})` : ''}
+          <button type="button" onClick={() => setSheet('plan')} disabled={!list.length} aria-label={`Place from plan${list.length ? ` (${list.length})` : ''}`}>
+            {/* Shorter on a phone, so it stays on one line (D106). */}
+            <span className="wide-only">Place from plan</span>
+            <span className="narrow-only">From plan</span>
+            {list.length ? ` (${list.length})` : ''}
           </button>
         </div>
       )}
 
       {sheet === 'draw' && (
         <Sheet title="Draw lights" onClose={() => setSheet(null)}>
-          <p className="muted small">Pick a style, then tap along the house (or around a bush). Set colours, spacing and wire while you draw.</p>
+          <p className="muted small">Pick a style, then tap along the house (or around a bush). Set colors, spacing and wire while you draw.</p>
           {selected && drawnAsLights(selected) && (
             <button
               type="button"
@@ -426,7 +441,9 @@ export function PhotoPane(props: Props) {
                   }}
                 >
                   <span aria-hidden="true">{iconFor(n)}</span> <b className="dn-id">{n.id}</b> {n.label}
-                  <span className="muted small"> {drawnAsRun(n) ? (drawnAsLights(n) && drawsAsArea(n) ? '· outline' : '· draw') : '· tap to place'}</span>
+                  {/* The intro says "tap where it is", so a row only says how it differs (D106). */}
+                  {drawnAsRun(n) && <span className="muted small"> · {drawnAsLights(n) && drawsAsArea(n) ? 'outline' : 'draw'}</span>}
+                  {elsewhere(n).length > 0 && <span className="muted small"> · on {elsewhere(n).join(', ')}</span>}
                 </button>
               </li>
             ))}

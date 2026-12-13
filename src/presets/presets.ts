@@ -9,7 +9,8 @@ export interface Preset {
   id: string;
   name: string;
   icon: string;
-  group: 'power' | 'load';
+  /** Picker section: power, things that use power, or other (totes and boxes; D106). */
+  group: 'power' | 'load' | 'other';
   kind: NodeKind;
   subtype?: string;
   category?: LoadCategory;
@@ -52,7 +53,7 @@ export const PRESETS: Preset[] = [
   { id: 'stake', name: 'Yard stake', icon: '📍', group: 'power', kind: 'splitter', subtype: 'stake', label: '3-way yard stake', outputs: 3, ratedAmps: 13, keywords: 'outdoor' },
   { id: 'psu', name: 'Power supply', icon: '🔋', group: 'power', kind: 'controller', subtype: 'power-supply', label: 'Pixel power supply', keywords: 'psu 5v 12v' },
   { id: 'controller', name: 'Controller', icon: '🎛️', group: 'power', kind: 'controller', label: 'WLED controller', keywords: 'esp32 wled falcon' },
-  { id: 'tote', name: 'Tote', icon: '📦', group: 'power', kind: 'enclosure', label: 'Tote', keywords: 'enclosure box bin' },
+  { id: 'tote', name: 'Tote', icon: '📦', group: 'other', kind: 'enclosure', label: 'Tote', keywords: 'enclosure box bin' },
 
   // The one C9 item (D100): stringer cut to length. Plans with a pre-made "C9 roofline run" keep it.
   { id: 'c9stringer', name: 'C9 stringer', icon: '💡', group: 'load', kind: 'load', category: 'c9', label: 'C9 stringer', outputs: 1, spacingIn: 12, hint: 'Rooflines: SPT-1 wire with sockets, cut to length; bulbs separate', keywords: 'c9 c7 roofline run eaves gutter bulbs spt-1 spt1 sockets commercial build your own inline female' },

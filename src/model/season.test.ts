@@ -11,7 +11,9 @@ const base = () => buildDisplay(halloween, { id: 'h26' }).display;
 describe('copy for next year', () => {
   it('bumps the year in the title', () => {
     expect(nextTitle('Halloween 2026')).toBe('Halloween 2027');
-    expect(nextTitle('Christmas 2026 (example)')).toBe('Christmas 2027 (example)');
+    expect(nextTitle('Christmas 2026 (example)')).toBe('Christmas 2027');
+    expect(nextTitle('Christmas 2026 (example plan, not as-built)')).toBe('Christmas 2027');
+    expect(nextTitle('(example)')).toBe('(example) (copy)');
     expect(nextTitle('Porch ideas')).toBe('Porch ideas (copy)');
   });
 

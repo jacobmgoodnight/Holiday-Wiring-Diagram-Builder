@@ -114,14 +114,14 @@ test('sync: turn on here, join on the other device; plans, photos and edits go a
   const phone = await otherDevice(page, server);
   const p2 = phone.page;
   await p2.goto('./');
-  await expect(p2.getByRole('combobox', { name: 'Display' })).toBeVisible();
+  await expect(p2.getByRole('combobox', { name: 'Current plan' })).toBeVisible();
   sheet = await openSync(p2);
   await sheet.getByRole('button', { name: 'I have a code' }).click();
   await sheet.getByLabel('Sync code').fill(code.toLowerCase().replace(/-/g, ' '));
   await sheet.getByRole('button', { name: 'Join' }).click();
   await expect(sheet.getByRole('status')).toContainText('Synced just now');
   await sheet.getByRole('button', { name: 'Close' }).click();
-  const picker = p2.getByRole('combobox', { name: 'Display' });
+  const picker = p2.getByRole('combobox', { name: 'Current plan' });
   await expect(picker.locator('option', { hasText: 'Synced house' })).toHaveCount(1);
   // Each device started with the example plan; joining keeps one, not two.
   await expect(picker.locator('option', { hasText: '(example)' })).toHaveCount(1);

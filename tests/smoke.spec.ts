@@ -7,12 +7,12 @@ const halloween = readFileSync(new URL('../fixtures/halloween-2026.outline.txt',
 
 test('outline → diagram, live, with saving and export', async ({ page, isMobile }) => {
   await page.goto('./');
-  await expect(page.getByRole('combobox', { name: 'Display' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Current plan' })).toBeVisible();
   // Starts with the generic example.
   await expect(page.locator('.dn').first()).toBeVisible();
 
   await setText(page, halloween);
-  await expect(page.locator('.counts')).toHaveText('55 items · 46 power · 4 signal');
+  await expect(page.locator('.counts')).toHaveText('55 items · 46 plugged in · 4 signal links');
 
   if (isMobile) {
     // Phones keep whatever view is chosen; Overall is one tap away.
@@ -62,13 +62,13 @@ test('outline → diagram, live, with saving and export', async ({ page, isMobil
 
 test('a second display is kept separately', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByRole('combobox', { name: 'Display' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Current plan' })).toBeVisible();
   await newDisplay(page);
   await setText(page, '# Garage test\nO01 Garage outlet\n  Inflatable 120W\n');
-  await expect(page.getByRole('combobox', { name: 'Display' })).toContainText('Garage test');
-  await page.getByRole('combobox', { name: 'Display' }).selectOption({ label: 'Christmas 2026 (example)' });
+  await expect(page.getByRole('combobox', { name: 'Current plan' })).toContainText('Garage test');
+  await page.getByRole('combobox', { name: 'Current plan' }).selectOption({ label: 'Christmas 2026 (example)' });
   await expectText(page, /^# Christmas 2026 \(example\)/);
-  await page.getByRole('combobox', { name: 'Display' }).selectOption({ label: 'Garage test' });
+  await page.getByRole('combobox', { name: 'Current plan' }).selectOption({ label: 'Garage test' });
   await expectText(page, '# Garage test\nO01 Garage outlet\n  Inflatable 120W\n');
 });
 
@@ -76,11 +76,11 @@ test('deleting a display asks in the page, and Cancel keeps it', async ({ page }
   await page.goto('./');
   await newDisplay(page);
   await setText(page, '# Keep me\nO01 Porch\n');
-  await menuItem(page, 'Delete this display');
-  const ask = page.getByRole('dialog', { name: 'Delete display' });
+  await menuItem(page, 'Delete this plan');
+  const ask = page.getByRole('dialog', { name: 'Delete plan' });
   await ask.getByRole('button', { name: 'Cancel' }).click();
   await expectText(page, '# Keep me\nO01 Porch\n');
-  await menuItem(page, 'Delete this display');
-  await ask.getByRole('button', { name: 'Delete display' }).click();
-  await expect(page.getByRole('combobox', { name: 'Display' }).locator('option', { hasText: 'Keep me' })).toHaveCount(0);
+  await menuItem(page, 'Delete this plan');
+  await ask.getByRole('button', { name: 'Delete plan' }).click();
+  await expect(page.getByRole('combobox', { name: 'Current plan' }).locator('option', { hasText: 'Keep me' })).toHaveCount(0);
 });

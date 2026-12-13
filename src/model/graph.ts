@@ -152,6 +152,12 @@ export interface DisplayStats {
   byKind: Record<string, number>;
 }
 
+/** The plan's counts in words, the same in the header and the side panel: "40 items · 34 plugged in · 1 signal link". */
+export function statsText(stats: Pick<DisplayStats, 'nodes' | 'powerLinks' | 'signalLinks'>): string {
+  const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+  return [n(stats.nodes, 'item'), `${stats.powerLinks} plugged in`, stats.signalLinks ? n(stats.signalLinks, 'signal link') : ''].filter(Boolean).join(' · ');
+}
+
 export function displayStats(display: Display): DisplayStats {
   const byKind: Record<string, number> = {};
   for (const n of Object.values(display.nodes)) byKind[n.kind] = (byKind[n.kind] ?? 0) + 1;

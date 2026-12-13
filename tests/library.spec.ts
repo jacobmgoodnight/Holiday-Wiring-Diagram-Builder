@@ -90,11 +90,11 @@ test('labels: zip ties by outlet colour and story, where lights go; marks show o
   await expect(sheet.locator('.tie-dots')).toHaveCount(0);
 
   // Colours: each outlet gets a different one, and you can change it.
-  await sheet.getByRole('checkbox', { name: 'A colour for each outlet' }).check();
+  await sheet.getByRole('checkbox', { name: 'A color for each outlet' }).check();
   await sheet.getByText(/^Set up/).click();
-  await expect(sheet.getByLabel('Zip-tie colour for O01')).toHaveValue('red');
-  await expect(sheet.getByLabel('Zip-tie colour for O02')).toHaveValue('blue');
-  await sheet.getByLabel('Zip-tie colour for O02').selectOption('white');
+  await expect(sheet.getByLabel('Zip-tie color for O01')).toHaveValue('red');
+  await expect(sheet.getByLabel('Zip-tie color for O02')).toHaveValue('blue');
+  await sheet.getByLabel('Zip-tie color for O02').selectOption('white');
   await expect(prep).toHaveText('4 labels · zip ties: 3 red, 1 white');
 
   // Stories: the roofline goes on the second story, so it gets two ties.
@@ -130,21 +130,21 @@ test('labels: ground stakes brown, trees and bushes green; each can be changed, 
   await menu(page, 'Labels and zip ties…');
   const sheet = page.getByRole('dialog', { name: 'Labels' });
   const prep = sheet.getByRole('status');
-  await sheet.getByRole('checkbox', { name: 'A colour for each outlet' }).check();
-  await expect(sheet.getByLabel('Zip-tie colour for ground stakes')).toHaveValue('brown');
-  await expect(sheet.getByLabel('Zip-tie colour for trees and bushes')).toHaveValue('green');
+  await sheet.getByRole('checkbox', { name: 'A color for each outlet' }).check();
+  await expect(sheet.getByLabel('Zip-tie color for ground stakes')).toHaveValue('brown');
+  await expect(sheet.getByLabel('Zip-tie color for trees and bushes')).toHaveValue('green');
   await expect(prep).toHaveText('4 labels · zip ties: 1 red, 2 green, 1 brown');
 
   // Each item shows what it gets on its own (Auto), and can be given its own colour.
   await sheet.getByText(/^Set up/).click();
-  const tree = sheet.getByLabel('Zip-tie colour for L04');
+  const tree = sheet.getByLabel('Zip-tie color for L04');
   await expect(tree.locator('option').first()).toHaveText('Auto: Green (trees)');
-  await expect(sheet.getByLabel('Zip-tie colour for L03').locator('option').first()).toHaveText('Auto: Red (outlet)');
+  await expect(sheet.getByLabel('Zip-tie color for L03').locator('option').first()).toHaveText('Auto: Red (outlet)');
   await tree.selectOption('white');
   await expect(prep).toHaveText('4 labels · zip ties: 1 red, 1 white, 1 green, 1 brown');
 
   // Ground stakes back to their outlet's colour.
-  await sheet.getByLabel('Zip-tie colour for ground stakes').selectOption('');
+  await sheet.getByLabel('Zip-tie color for ground stakes').selectOption('');
   await expect(prep).toHaveText('4 labels · zip ties: 2 red, 1 white, 1 green');
   await sheet.getByRole('button', { name: 'Close labels' }).click();
 
@@ -164,7 +164,7 @@ test('labels: ground stakes brown, trees and bushes green; each can be changed, 
   await expect(card('L02')).toHaveAttribute('aria-label', /, 1 green tie$/);
   await expect(card('L04').locator('.dn-ties')).toHaveText('1 white tie');
   await expect(card('O01').locator('.dn-ties')).toHaveText('Red ties');
-  await expect(page.locator('.dg-key-ties')).toHaveText('Zip ties: Colour = outlet (green = trees)');
+  await expect(page.locator('.dg-key-ties')).toHaveText('Zip ties: Color = outlet (green = trees)');
 });
 
 test('labels: from the Install tab or one item; Avery sheets from any label; only what is not printed yet', async ({ page }) => {
@@ -222,7 +222,7 @@ test('CSV of items', async ({ page }) => {
 test('back up all displays and import them again without overwriting', async ({ page }) => {
   await load(page, halloween);
   const dl = page.waitForEvent('download');
-  await menu(page, 'Back up all displays (JSON)');
+  await menu(page, 'Back up all plans');
   const file = await dl;
   expect(file.suggestedFilename()).toMatch(/^wiring-sketchpad-backup-\d{4}-\d{2}-\d{2}\.json$/);
   const path = (await file.path())!;
@@ -231,13 +231,13 @@ test('back up all displays and import them again without overwriting', async ({ 
   await expect(page.locator('.toast')).toContainText('already here came in as copies');
   await expectText(page, /^# .* \(imported\)\n/);
   // The original is still there, unchanged.
-  await page.getByRole('combobox', { name: 'Display' }).selectOption({ label: 'Halloween 2026' });
+  await page.getByRole('combobox', { name: 'Current plan' }).selectOption({ label: 'Halloween 2026' });
   await expectText(page, halloween);
 });
 
 test('a file that is not a backup is refused with a reason', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByRole('combobox', { name: 'Display' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Current plan' })).toBeVisible();
   await page.getByLabel('Backup file').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') });
   await expect(page.locator('.toast')).toContainText('This is not a Plug & Glow backup');
 });
@@ -253,7 +253,7 @@ test('one-click Back up button downloads the same backup', async ({ page }) => {
   expect(backup.displays.some((d: { title: string }) => d.title === 'Halloween 2026')).toBe(true);
 });
 
-test('Excel: download, then import it back as a new display', async ({ page }) => {
+test('Excel: download, then import it back as a new plan', async ({ page }) => {
   await load(page, halloween);
   const dl = page.waitForEvent('download');
   await menu(page, 'Download as Excel (.xlsx)');
@@ -261,16 +261,16 @@ test('Excel: download, then import it back as a new display', async ({ page }) =
   expect(file.suggestedFilename()).toBe('halloween-2026.xlsx');
 
   await page.getByLabel('Excel file').setInputFiles((await file.path())!);
-  await expect(page.locator('.toast')).toContainText('Imported "Halloween 2026 (imported)" with 55 items as a new display.');
+  await expect(page.locator('.toast')).toContainText('Imported "Halloween 2026 (imported)" with 55 items as a new plan.');
   await expectText(page, /^# Halloween 2026 \(imported\)\n/);
   // The original is still there, unchanged.
-  await page.getByRole('combobox', { name: 'Display' }).selectOption({ label: 'Halloween 2026' });
+  await page.getByRole('combobox', { name: 'Current plan' }).selectOption({ label: 'Halloween 2026' });
   await expectText(page, halloween);
 });
 
 test('an Excel file that is not a workbook is refused with a reason', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByRole('combobox', { name: 'Display' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Current plan' })).toBeVisible();
   await page.getByLabel('Excel file').setInputFiles({ name: 'x.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from('nope') });
   await expect(page.locator('.toast')).toContainText('not an Excel workbook');
 });
@@ -278,7 +278,7 @@ test('an Excel file that is not a workbook is refused with a reason', async ({ p
 test('device list for the dashboard', async ({ page }) => {
   await load(page, halloween);
   const dl = page.waitForEvent('download');
-  await menu(page, 'Device list for dashboard (JSON)');
+  await menu(page, 'Device list for other apps');
   const file = await dl;
   expect(file.suggestedFilename()).toBe('halloween-2026-devices.json');
   const data = JSON.parse(readFileSync((await file.path())!, 'utf8'));

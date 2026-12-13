@@ -253,14 +253,12 @@ button.danger { color: var(--err); }
 .pane-diagram .diagram { flex: 1; min-height: 0; }
 .dn { position: relative; overflow: visible; } /* the + sits on the card's edge, whole */
 /* Which colour is which, in a corner of the plan. */
-.dg-key { display: flex; flex-wrap: wrap; gap: 4px 10px; max-width: min(460px, calc(100% - 24px)); padding: 4px 8px; border-radius: 8px; background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--line); font-size: 11.5px; color: var(--muted); pointer-events: none; }
+.dg-key { max-width: min(460px, calc(100vw - 24px)); padding: 4px 8px; border-radius: 8px; background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--line); font-size: 11.5px; color: var(--muted); pointer-events: none; }
+.dg-key summary { pointer-events: auto; cursor: pointer; font-weight: 600; min-height: 24px; display: flex; align-items: center; gap: 4px; }
+.dg-key[open] summary { margin-bottom: 4px; }
+.dg-key-items { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .dg-key-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .dg-key-item i { width: 12px; height: 10px; border: 1.5px solid; border-radius: 3px; }
-@media (max-width: 719px) {
-  /* phones: ⋯ → Shortcuts and colours; only the zip-tie key stays on the plan */
-  .dg-key:not(.has-ties) { display: none; }
-  .dg-key.has-ties .dg-key-item:not(.dg-key-ties) { display: none; }
-}
 .dg-key-ties { white-space: normal; }
 .dn-add { position: absolute; right: -14px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; min-height: 28px; padding: 0; border-radius: 50%; border: 1.5px solid currentColor; background: var(--panel); color: inherit; font-size: 18px; line-height: 1; display: grid; place-items: center; box-shadow: 0 1px 3px rgb(0 0 0 / 0.15); cursor: pointer; z-index: 2; }
 .dn-add::before { content: ''; position: absolute; inset: -8px; }
@@ -278,10 +276,11 @@ button.danger { color: var(--err); }
 .export summary::-webkit-details-marker { display: none; }
 .export-menu { position: absolute; right: 0; top: 44px; display: flex; flex-direction: column; gap: 4px; background: var(--panel); padding: 4px; border: 1px solid var(--line); border-radius: 8px; }
 
-.palette { flex: none; display: flex; gap: 6px; align-items: center; overflow-x: auto; padding: 6px 8px; border-bottom: 1px solid var(--line); background: var(--panel); }
+/* No right padding: the pinned ✕ sits flush at the edge, so nothing peeks out past it (D106). */
+.palette { flex: none; display: flex; gap: 6px; align-items: center; overflow-x: auto; padding: 6px 0 6px 8px; border-bottom: 1px solid var(--line); background: var(--panel); }
 .palette-hint { flex: none; color: var(--muted); font-size: 0.8rem; padding-right: 4px; }
 .pal { flex: none; min-height: 34px; font-size: 0.82rem; display: inline-flex; gap: 6px; align-items: center; cursor: grab; }
-.pal-close { flex: none; position: sticky; right: 0; min-height: 34px; min-width: 34px; padding: 0 8px; margin-left: auto; box-shadow: -6px 0 8px var(--panel); }
+.pal-close { flex: none; position: sticky; right: 0; min-height: 34px; min-width: 42px; padding: 0 12px; margin-left: auto; border-radius: 0; border-width: 0 0 0 1px; background: var(--panel); box-shadow: -14px 0 12px var(--panel); }
 .dg-tools button.on { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border-color: var(--accent); }
 
 .panel { padding: 4px 0 0; }
@@ -292,7 +291,9 @@ button.danger { color: var(--err); }
 .fields { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
 .field { display: flex; flex-direction: column; gap: 2px; font-size: 0.75rem; color: var(--muted); width: 84px; }
 .field.wide { width: 100%; }
-.field input, .field select, .field textarea { font: inherit; font-size: 0.95rem; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; min-height: 40px; padding: 0 8px; width: 100%; }
+/* White with a firm border: the grey fill read as disabled (D106). */
+.field input, .field select, .field textarea { font: inherit; font-size: 0.95rem; color: var(--text); background: var(--panel); border: 1px solid color-mix(in srgb, var(--muted) 45%, var(--line)); border-radius: 8px; min-height: 40px; padding: 0 8px; width: 100%; }
+.fields-note { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 0.75rem; }
 .field textarea { padding: 6px 8px; resize: vertical; }
 .check { display: inline-flex; gap: 6px; align-items: center; min-height: 40px; font-size: 0.85rem; }
 .status { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 8px; }
@@ -328,6 +329,9 @@ button.danger { color: var(--err); }
 .tile-w { font-size: 0.68rem; color: var(--muted); }
 .tile-star { position: absolute; top: 2px; right: 2px; min-height: 28px; min-width: 28px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 15px; }
 .tile-star.on { color: var(--sel); }
+/* An empty star stays faint until pointed at, so it doesn't read as part of every tile (D106). */
+.tile-star:not(.on) { opacity: .4; }
+.tile:hover .tile-star, .tile-star:hover, .tile-star:focus-visible { opacity: 1; }
 .small { font-size: 0.78rem; }
 
 .toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 60; display: flex; gap: 10px; align-items: center; max-width: calc(100% - 32px); padding: 8px 8px 8px 14px; border-radius: 10px; background: var(--text); color: var(--panel); box-shadow: 0 6px 20px rgb(0 0 0 / 0.25); font-size: 0.9rem; }
@@ -415,6 +419,9 @@ button.danger { color: var(--err); }
 .labels-page { position: fixed; inset: 0; z-index: 70; overflow: auto; background: var(--bg); padding: 12px 16px 32px; }
 .labels-controls { max-width: 900px; margin: 0 auto 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 .labels-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+/* A short title, and the plan's name under it on one line (it wrapped to two on a phone: D106). */
+.labels-title { display: flex; flex-direction: column; min-width: 0; }
+.labels-plan { color: var(--muted); font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .labels-opts { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: flex-end; }
 .labels-opts .field { width: auto; min-width: 240px; }
 .labels-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
@@ -481,6 +488,8 @@ button.danger { color: var(--err); }
 .scale-form input { min-height: 40px; width: 5em; font: inherit; font-size: 16px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
 .photo-tools { position: absolute; top: 10px; right: 10px; z-index: 2; display: flex; gap: 6px; }
 .photo-tools button { min-height: 38px; min-width: 38px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
+/* Over a photo a see-through button is hard to read: when there is nothing to undo, only the arrow fades (D106). */
+.photo-tools button:disabled { opacity: 1; color: color-mix(in srgb, var(--muted) 55%, transparent); }
 .photo-actions { flex: none; display: flex; gap: 8px; padding: 8px; overflow-x: auto; background: var(--panel); border-top: 1px solid var(--line); }
 .photo-actions button { flex: none; min-height: 44px; }
 .photo-empty { align-items: center; justify-content: center; padding: 16px; }
@@ -570,6 +579,8 @@ button.danger-solid { background: var(--err); border-color: var(--err); color: #
 .dn-fold { position: absolute; right: -16px; top: 50%; transform: translateY(-50%); min-height: 26px; height: 26px; padding: 0 8px; border-radius: 13px; border: 1.5px solid currentColor; background: var(--panel); color: inherit; font: 700 12px/1 system-ui, sans-serif; cursor: pointer; z-index: 2; box-shadow: 0 1px 3px rgb(0 0 0 / 0.15); }
 .dn-rename { width: calc(100% - 4px); margin-top: 2px; min-height: 26px; font: inherit; font-size: 13px; padding: 2px 6px; border: 1.5px solid var(--sel); border-radius: 6px; background: var(--panel); color: var(--text); }
 .find { position: absolute; top: 60px; left: 12px; z-index: 6; width: min(380px, calc(100% - 24px)); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.2); padding: 8px; }
+/* One way to clear: the browser's own × in a search field sat next to our ✕ (D106). */
+.find input::-webkit-search-cancel-button { display: none; }
 .find input { width: calc(100% - 44px); min-height: 40px; font: inherit; font-size: 16px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
 .find-close { position: absolute; top: 8px; right: 8px; min-width: 36px; min-height: 40px; padding: 0; }
 .find-results { list-style: none; margin: 6px 0 0; padding: 0; max-height: 50vh; overflow: auto; }
@@ -624,7 +635,13 @@ kbd { font: 600 0.8rem ui-monospace, Menlo, monospace; padding: 1px 6px; border:
 .item-menu > button.menu-split::before { content: ''; position: absolute; left: 8px; right: 8px; top: -3px; border-top: 1px solid var(--line); }
 .item-menu > button.danger { color: var(--err); }
 .item-menu-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
-.item-menu .tick { display: inline-block; width: 1em; color: var(--accent); font-weight: 700; }
+/* A box for on/off entries, empty when off: "Installed" read as an oddly indented item (D106). */
+.item-menu .tick { display: inline-grid; place-items: center; width: 1.05em; height: 1.05em; margin-right: 2px; border: 1.5px solid var(--muted); border-radius: 4px; color: var(--accent); font-weight: 700; font-size: 0.85em; line-height: 1; vertical-align: -0.1em; }
+.item-menu [aria-checked='true'] .tick { border-color: var(--accent); }
+/* A photo with its scale set: a quiet "done" look, not the dark "on" of a toggle. */
+.photo-toggles button.done { border-color: #86efac; background: #f0fdf4; color: #166534; }
+[data-theme='dark'] .photo-toggles button.done { border-color: #166534; background: rgb(22 101 52 / 0.25); color: #bbf7d0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .photo-toggles button.done { border-color: #166534; background: rgb(22 101 52 / 0.25); color: #bbf7d0; } }
 .item-menu kbd { font-size: 0.72rem; color: var(--muted); border-bottom-width: 1px; }
 .item-menu-backdrop { z-index: 60; }
 .item-menu.as-sheet { position: relative; inset: auto; width: min(560px, 100%); max-width: 100%; max-height: 82dvh; border-radius: 14px 14px 0 0; padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)); border: 0; }
@@ -696,6 +713,11 @@ details.lights-section[open] > summary { margin-bottom: 6px; }
 .measure-tips[open] { display: block; margin-top: 4px; font-size: 0.85rem; color: var(--muted); }
 /* The message after a change never blocks taps on the photo; only its Undo button is live. */
 .toast { pointer-events: none; }
+/* Above the photo's bottom bar and a phone's selection bar, not over their buttons. */
+body:has(.photo-actions) .toast { bottom: 72px; }
+@media (max-width: 720px) {
+  body:has(.selbar) .toast { bottom: 120px; }
+}
 .toast button { pointer-events: auto; }
 
 /* Trace and photos round */
@@ -877,13 +899,20 @@ details.lights-section[open] > summary { margin-bottom: 6px; }
   .photo-bar { overflow: visible; }
   .photo-scroll { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
   .photo-scroll::-webkit-scrollbar { display: none; }
+  /* A fade at the right edge says there is more to scroll to (D106). */
+  .photo-scroll { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 22px; }
+}
+.menu-list .phone-tool { display: none; }
+@media (max-width: 720px) {
+  .menu-list .phone-tool { display: block; }
 }
 @media (max-width: 720px) {
   .photo-bar > .menu .menu-list { right: 0; }
 }
 
 /* Install tab: put up and take down */
-.install-tab { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+/* Wider on a computer: the steps are long lines (D106). */
+.install-tab { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
 .it-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 .it-bar select { min-height: 40px; font: inherit; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); padding: 0 8px; }
 .it-total { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -898,6 +927,13 @@ details.lights-section[open] > summary { margin-bottom: 6px; }
 .it-done { font-size: 1.1rem; font-weight: 600; margin: 4px 0; }
 .it-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .it-tools button { min-height: 40px; }
+@media (max-width: 720px) {
+  /* One row on a phone (short labels; it scrolls if it must). */
+  .it-tools { flex-wrap: nowrap; overflow-x: auto; gap: 4px; scrollbar-width: none; font-size: 0.85rem; }
+  .it-tools > * { flex: none; }
+  .it-tools button { padding: 0 8px; }
+  .it-tools .check { gap: 4px; }
+}
 .it-steps { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden; }
 .it-steps li { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--line); padding: 2px 6px 2px 0; }
 .it-steps li:first-child { border-top: 0; }
@@ -991,7 +1027,11 @@ details.lights-section[open] > summary { margin-bottom: 6px; }
 .label-sheet { width: 8.5in; height: 11in; box-sizing: border-box; display: grid; align-content: start; background: #fff; color: #000; box-shadow: 0 2px 10px rgb(0 0 0 / 0.2); flex: none; }
 .label-sheet .label { border: 1px dashed #c7c7c7; border-radius: 6px; }
 .label-sheet .label.blank { background: repeating-linear-gradient(135deg, transparent 0 6px, #f1f1f1 6px 7px); }
-.labels-opts .wide-field, .sheet-parts .wide-field { min-width: min(100%, 330px); }
+.labels-opts .wide-field { min-width: min(100%, 330px); }
+/* Paper: the format names are long, so the list takes the whole row (D106). */
+.sheet-parts .wide-field { flex-basis: 100%; }
+.sheet-parts .wide-field select { width: 100%; }
+.sheet-checks { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .sheet-parts .field { width: auto; }
 .sheet-parts .field input { max-width: 110px; }
 .ls-row.skipped .ls-name { opacity: 0.55; text-decoration: line-through; }
@@ -1160,7 +1200,16 @@ details.lights-section[open] > summary { margin-bottom: 6px; }
   .plug-legend, .photo-box:not(:has(.bulb-note)) .plug-legend { top: 52px; flex-wrap: nowrap; gap: 8px; font-size: 0.74rem; }
   .plug-legend .wide-only { display: none; }
 }
-.plug-legend-chip { position: absolute; left: 8px; top: 40px; z-index: 2; width: 30px; height: 30px; min-height: 30px; padding: 0; border-radius: 50%; background: rgb(255 255 255 / 0.92); color: #0f172a; font-weight: 700; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); }
+.plug-legend-chip { position: absolute; left: 8px; top: 40px; z-index: 2; height: 30px; min-height: 30px; padding: 0 10px; border-radius: 15px; font-size: 0.8rem; background: rgb(255 255 255 / 0.92); color: #0f172a; font-weight: 700; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); }
 .photo-box:not(:has(.bulb-note)) .plug-legend-chip { top: 8px; }
 @media (max-width: 720px) { .plug-legend-chip, .photo-box:not(:has(.bulb-note)) .plug-legend-chip { top: 52px; } }
 .diagram input, .diagram textarea, .photo-box input { -webkit-user-select: text; user-select: text; }
+
+/* Copy for next year: what carries over, one line each (D106). */
+.copy-notes { margin: 0 0 12px; padding-left: 20px; }
+.copy-notes li { margin: 2px 0; }
+
+/* Every text field and list is white with a firm border, like the details panel's: a grey fill
+   read as disabled (D106). Fields with a colored border keep it. */
+.sheet-body .field.wide input, .scale-form input, .light-opts select, .find input, .ls-color select, .ls-input, .sl-price-input { background: var(--panel); border-color: color-mix(in srgb, var(--muted) 45%, var(--line)); }
+.it-fix-input, .bin-new input, .bin-rename { background: var(--panel); }

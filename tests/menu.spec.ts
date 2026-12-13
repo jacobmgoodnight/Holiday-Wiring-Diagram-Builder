@@ -35,7 +35,7 @@ test('an item has one menu: right-click on a computer, press and hold on a phone
   // The lift that ends a hold chooses nothing: the menu is still open a moment later.
   await page.waitForTimeout(300);
   await expect(menu).toBeVisible();
-  for (const name of ['+ Plug in', '+ Into O01', 'Rename', 'Duplicate', 'Move…', 'Save as preset…', 'Delete']) {
+  for (const name of ['+ Plug in', '+ Another into O01', 'Rename', 'Duplicate', 'Move…', 'Save as preset…', 'Delete']) {
     await expect(menu.getByRole('menuitem', { name, exact: true })).toBeVisible();
   }
   await expect(menu.getByRole('menuitemcheckbox', { name: 'Installed' })).toHaveAttribute('aria-checked', 'false');

@@ -70,9 +70,9 @@ test.describe('phone', () => {
     }
     await tap(plus(page, 'T01'));
     await tap(pick(page, 'Projector'));
-    // The view follows the new item; "+ Into T01" in the selection bar adds next to it.
+    // The view follows the new item; "+ Another into T01" in the selection bar adds next to it.
     for (const preset of ['Fan', '3-way splitter']) {
-      await tap(page.getByRole('region', { name: /^Selected L\d+$/ }).getByRole('button', { name: '+ Into T01' }));
+      await tap(page.getByRole('region', { name: /^Selected L\d+$/ }).getByRole('button', { name: '+ Another into T01' }));
       await tap(pick(page, preset));
     }
     const seconds = (Date.now() - started) / 1000;
@@ -169,7 +169,7 @@ test.describe('desktop', () => {
     await expectText(page, '# Panel\nO01 Porch\n  Wreath x2\n');
   });
 
-  test('picker search, Enter to add, favourites and recent', async ({ page }) => {
+  test('picker search, Enter to add, favorites and recent', async ({ page }) => {
     await page.goto('./');
     await newDisplay(page);
     await plus(page, 'O01').click();
@@ -183,8 +183,8 @@ test.describe('desktop', () => {
       await plus(page, 'O01').click();
       await expect(dialog.getByRole('heading', { name: 'Recent' })).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 8000 });
-    await dialog.getByRole('button', { name: 'Star Fan as a favourite' }).first().click();
-    await expect(dialog.getByRole('heading', { name: 'Favourites' })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Star Fan as a favorite' }).first().click();
+    await expect(dialog.getByRole('heading', { name: 'Favorites' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
   });

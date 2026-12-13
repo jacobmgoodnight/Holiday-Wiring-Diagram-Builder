@@ -176,3 +176,15 @@ describe('plan cards from the photos', () => {
   });
 });
 
+
+describe('a run put up more than once (Qty)', () => {
+  it('the plan card says the bulbs of one run, "each", like the photo tag; the totals count every copy', () => {
+    let d = plan();
+    d = updateNode(d, 'L02', { qty: 2 }).display;
+    expect(photoNote(d, d.nodes.L02).text).toBe('~20 ft · 21 bulbs each · white wire');
+    // The shopping list buys both copies: 20 ft more than with one (the line also has L01's 40 ft).
+    const feet = (x: typeof d) => takeoff(x).flatMap((s) => s.lines).find((l) => l.ids.includes('L02'))?.qty;
+    expect(feet(plan())).toBe('~60 ft');
+    expect(feet(d)).toBe('~80 ft');
+  });
+});

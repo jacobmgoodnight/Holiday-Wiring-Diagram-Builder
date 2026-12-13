@@ -7,12 +7,16 @@ export function TieDots({ ties, trailing, decorative }: { ties?: Ties; trailing?
   if (!ties) return null;
   const hex = tieHex(ties.color);
   const a11y = decorative ? { 'aria-hidden': true as const } : { role: 'img', 'aria-label': tiesText(ties) };
+  // The space goes after the span: inside it (a flex box) the browser drops it, and the dots
+  // touched the words ("○Disconnect").
   return (
-    <span className="tie-dots" {...a11y} title={tiesText(ties)}>
-      {Array.from({ length: Math.min(ties.count, 4) }, (_, i) => (
-        <i key={i} style={hex ? { background: hex } : undefined} className={hex ? '' : 'none'} />
-      ))}
+    <>
+      <span className="tie-dots" {...a11y} title={tiesText(ties)}>
+        {Array.from({ length: Math.min(ties.count, 4) }, (_, i) => (
+          <i key={i} style={hex ? { background: hex } : undefined} className={hex ? '' : 'none'} />
+        ))}
+      </span>
       {trailing && ' '}
-    </span>
+    </>
   );
 }

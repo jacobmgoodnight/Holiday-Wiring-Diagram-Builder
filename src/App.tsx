@@ -24,7 +24,7 @@ import {
   unplug,
   updateNode,
 } from './model/actions';
-import { displayStats, endInUse, inlineFemales, isRun, spliceable, takesInlineFemales } from './model/graph';
+import { displayStats, statsText, endInUse, inlineFemales, isRun, spliceable, takesInlineFemales } from './model/graph';
 import { type Direction, navigate, parentOf } from './model/navigate';
 import { type Change, compareDisplays, copyForNextYear, nextTitle } from './model/season';
 import { type History, initHistory, push, redo, undo } from './model/history';
@@ -162,6 +162,8 @@ interface Toast {
   message: string;
   canUndo?: boolean;
   key: number;
+  /** Shown before a sheet opened over it: out of sight until the sheet closes (D106). */
+  waiting?: boolean;
 }
 
 const newId = () => `d-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -562,11 +564,16 @@ export function App() {
   };
 
   const showToast = (message: string, canUndo = false) => setToast({ message, canUndo, key: Date.now() });
-  // A message never covers a dialog or sheet the user just opened.
-  const sheetOpen = !!(dialog || picker || shopping || gearOpen || binLabels || installSheet || labels || diagramPrint || aerialOpen || naming || renameSheet);
+  // A message never covers a dialog or sheet the user just opened. Opening one of these sheets
+  // ends it; under the rest (text, help, the item menu, details…) it only waits out of sight,
+  // so its Undo is still there when the sheet closes (D106). A message from something done in
+  // the open sheet (a renumber in Gear, say) shows as usual.
+  const sheetOpen = !!(picker || photoPicker || ask || dialog || textOpen || helpOpen || labels || shopping || installSheet || diagramPrint || binLabels || gearOpen || aerialOpen || naming || renameSheet || syncOpen || itemMenu || presetFor || (phone && detailsOpen));
+  const sheetReplaces = !!(dialog || picker || shopping || gearOpen || binLabels || installSheet || labels || diagramPrint || aerialOpen || naming || renameSheet);
   useEffect(() => {
-    if (sheetOpen) setToast(null);
-  }, [sheetOpen]);
+    if (sheetReplaces) setToast(null);
+    else setToast((t) => (t && !!t.waiting !== sheetOpen ? { ...t, waiting: sheetOpen } : t));
+  }, [sheetOpen, sheetReplaces]);
   useEffect(() => {
     if (!toast) return;
     const t = window.setTimeout(() => setToast(null), 6000);
@@ -936,7 +943,7 @@ export function App() {
       open(d);
       await refreshList();
       syncSoon.current();
-      setNaming('new'); // name it now, so the list isn't all "New display 2026"
+      setNaming('new'); // name it now, so the list isn't all "New plan 2026"
     });
 
   const switchTo = (id: string) =>
@@ -1083,7 +1090,7 @@ export function App() {
   };
 
   const deletePreset = async (p: Preset) => {
-    if (!(await confirmInApp('Remove preset', `Remove "${p.name}" from My presets? Items already in your displays are not changed.`, 'Remove preset'))) return;
+    if (!(await confirmInApp('Remove preset', `Remove "${p.name}" from My presets? Items already in your plans are not changed.`, 'Remove preset'))) return;
     await deleteCustomPreset(p.id);
     await refreshCustom();
   };
@@ -1099,7 +1106,7 @@ export function App() {
     const day = new Date().toISOString().slice(0, 10);
     downloadText(JSON.stringify(backup, null, 1), `wiring-sketchpad-backup-${day}.json`, 'application/json');
     if (features().safety) updateSafety((s) => noteBackup(s, Date.now()));
-    showToast(`Backup of ${backup.displays.length} display${backup.displays.length === 1 ? '' : 's'} downloaded. Keep it somewhere safe.`);
+    showToast(`Backup of ${backup.displays.length} plan${backup.displays.length === 1 ? '' : 's'} downloaded. Keep it somewhere safe.`);
   };
 
   /** Excel: the current display's items and wiring as an .xlsx workbook. */
@@ -1134,7 +1141,7 @@ export function App() {
         await refreshList();
         const n = Object.keys(d.result.display.nodes).length;
         showToast(
-          `Imported "${imported.title}" with ${n} item${n === 1 ? '' : 's'} as a new display.` +
+          `Imported "${imported.title}" with ${n} item${n === 1 ? '' : 's'} as a new plan.` +
             (warnings.length ? ` ${warnings.length} row${warnings.length === 1 ? '' : 's'} needed a fix: ${warnings.slice(0, 2).join(' ')}${warnings.length > 2 ? ' …' : ''}` : ''),
         );
       } catch (e) {
@@ -1147,7 +1154,7 @@ export function App() {
     if (!display) return;
     const { devicesFile } = await import('./export/devices');
     downloadText(JSON.stringify(devicesFile(display), null, 2), `${fileSlug(display.title)}-devices.json`, 'application/json');
-    showToast('Device list downloaded. Your dashboard can read this file.');
+    showToast('Device list downloaded. A home dashboard or other app can read this file.');
   };
 
   /**
@@ -1212,7 +1219,7 @@ export function App() {
       if (planned.length) await switchTo(planned[0].id);
       const copies = planned.filter((r) => r.title.endsWith('(imported)')).length;
       if (pasted && planned.length === 1) showToast(`Pasted "${planned[0].title}"${copies ? ' as a copy (it was already here)' : ''}.`);
-      else showToast(`Imported ${planned.length} display${planned.length === 1 ? '' : 's'}${copies ? `; ${copies} already here came in as copies` : ''}.`);
+      else showToast(`Imported ${planned.length} plan${planned.length === 1 ? '' : 's'}${copies ? `; ${copies} already here came in as copies` : ''}.`);
     } catch (e) {
       showToast(e instanceof BackupError ? e.message : pasted ? 'Could not read the copied plan.' : 'Could not read that file.');
     }
@@ -1438,7 +1445,7 @@ export function App() {
 
   const removeCurrent = async () => {
     if (!doc || !persist.current) return;
-    if (!(await confirmInApp('Delete display', `Delete "${doc.result.display.title}"? ${words().deleteNote}`, 'Delete display'))) return;
+    if (!(await confirmInApp('Delete plan', `Delete "${doc.result.display.title}"? ${words().deleteNote}`, 'Delete plan'))) return;
     pending.current = null;
     window.clearTimeout(saveTimer.current);
     writeDraft(scope(), null);
@@ -1587,7 +1594,9 @@ export function App() {
             ),
         });
       if (pl?.kind === 'path') out.push({ key: 'swap', group, label: '⇄ Swap plug and end', run: () => act((d) => swapEnds(d, n.id, v.id), () => showToast(`Swapped the plug and the end of ${n.id}`, true)) });
-      if (drawnAsLights(n)) out.push({ key: 'bush', group, label: area ? '✏️ Draw as a run' : '🌳 Light a bush', run: () => draw(!area) });
+      // C9 stringers and pathway lights don't wrap a bush; anything already outlined can go back to a run (D106).
+      if (drawnAsLights(n) && (area || (n.category !== 'c9' && n.category !== 'pathway')))
+        out.push({ key: 'bush', group, label: area ? '✏️ Draw as a run' : '🌳 Light a bush', run: () => draw(!area) });
     } else out.push({ key: 'place', group, label: `📍 ${pl ? 'Move on photo' : 'Place on photo'}`, run: () => setIntent({ type: 'place', nodeId: n.id, name }) });
     if (runParts(n)?.includes(v.id)) {
       out.push({ key: 'unjoin', group, label: 'Not one strand', run: () => act((d) => setRunParts(d, n.id, null), () => showToast(`Each photo shows ${n.id} on its own again`, true)) });
@@ -1615,7 +1624,8 @@ export function App() {
     const parentId = up?.kind === 'power' ? up.from : undefined;
     const below = childrenCount(n.id);
     const out: MenuEntry[] = [{ key: 'plug', group: 'plug', label: '+ Plug in', hint: 'Tab', run: () => plugInto(n.id) }];
-    if (parentId) out.push({ key: 'beside', group: 'plug', label: `+ Into ${parentId}`, hint: 'Enter', run: () => addBeside(n.id) });
+    // "+ Into S01" read as plugging this one in again; it adds another next to it (D106).
+    if (parentId) out.push({ key: 'beside', group: 'plug', label: `+ Another into ${parentId}`, hint: 'Enter', run: () => addBeside(n.id) });
     if (takesInlineFemales(n)) out.push({ key: 'female', group: 'plug', label: '+ Female', run: () => addFemale(n.id) });
     if (mode === 'photo' && photoView) out.push(...photoEntries(n, photoView));
     else if (mode === 'plan' && (display.views ?? []).some((v) => n.placements?.[v.id]))
@@ -1808,7 +1818,7 @@ export function App() {
         <div className="bar-title">
           {features().brand && <Brand />}
           <select
-            aria-label="Display"
+            aria-label="Current plan"
             value={doc.id}
             onChange={(e) => {
               // On a phone, New is the list's last choice, so the plan's name has the room (D97).
@@ -1827,7 +1837,7 @@ export function App() {
             {phone && <option value={NEW_PLAN}>＋ New plan…</option>}
           </select>
           <span className="counts">
-            {stats.nodes} items · {stats.powerLinks} power · {stats.signalLinks} signal
+            {statsText(stats)}
             {bulbNote}
           </span>
         </div>
@@ -1862,15 +1872,19 @@ export function App() {
               New
             </button>
           )}
-          <button type="button" onClick={() => void exportBackup()} disabled={!persist.current} aria-label="Back up" title="Download a JSON backup of every display (restore it from ⋯ → Backup and files → Import a backup)">
+          <button type="button" onClick={() => void exportBackup()} disabled={!persist.current} aria-label="Back up" title="Download a backup of every plan (restore it from ⋯ → Backup and files → Import a backup)">
             <span className="wide-only">Back up</span>
             <span className="narrow-only" aria-hidden="true">💾</span>
           </button>
           <details className="menu">
-            <summary aria-label="More display actions">⋯</summary>
+            <summary aria-label="More plan actions">⋯</summary>
             <div className="menu-list" role="menu">
               <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); flushSync(() => setNaming('rename')); }}>
                 Rename this plan…
+              </button>
+              {/* An editing tool, not a file: it sat under Backup and files (D106). */}
+              <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setMode((m) => (m === 'install' ? 'plan' : m)); setTextOpen(true); }}>
+                Edit as text…
               </button>
               <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); setDialog('copy'); }}>
                 Copy for next year…
@@ -1934,7 +1948,7 @@ export function App() {
                   Paste a copied plan
                 </button>
                 <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); void exportBackup(); }}>
-                  Back up all displays (JSON)
+                  Back up all plans
                 </button>
                 <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); importInput.current?.click(); }}>
                   Import a backup…
@@ -1949,14 +1963,13 @@ export function App() {
                   Download items as CSV
                 </button>
                 <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); void exportDevices(); }}>
-                  Device list for dashboard (JSON)
-                </button>
-                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setMode((m) => (m === 'install' ? 'plan' : m)); setTextOpen(true); }}>
-                  Edit as text…
+                  Device list for other apps
                 </button>
               </details>
+              {/* On a phone the theme lives here, so the plan's name has the header (D106). */}
+              {features().themes && phone && <ThemeButton menuItem />}
               <button type="button" role="menuitem" className="danger" disabled={!persist.current} onClick={(e) => { closeMenu(e); void removeCurrent(); }}>
-                Delete this display
+                Delete this plan
               </button>
             </div>
           </details>
@@ -1984,7 +1997,7 @@ export function App() {
               if (f) void importExcel(f);
             }}
           />
-          {features().themes && <ThemeButton />}
+          {features().themes && !phone && <ThemeButton />}
         </div>
       </header>
       {(() => {
@@ -2309,9 +2322,24 @@ export function App() {
               <div className="inspector-empty">
                 <h2>{title}</h2>
                 <p className="muted small">
-                  {stats.nodes} items · {stats.powerLinks} plugged in · {stats.signalLinks} signal links
+                  {statsText(stats)}
                   {bulbNote}
                 </p>
+                {/* What to do here depends on the tab: the photo has its own ways in (D106). */}
+                {mode === 'photo' ? (
+                  <ul className="tips">
+                    <li>
+                      <b>Click an item</b> on the photo to see its details here. <b>Right-click</b> it (or ⋯) for everything else.
+                    </li>
+                    <li>
+                      <b>+ Add item</b> puts an outlet, prop or plug on the photo; <b>Draw lights</b> draws a run along the house or round a bush.
+                    </li>
+                    <li>Drag a run's plug onto what it plugs into. <b>Wiring</b> shows every cord.</li>
+                    <li>
+                      <b>📏 Measure</b> one thing you know (a garage door) so lengths, bulbs and cords come out right.
+                    </li>
+                  </ul>
+                ) : (
                 <ul className="tips">
                   <li>
                     <b>Click an item</b> to plug something in. <b>Right-click</b> it (or ⋯) for everything else: rename, duplicate, move, delete.
@@ -2325,8 +2353,9 @@ export function App() {
                   </li>
                   <li>Drag an item onto a socket to re-plug it. <b>Drag items</b> (top right) shows more to drag in.</li>
                 </ul>
+                )}
                 <button type="button" onClick={() => setHelpOpen(true)}>
-                  Shortcuts and colours
+                  Colors and shortcuts
                 </button>
               </div>
             )}
@@ -2347,7 +2376,7 @@ export function App() {
           heading={`Save ${presetFor} as a preset`}
           current={display.nodes[presetFor].label}
           label="Preset name"
-          hint={`Saves the kind, name, length, socket count and colour for your next ${display.nodes[presetFor].kind === 'load' ? 'lights' : 'gear'}: not its connections or status.`}
+          hint={`Saves the kind, name, length, socket count and color for your next ${display.nodes[presetFor].kind === 'load' ? 'lights' : 'gear'}: not its connections or status.`}
           onSave={(name) => {
             const id = presetFor;
             setPresetFor(undefined);
@@ -2368,7 +2397,7 @@ export function App() {
           onClose={() => setTextOpen(false)}
         />
       )}
-      {helpOpen && <HelpSheet onClose={() => setHelpOpen(false)} />}
+      {helpOpen && <HelpSheet keyboard={canDrag && !phone} onClose={() => setHelpOpen(false)} />}
 
       {dialog === 'restore' && doc && (
         <RestoreDialog load={() => listSnapshots(doc.id)} onSaveNow={saveRestorePoint} onRestore={restore} onClose={() => setDialog(null)} />
@@ -2591,7 +2620,7 @@ export function App() {
           </div>
         </Sheet>
       )}
-      {toast && (
+      {toast && !toast.waiting && (
         <div className="toast" role="status" key={toast.key}>
           <span>{toast.message}</span>
           {toast.canUndo && (

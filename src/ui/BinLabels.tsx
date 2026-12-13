@@ -24,7 +24,10 @@ export function BinLabels({ display, onClose }: { display: Display; onClose: () 
     <div className="labels-page" role="dialog" aria-modal="true" aria-label="Bin labels">
       <div className="labels-controls no-print">
         <div className="labels-head">
-          <strong>Bin labels · {display.title}</strong>
+          <span className="labels-title">
+            <strong>Bin labels</strong>
+            <span className="labels-plan">{display.title}</span>
+          </span>
           <button type="button" onClick={onClose} aria-label="Close bin labels">
             ✕
           </button>

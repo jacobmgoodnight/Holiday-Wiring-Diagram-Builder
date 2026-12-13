@@ -18,7 +18,7 @@ import {
 import '@xyflow/react/dist/style.css';
 import { createContext, memo, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Target } from '../model/actions';
-import { type Cluster, type Layout, type LayoutNode, TRUNK, prettyPort } from './layout';
+import { type Cluster, type Layout, type LayoutNode, TONE_KEY, TRUNK, prettyPort } from './layout';
 import { TieDots } from '../ui/TieDots';
 import { type MenuTarget, useHold } from '../ui/ItemMenu';
 import { TONE_COLORS } from './svg';
@@ -30,6 +30,19 @@ type WireEdge = Edge<{ label?: string; signal: boolean; reference: boolean; tall
 const hidden = { opacity: 0, width: 1, height: 1, minWidth: 0, minHeight: 0, border: 0 };
 
 /** The socket or item a layout node stands for when something is plugged into it. */
+
+const KEY_OPEN = 'wiring-sketchpad.key';
+/** The diagram's color key: as last left on this device; at first open on a computer, closed on a phone. */
+function readKeyOpen(): boolean {
+  try {
+    const v = localStorage.getItem(KEY_OPEN);
+    if (v === '1' || v === '0') return v === '1';
+    return !window.matchMedia('(max-width: 719px)').matches;
+  } catch {
+    return true;
+  }
+}
+
 export function targetOf(ln: LayoutNode): Target | undefined {
   if (ln.type === 'ghost') return ln.parentId ? { parent: ln.parentId, port: ln.port } : undefined;
   return ln.nodeId ? { parent: ln.nodeId } : undefined;
@@ -333,6 +346,16 @@ function DiagramInner(props: DiagramProps) {
     [layout],
   );
 
+  const [keyOpen, setKeyOpen] = useState(readKeyOpen);
+  const rememberKey = (open: boolean) => {
+    setKeyOpen(open);
+    try {
+      localStorage.setItem(KEY_OPEN, open ? '1' : '0');
+    } catch {
+      /* per-device convenience only */
+    }
+  };
+
   const fitReadable = () => {
     const el = box.current;
     if (!el || !layout.nodes.length) return;
@@ -354,7 +377,11 @@ function DiagramInner(props: DiagramProps) {
       const minX = Math.min(...inFirst.map((m) => m.x));
       const root = inFirst.find((n) => n.x === minX);
       const anchor = root ? root.y + root.h / 2 : 0;
-      y = Math.min(top, ch / 2 - anchor * zoom);
+      // From the top, under the toolbar (centring the outlet left the top half of the screen
+      // empty: D106); centred on the outlet only when that would put it below the screen.
+      const firstTop = Math.min(...inFirst.map((m) => m.y));
+      y = top - firstTop * zoom;
+      if (y + anchor * zoom > ch - pad - 40) y = Math.min(top, ch / 2 - anchor * zoom);
       y = Math.max(y, ch - pad - h * zoom);
     }
     rf.setViewport({ x, y, zoom }, { duration: 0 });
@@ -565,7 +592,7 @@ function DiagramInner(props: DiagramProps) {
                   ...(props.showMinimap && tooBig ? [[mapHidden ? 'Show overview map' : 'Hide overview map', () => setMapHidden((h) => !h)]] : []),
                   ['Download SVG', props.onExportSvg],
                   ['Download PNG', props.onExportPng],
-                  ['Shortcuts and colours', props.onHelp],
+                  ['Colors and shortcuts', props.onHelp],
                 ].map(([text, run]) => (
                   <button
                     key={text as string}
@@ -596,36 +623,31 @@ function DiagramInner(props: DiagramProps) {
             />
           )}
           {layout.nodes.length > 0 && !movingId && (
-            <Panel position="bottom-left" className={`dg-key${layout.tieKey ? ' has-ties' : ''}`} aria-label="Colours">
-              {(
-                [
-                  ['outlet', 'Outlets'],
-                  ['power', 'Cords and plugs'],
-                  ['load', 'C9s and stakes'],
-                  ['mini', 'Minis and wraps'],
-                  ['bush', 'Bushes and trees'],
-                  ['prop', 'Props and other'],
-                  ['media', 'Controllers'],
-                  ['new', 'New this year'],
-                ] as const
-              )
-                // Only the colours this plan uses (D88).
-                .filter(([tone]) => layout.nodes.some((n) => n.type === 'item' && n.tone === tone))
-                .map(([tone, name]) => (
-                <span key={tone} className="dg-key-item">
-                  <i className={`tone-${tone}`} aria-hidden="true" />
-                  {name}
-                </span>
-              ))}
-              {layout.tieKey && (
-                <span className="dg-key-item dg-key-ties">
-                  <span className="tie-dots" aria-hidden="true">
-                    <i />
-                    <i />
-                  </span>
-                  Zip ties: {layout.tieKey}
-                </span>
-              )}
+            <Panel position="bottom-left" className="dg-key-wrap">
+              {/* Folds away, so it never sits over cards for good (D106): open on a computer, closed on a phone at first. */}
+              <details className="dg-key" open={keyOpen} onToggle={(e) => rememberKey(e.currentTarget.open)}>
+                <summary>Key</summary>
+                <div className="dg-key-items" aria-label="Colors">
+                  {TONE_KEY
+                    // Only the colors this plan uses (D88).
+                    .filter(({ tone }) => layout.nodes.some((n) => n.type === 'item' && n.tone === tone))
+                    .map(({ tone, short: name }) => (
+                      <span key={tone} className="dg-key-item">
+                        <i className={`tone-${tone}`} aria-hidden="true" />
+                        {name}
+                      </span>
+                    ))}
+                  {layout.tieKey && (
+                    <span className="dg-key-item dg-key-ties">
+                      <span className="tie-dots" aria-hidden="true">
+                        <i />
+                        <i />
+                      </span>
+                      Zip ties: {layout.tieKey}
+                    </span>
+                  )}
+                </div>
+              </details>
             </Panel>
           )}
           {movingId && (

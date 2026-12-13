@@ -109,7 +109,7 @@ export function tiesText(t: Ties | undefined): string {
 export function tieKeyText(marks: Marks | undefined): string | undefined {
   if (!marks?.colors && !marks?.stories) return undefined;
   const places = TIE_PLACES.filter((p) => placeColor(marks, p.id)).map((p) => `${tieName(placeColor(marks, p.id)).toLowerCase()} = ${p.short}`);
-  const parts = [marks.colors ? `Colour = outlet${places.length ? ` (${places.join(', ')})` : ''}` : '', marks.stories ? `${marks.colors ? 'dots' : 'Dots'} = story` : ''];
+  const parts = [marks.colors ? `Color = outlet${places.length ? ` (${places.join(', ')})` : ''}` : '', marks.stories ? `${marks.colors ? 'dots' : 'Dots'} = story` : ''];
   return parts.filter(Boolean).join(' · ');
 }
 
