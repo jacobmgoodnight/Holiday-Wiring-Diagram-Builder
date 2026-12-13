@@ -352,7 +352,7 @@ test('a new photo walks you through measure, outlet, lights and plug in; looks a
   await expect(list).toContainText('They differ by'); // the sample drawing is not to scale
   await list.getByRole('button', { name: 'Remove measurement 2' }).click();
   await expect(list).not.toContainText('Front door');
-  await page.locator('.photo-banner').getByRole('button', { name: 'Cancel' }).click();
+  await page.locator('.photo-banner').getByRole('button', { name: 'Done' }).click();
 
   // Outlet, then lights, from the guide.
   await expect(coach).toContainText('Put your outlets on the photo');

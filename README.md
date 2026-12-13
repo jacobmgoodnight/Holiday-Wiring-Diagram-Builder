@@ -30,7 +30,7 @@ data model, phases and the decisions that need your review.
 * **Keyboard (computer):** select an item, then <kbd>Tab</kbd> plug something in,
   <kbd>Enter</kbd> add another next to it, <kbd>Ctrl/⌘ D</kbd> duplicate, <kbd>F2</kbd> or
   double-click rename, arrows move around, <kbd>Space</kbd> fold, <kbd>Delete</kbd> remove,
-  <kbd>/</kbd> find. ⋯ → Shortcuts and colours lists them all.
+  <kbd>/</kbd> find. **Colors and shortcuts** lists them all.
 * **Colours by kind:** C9s and ground stakes amber, minis, icicles and column wraps teal,
   bushes, nets and trees green, props (and anything else) pink, power blue. The key in the
   corner shows only the colours the plan uses. An open female or unused socket is a small
@@ -323,12 +323,12 @@ data model, phases and the decisions that need your review.
 * **Naming plans**: **New** (on a phone, **＋ New plan…** at the bottom of the plan list) asks for a name ("Front yard 2026"; **Later** keeps "New display
   2026"), and ⋯ → **Rename this plan…** renames any plan. The name is the plan's first line
   in Edit as text, so either way works.
-* **⋯ menu**: Rename this plan, Copy for next year, Shopping list, Your gear across plans and
-  Sync with other devices up top; the rest folds into three groups (tap one to open it):
+* **⋯ menu**: Rename this plan, Edit as text, Copy for next year, Shopping list, Your gear
+  across plans and Sync with other devices up top (on a phone, the light/dark switch too); the rest folds into three groups (tap one to open it):
   **🖨 Print and labels** (Install sheet, Labels and zip ties, Print the plan diagram),
   **🕘 History** (Restore points, Changes since last year) and **📁 Backup and files** (Copy plan
-  to paste elsewhere, Paste a copied plan, Back up all displays, Import a backup, Excel download
-  and import, Items as CSV, Device list for dashboard, Edit as text). Delete this display is last.
+  to paste elsewhere, Paste a copied plan, Back up all plans, Import a backup, Excel download
+  and import, Items as CSV, Device list for other apps). Delete this plan is last.
 * **Move one plan to another phone or app**: ⋯ → 📁 Backup and files → **Copy plan to paste
   elsewhere** puts the plan and its photos on the clipboard; in the other copy of the app (or a
   business app built on this editor), ⋯ → **Paste a copied plan** adds it as a new display. No
@@ -378,7 +378,7 @@ data model, phases and the decisions that need your review.
 
 ## Device file for other tools
 
-**Device list for dashboard (JSON)** downloads `<display>-devices.json`, a flat list your
+**Device list for other apps** (in 📁 Backup and files) downloads `<display>-devices.json`, a flat list your
 show-control dashboard (or anything else) can read, so devices are entered only here. It is
 an export only; edit devices in this app.
 
@@ -469,7 +469,7 @@ src/ui/SelectionBar.tsx               one-tap actions for the selected item
 src/ui/FindBox.tsx, HelpSheet.tsx     find; shortcuts and colour legend
 src/model/navigate.ts                 arrow-key navigation, find
 src/presets/suggest.ts                picker suggestions by context
-src/ui/PresetPicker.tsx               icon picker (Recent, Favourites, search)
+src/ui/PresetPicker.tsx               icon picker (Recent, Favorites, search)
 src/ui/NodePanel.tsx                  item details panel
 src/model/actions.ts                  add / re-plug / unplug / delete / edit (pure, tested)
 src/model/history.ts                  undo/redo shared by both editors

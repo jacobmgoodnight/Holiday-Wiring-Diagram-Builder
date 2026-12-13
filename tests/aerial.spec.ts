@@ -129,7 +129,7 @@ test('measure from above: find the house, measure an edge, and use it as the pho
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('button', { name: /Scale set/ }).click();
   await expect(page.getByLabel('Measurements')).toContainText('Front roofline (from above) 75 ft');
-  await page.locator('.photo-banner').getByRole('button', { name: 'Cancel' }).click();
+  await page.locator('.photo-banner').getByRole('button', { name: 'Done' }).click();
 
   // It opens where it was, with its runs; a run can be deleted.
   await page.getByLabel('Photo options').click();

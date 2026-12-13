@@ -562,11 +562,14 @@ export function App() {
   };
 
   const showToast = (message: string, canUndo = false) => setToast({ message, canUndo, key: Date.now() });
-  // A message never covers a dialog or sheet the user just opened.
+  // A message never covers a dialog or sheet the user just opened. Opening one of these sheets
+  // ends it; under the rest (text, help, the item menu, details…) it only waits out of sight,
+  // so its Undo is still there when the sheet closes (D106).
   const sheetOpen = !!(picker || photoPicker || ask || dialog || textOpen || helpOpen || labels || shopping || installSheet || diagramPrint || binLabels || gearOpen || aerialOpen || naming || renameSheet || syncOpen || itemMenu || presetFor || (phone && detailsOpen));
+  const sheetReplaces = !!(dialog || picker || shopping || gearOpen || binLabels || installSheet || labels || diagramPrint || aerialOpen || naming || renameSheet);
   useEffect(() => {
-    if (sheetOpen) setToast(null);
-  }, [sheetOpen]);
+    if (sheetReplaces) setToast(null);
+  }, [sheetReplaces]);
   useEffect(() => {
     if (!toast) return;
     const t = window.setTimeout(() => setToast(null), 6000);
@@ -2613,7 +2616,7 @@ export function App() {
           </div>
         </Sheet>
       )}
-      {toast && (
+      {toast && !sheetOpen && (
         <div className="toast" role="status" key={toast.key}>
           <span>{toast.message}</span>
           {toast.canUndo && (

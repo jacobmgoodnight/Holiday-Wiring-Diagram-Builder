@@ -183,7 +183,7 @@ test('the number of bulbs: on the photo, and in the counts once there are length
   expect(n).toBeGreaterThan(60); // three C9 strands, 12" apart
   if (!isMobile) await expect(page.locator('.counts')).toContainText(`💡 ~${n} bulbs`);
   // A strand's tag: just the ID (on a phone or a computer) until it is selected, then its name, length and bulbs.
-  const cancel = page.locator('.photo-banner').getByRole('button', { name: 'Cancel' });
+  const cancel = page.locator('.photo-banner').getByRole('button', { name: /^(Cancel|Done)$/ });
   if (await cancel.isVisible().catch(() => false)) await cancel.click();
   const tag = page.getByRole('button', { name: 'L02 C9 stringer light run' }).locator('text', { hasText: /L02/ });
   await expect(tag).toHaveText('L02');

@@ -55,7 +55,7 @@ test('install sheet (D93): things that share a name are listed, and named in one
   await setText(page, '# Same names\nO01 Outlet\n  C9 roofline run\n    end: C9 roofline run\n  Net lights (bush)\n  Net lights (bush)\nO02 Outlet\n  Inflatable snowman\n');
   await page.waitForTimeout(1100);
   await page.getByRole('button', { name: 'Install', exact: true }).click();
-  await page.getByRole('button', { name: '🖨 Install sheet' }).click();
+  await page.getByRole('button', { name: 'Install sheet', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: 'Install sheet' });
   const note = sheet.getByRole('note', { name: 'Same names' });
   await expect(note).toContainText('6 things share a name (“C9 roofline run” ×2, “Net lights (bush)” ×2, “Outlet” ×2)');

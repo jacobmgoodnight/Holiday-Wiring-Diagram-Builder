@@ -43,7 +43,7 @@ test('measure the yard: two things on the ground at different depths give a yard
   }
   await page.getByRole('button', { name: /Scale set/ }).click();
   const list = page.getByLabel('Measurements');
-  await expect(list).toContainText('Sidewalk square (often) 5 ft · yard');
+  await expect(list).toContainText('Sidewalk square 5 ft · yard');
   await expect(list).toContainText('The yard scale follows the depth');
 });
 

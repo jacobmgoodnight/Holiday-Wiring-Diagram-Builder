@@ -1417,3 +1417,26 @@ to strips and tips that could wait.
   photo or map does nothing. A mouse move with no button held ends any press still under way,
   without counting it as a tap, and so does a lost pointer capture. On phones the only change:
   a touch the browser cancels no longer counts as a tap.
+
+* **D106. A picky pass over every tab and sheet.** Each screen was looked at on a phone and a
+  computer, and what read wrong was fixed. Bugs: a run with Qty 2 shows "42 bulbs each" on its
+  photo tag (the shopping list already counted both); the plan card's "15 A breaker" follows the
+  watts setting like the details do; the toast clears every open sheet and the photo's bottom
+  bar; tags near the photo's edge stay inside it; the photo's details panel has photo tips; the
+  help key lists every color the plan uses (it shares one list with the Plan's key). Words: "plan"
+  everywhere, never "display"; US spelling (color, favorites); "40 items · 34 plugged in · 3
+  signal links" the same in the header and the panel; check boxes in the item menu look like
+  check boxes; a set scale shows green. Phones: the theme switch, Wiring, Measure and Install
+  mode live in the ⋯ menus; the photo's tool row fades at its edge; "From plan"; help shows touch
+  gestures instead of keys. Photo: zip-tie dots sit on the selected run's tag; run tags hide while
+  measuring; Measure has a title and Done; install mode's button says Exit; Place from plan says
+  which other photo an item is on; "+ Another into S01"; "Light a bush" only for lights that wrap
+  one (not C9 stringers or pathway lights); Tote is under Boxes in the picker; undo and redo stay
+  solid over the photo. Plan: the color key folds (closed on a phone at first, remembered); tall
+  plans open at their top; the drag strip's ✕ is flush; Find has one clear button; details say
+  what Qty means for a drawn run, and fields no longer look disabled. Install: Show and Fix are
+  labelled on a computer, the column is wider, and the phone's tools fit one row. Menu and
+  sheets: Edit as text… is its own menu item; "Device list for other apps"; the shopping list asks
+  for prices instead of showing $0.00; gear says "Only clashes" and drops the plan column for one
+  plan; a copy of the example drops "(example)"; print sheets have a short title with the plan's
+  name under it; Delete points at Back up in the header.
