@@ -1147,7 +1147,7 @@ export function App() {
     if (!display) return;
     const { devicesFile } = await import('./export/devices');
     downloadText(JSON.stringify(devicesFile(display), null, 2), `${fileSlug(display.title)}-devices.json`, 'application/json');
-    showToast('Device list downloaded. Your dashboard can read this file.');
+    showToast('Device list downloaded. A home dashboard or other app can read this file.');
   };
 
   /**
@@ -1875,6 +1875,10 @@ export function App() {
               <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); flushSync(() => setNaming('rename')); }}>
                 Rename this plan…
               </button>
+              {/* An editing tool, not a file: it sat under Backup and files (D106). */}
+              <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setMode((m) => (m === 'install' ? 'plan' : m)); setTextOpen(true); }}>
+                Edit as text…
+              </button>
               <button type="button" role="menuitem" disabled={!persist.current} onClick={(e) => { closeMenu(e); setDialog('copy'); }}>
                 Copy for next year…
               </button>
@@ -1952,10 +1956,7 @@ export function App() {
                   Download items as CSV
                 </button>
                 <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); void exportDevices(); }}>
-                  Device list for dashboard (JSON)
-                </button>
-                <button type="button" role="menuitem" onClick={(e) => { closeMenu(e); setMode((m) => (m === 'install' ? 'plan' : m)); setTextOpen(true); }}>
-                  Edit as text…
+                  Device list for other apps
                 </button>
               </details>
               {/* On a phone the theme lives here, so the plan's name has the header (D106). */}

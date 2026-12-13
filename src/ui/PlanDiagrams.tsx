@@ -72,7 +72,10 @@ export function DiagramPrint({ display, onClose }: PrintProps) {
     <div className="labels-page diagram-page" role="dialog" aria-modal="true" aria-label="Print the plan diagram">
       <div className="labels-controls no-print">
         <div className="labels-head">
-          <strong>Plan diagram · {display.title}</strong>
+          <span className="labels-title">
+            <strong>Plan diagram</strong>
+            <span className="labels-plan">{display.title}</span>
+          </span>
           <button type="button" onClick={onClose} aria-label="Close plan diagram">
             ✕
           </button>

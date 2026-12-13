@@ -50,10 +50,11 @@ function Field(props: {
     <label className={`field${wide ? ' wide' : ''}`}>
       <span>{label}</span>
       {multiline ? (
-        <textarea key={value} defaultValue={value} placeholder={placeholder} rows={2} onBlur={(e) => commit(e.target.value)} />
+        <textarea key={value} aria-label={label} defaultValue={value} placeholder={placeholder} rows={2} onBlur={(e) => commit(e.target.value)} />
       ) : (
         <input
           key={value}
+          aria-label={label}
           type={type}
           inputMode={type === 'number' ? 'decimal' : undefined}
           defaultValue={value}
@@ -201,7 +202,7 @@ export function NodePanel({ node, onPatch, onKind, fromPhoto, onLook, sameKindCo
   return (
     <section className="panel" aria-label={`Details for ${node.id}`}>
       <div className="fields">
-        {isLoad && <Field label="Qty" type="number" value={str(node.qty)} onCommit={num('qty')} />}
+        {isLoad && <Field label="Qty" type="number" value={str(node.qty)} placeholder="1" onCommit={num('qty')} />}
         {(node.kind === 'cord' || isLoad) && <Field label="Length ft" type="number" value={str(node.lengthFt)} onCommit={num('lengthFt')} />}
         {fromPhoto && fromPhoto.ft > 0 && Math.round(fromPhoto.ft) !== node.lengthFt && (
           <button type="button" className="use-length" onClick={() => onPatch({ lengthFt: Math.round(fromPhoto.ft), lengthApprox: true })}>
@@ -211,6 +212,10 @@ export function NodePanel({ node, onPatch, onKind, fromPhoto, onLook, sameKindCo
         {isLoad && drawnAsLights(node) && (
           // Strands as counted at the install or planned (D86): the shopping list buys these.
           <Field label={(node.qty ?? 1) > 1 ? 'Strands each' : 'Strands'} type="number" value={str(node.strands)} placeholder={areaStyle(node) === 'fan' ? String(MEGA_TREE_STRANDS) : '?'} onCommit={num('strands')} />
+        )}
+        {isLoad && drawnAsLights(node) && (
+          // What Qty means for a drawn run was unclear (D106).
+          <p className="fields-note">Qty: how many runs like this one. Length and strands are for each.</p>
         )}
         {node.kind === 'cord' && (
           <label className="field">

@@ -118,15 +118,18 @@ export function InstallTab(p: Props) {
 
         <div className="it-tools">
           {up && views.length > 0 && (
-            <button type="button" onClick={() => p.onPhotoMode(scope || undefined)}>
-              ✅ Tick off on the photo
+            <button type="button" aria-label="Tick off on the photo" onClick={() => p.onPhotoMode(scope || undefined)}>
+              ✅ <span className="wide-only">Tick off on the photo</span>
+              <span className="narrow-only">On photo</span>
             </button>
           )}
-          <button type="button" onClick={() => p.onInstallSheet(scope || undefined)}>
-            🖨 Install sheet
+          <button type="button" aria-label="Install sheet" onClick={() => p.onInstallSheet(scope || undefined)}>
+            🖨 <span className="wide-only">Install sheet</span>
+            <span className="narrow-only">Sheet</span>
           </button>
-          <button type="button" onClick={p.onPrintDiagram}>
-            🖨 Plan diagram
+          <button type="button" aria-label="Plan diagram" onClick={p.onPrintDiagram}>
+            🖨 <span className="wide-only">Plan diagram</span>
+            <span className="narrow-only">Diagram</span>
           </button>
           <button type="button" onClick={() => p.onLabels(scope || undefined)}>
             🏷 Labels
@@ -191,11 +194,12 @@ export function InstallTab(p: Props) {
                       aria-label={`Needs fixing: ${s.id}`}
                       title="Needs fixing or replacing: it goes on next year's shopping list"
                     >
-                      🔧
+                      🔧<span className="wide-only"> Fix</span>
                     </button>
                   )}
+                  {/* Icon-only rows were a guess on a computer (D106); a phone keeps them small. */}
                   <button type="button" className="it-show" onClick={() => p.onShow(s.id)} aria-label={`Show ${s.id}`}>
-                    ⌖
+                    ⌖<span className="wide-only"> Show</span>
                   </button>
                 </li>,
               ];

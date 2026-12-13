@@ -153,7 +153,7 @@ export function createDexieBackend(): DisplayBackend {
     words: {
       saved: 'Saved on this device',
       failed: 'Not saved: storage error',
-      deleteNote: 'Its restore points are deleted too, and this cannot be undone here. A JSON backup (⋯ menu) keeps a copy.',
+      deleteNote: 'Its restore points are deleted too, and this cannot be undone here. To keep a copy, tap Back up (💾 on a phone) at the top first.',
       where: 'on this device',
       restoreNote:
         'Complete copies of this plan, kept on this device only. Saved automatically every 10 minutes while you edit (the newest 20 are kept) and whenever you ask. Restoring can be undone.',

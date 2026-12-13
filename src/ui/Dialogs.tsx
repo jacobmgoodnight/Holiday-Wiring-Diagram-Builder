@@ -105,10 +105,18 @@ export function CopyDialog(props: { from: string; suggested: string; onCopy: (ti
   return (
     <Sheet title="Copy for next year" onClose={props.onClose}>
       <p className="small">
-        Makes a new plan from <strong>{props.from}</strong> with the same items, IDs and wiring. Every item goes back
-        to <em>planned</em>; “new” and “packed” are cleared; notes and storage spots are kept. Retired items are kept
-        (grey) so nothing is rewired for you. Items you add to the copy are marked new. The original is not changed.
+        Makes a new plan from <strong>{props.from}</strong>, wired the same way, with the same numbers on every label.
       </p>
+      {/* One dense paragraph before (D106). */}
+      <ul className="small copy-notes">
+        <li>
+          Every item goes back to <em>planned</em>; “new” and “packed” are cleared.
+        </li>
+        <li>Notes and storage spots are kept.</li>
+        <li>Retired items stay (grey), so nothing is rewired for you.</li>
+        <li>Items you add to the copy are marked new.</li>
+        <li>The original is not changed.</li>
+      </ul>
       <label className="field wide">
         <span>Name</span>
         <input value={title} onChange={(e) => setTitle(e.target.value)} />

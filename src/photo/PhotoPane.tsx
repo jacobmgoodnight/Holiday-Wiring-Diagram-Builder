@@ -126,7 +126,7 @@ export function PhotoPane(props: Props) {
           <h2>Plan it on a photo of your house</h2>
           <p>
             Take or choose a photo, then draw light runs along the roofline and drop inflatables, spotlights and outlets
-            where they go. Everything you place is part of this plan: same items, same IDs, same wiring.
+            where they go. What you place on the photo is the same plan you see on the Plan and Install tabs.
           </p>
           <button type="button" className="primary big" disabled={props.busyPhoto} onClick={() => file.current?.click()}>
             {props.busyPhoto ? 'Preparing photo…' : '📷 Add a photo'}

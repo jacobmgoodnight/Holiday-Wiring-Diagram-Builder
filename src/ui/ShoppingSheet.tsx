@@ -62,7 +62,8 @@ export function ShoppingSheet({ display, onDownloadCsv, onPick, initialViewId, o
   const bought = display.bought ?? {};
   const text = takeoffText(view ? `${display.title} · ${view.name}` : display.title, sections, prices);
   const b = budget(sections, prices, bought);
-  const anyPriced = b.total > 0 || Object.keys(bought).length > 0;
+  // Ticks alone made a row of $0.00 totals (D106): a total shows once something has a price.
+  const anyPriced = b.total > 0;
 
   const priceRow = (l: TakeoffLine) => {
     if (!l.buy || !l.key) return null;
@@ -109,7 +110,9 @@ export function ShoppingSheet({ display, onDownloadCsv, onPick, initialViewId, o
               {b.unpriced > 0 && <span className="muted"> · {b.unpriced} without a price</span>}
             </>
           ) : (
-            <span className="muted">Add prices to see what it costs; tick lines as you buy them.</span>
+            <span className="muted">
+              Add prices to see a total{b.unpriced > 0 ? ` (${b.unpriced} without a price)` : ''}; tick lines as you buy them.
+            </span>
           )}
         </p>
       )}

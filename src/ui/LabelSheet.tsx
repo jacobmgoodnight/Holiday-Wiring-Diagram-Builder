@@ -228,7 +228,10 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
     <div className="labels-page" role="dialog" aria-modal="true" aria-label="Labels">
       <div className="labels-controls no-print">
         <div className="labels-head">
-          <strong>Labels · {display.title}</strong>
+          <span className="labels-title">
+            <strong>Labels</strong>
+            <span className="labels-plan">{display.title}</span>
+          </span>
           <button type="button" onClick={onClose} aria-label="Close labels">
             ✕
           </button>
@@ -338,22 +341,25 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
               <option value="name">Name</option>
             </select>
           </label>
-          <label className="check">
-            <input type="checkbox" checked={!!content.route} onChange={(e) => set({ route: e.target.checked })} />
-            Where it plugs in
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={!!content.storage} onChange={(e) => set({ storage: e.target.checked })} />
-            Storage spot
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={!!content.step} onChange={(e) => set({ step: e.target.checked })} />
-            Step number from the install sheet (reprint if the plan changes)
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={!!content.outlet} onChange={(e) => set({ outlet: e.target.checked })} />
-            Which outlet ("on O03"){marks.colors && [...sharing.values()].some((o) => o.length > 1) ? ': some outlets share a tie color' : ''}
-          </label>
+          {/* The ticks start their own line, under the two lists (D106). */}
+          <div className="sheet-checks">
+            <label className="check">
+              <input type="checkbox" checked={!!content.route} onChange={(e) => set({ route: e.target.checked })} />
+              Where it plugs in
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={!!content.storage} onChange={(e) => set({ storage: e.target.checked })} />
+              Storage spot
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={!!content.step} onChange={(e) => set({ step: e.target.checked })} />
+              Step number from the install sheet (reprint if the plan changes)
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={!!content.outlet} onChange={(e) => set({ outlet: e.target.checked })} />
+              Which outlet ("on O03"){marks.colors && [...sharing.values()].some((o) => o.length > 1) ? ': some outlets share a tie color' : ''}
+            </label>
+          </div>
         </fieldset>
 
         <fieldset className="sheet-parts ties-opts">

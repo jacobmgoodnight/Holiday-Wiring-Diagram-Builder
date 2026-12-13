@@ -168,7 +168,10 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
       {tote && <style>{'@media print { @page { size: landscape; margin: 0.35in; } }'}</style>}
       <div className="labels-controls no-print">
         <div className="labels-head">
-          <strong>Install sheet · {display.title}</strong>
+          <span className="labels-title">
+            <strong>Install sheet</strong>
+            <span className="labels-plan">{display.title}</span>
+          </span>
           <button type="button" onClick={onClose} aria-label="Close install sheet">
             ✕
           </button>

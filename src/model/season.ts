@@ -3,8 +3,12 @@ import { homeLink } from './actions';
 import { socketLabels } from './graph';
 import type { Display } from './types';
 
-/** "Halloween 2026" → "Halloween 2027"; titles without a year get " (copy)". */
-export function nextTitle(title: string): string {
+/**
+ * "Halloween 2026" → "Halloween 2027"; titles without a year get " (copy)". A copy of an
+ * example is your own plan, so "(example…)" is dropped from its name (D106).
+ */
+export function nextTitle(source: string): string {
+  const title = source.replace(/\s*\([^)]*\bexample\b[^)]*\)/i, '').trim() || source;
   const m = /\b(20\d\d)\b/.exec(title);
   if (!m) return `${title} (copy)`;
   return title.slice(0, m.index) + String(Number(m[1]) + 1) + title.slice(m.index + 4);

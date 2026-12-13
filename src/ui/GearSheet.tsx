@@ -29,6 +29,8 @@ export function GearSheet({ plans, onRenumber, onMatch, onClose }: Props) {
   const clashes = list.filter((g) => g.clash);
   const [onlyClashes, setOnlyClashes] = useState(clashes.length > 0);
   const shown = onlyClashes ? clashes : list;
+  // With one plan, every row would repeat its name (D106).
+  const manyPlans = new Set(list.flatMap((g) => g.uses.map((u) => u.planId))).size > 1;
 
   const row = (g: GearItem) => {
     const first = g.uses[0];
@@ -38,7 +40,7 @@ export function GearSheet({ plans, onRenumber, onMatch, onClose }: Props) {
           <span className="sl-item">
             <b className="dn-id">{g.id}</b> {gearSummary(first.node)}
           </span>
-          <span className="gear-plans">{g.uses.map((u) => u.planTitle).join(' · ')}</span>
+          {manyPlans && <span className="gear-plans">{g.uses.map((u) => u.planTitle).join(' · ')}</span>}
         </div>
         {g.clash && (
           <div className="gear-clash">
@@ -76,10 +78,10 @@ export function GearSheet({ plans, onRenumber, onMatch, onClose }: Props) {
         Cords, splitters, smart plugs and timers, controllers and totes keep their number in every plan, so one label works for Christmas and Halloween, year after year. New
         ones get a number no plan has used. Example plans are left out.
       </p>
-      {list.length > 0 && (
+      {clashes.length > 0 && (
         <label className="check">
           <input type="checkbox" checked={onlyClashes} onChange={(e) => setOnlyClashes(e.target.checked)} />
-          Only numbers that mean different things ({clashes.length})
+          Only clashes: same number, different item ({clashes.length})
         </label>
       )}
       {GROUPS.map(([prefix, title]) => {

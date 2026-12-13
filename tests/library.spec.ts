@@ -278,7 +278,7 @@ test('an Excel file that is not a workbook is refused with a reason', async ({ p
 test('device list for the dashboard', async ({ page }) => {
   await load(page, halloween);
   const dl = page.waitForEvent('download');
-  await menu(page, 'Device list for dashboard (JSON)');
+  await menu(page, 'Device list for other apps');
   const file = await dl;
   expect(file.suggestedFilename()).toBe('halloween-2026-devices.json');
   const data = JSON.parse(readFileSync((await file.path())!, 'utf8'));
