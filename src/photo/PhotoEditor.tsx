@@ -55,6 +55,7 @@ import { paintNightSky } from '../browser/night';
 import { DEFAULT_NIGHT_LEVEL, nightVars } from './night';
 import { TieMark } from './TieMark';
 import { tieMarks } from './tieMarks';
+import { noAutoscroll, otherButton, released } from './pointer';
 
 const FOLLOW_KEY = 'wiring-sketchpad.followEdges';
 const readFollow = () => {
@@ -382,6 +383,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
     setLoupe(null);
   };
   const holdDown = (e: RPointerEvent) => {
+    if (otherButton(e)) return;
     if (!placing || !e.isPrimary || ptrs.current.size > 0) {
       if (hold.current && !hold.current.active) endHold(); // a second finger: pinch, not hold
       return;
@@ -397,6 +399,10 @@ export function PhotoEditor(props: PhotoEditorProps) {
   const holdMove = (e: RPointerEvent) => {
     const h = hold.current;
     if (!h || h.id !== e.pointerId) return;
+    if (released(e)) {
+      endHold(); // the button came up where we didn't see it: place nothing
+      return;
+    }
     if (h.active) {
       e.stopPropagation(); // no panning or dragging while magnifying
       loupeAt(e.clientX, e.clientY);
@@ -435,18 +441,14 @@ export function PhotoEditor(props: PhotoEditorProps) {
     const t = props.onMenu && menuTargetAt(el, x, y);
     if (!t) return false;
     // The finger stays down under the menu: forget the press as a pan, drag or tap.
-    ptrs.current.clear();
-    gesture.current = null;
-    drag.current = null;
-    sockDrag.current = null;
-    plugDrag.current = null;
-    setPreview(null);
-    setTapPreview(null);
-    setPlugGhost(null);
+    forgetPress();
     props.onMenu!(t, { x, y });
   }, !!props.onMenu && !intent);
   const onContextMenu = (e: React.MouseEvent) => {
     e.preventDefault(); // never the browser's own menu over the photo
+    // A right-click, or Ctrl-click on a Mac, is never a pan, drag or tap (D105). Its button may
+    // come up over the menu, or not reach the page at all.
+    if ((e.nativeEvent as Partial<PointerEvent>).pointerType !== 'touch') forgetPress(e.currentTarget as HTMLElement);
     if (!props.onMenu || intent || menuHold.fired()) return;
     // The photo holds on to the pointer while pressed: ask what is really under it.
     const el = document.elementFromPoint(e.clientX, e.clientY) ?? (e.target instanceof Element ? e.target : null);
@@ -455,6 +457,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
   };
 
   const onDown = (e: RPointerEvent) => {
+    if (otherButton(e)) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ptrs.current.size === 1) gesture.current = { startX: e.clientX, startY: e.clientY, moved: false, pan: xfRef.current };
@@ -471,6 +474,10 @@ export function PhotoEditor(props: PhotoEditorProps) {
   };
   const onMove = (e: RPointerEvent) => {
     if (!ptrs.current.has(e.pointerId) || !gesture.current) return;
+    if (released(e)) {
+      forgetPointer(e.pointerId);
+      return;
+    }
     ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const g = gesture.current;
     if (g.pinch && ptrs.current.size >= 2) {
@@ -503,6 +510,24 @@ export function PhotoEditor(props: PhotoEditorProps) {
       return;
     }
     tapAt(toImage(e.clientX, e.clientY));
+  };
+  /** A press that ended without a lift we could act on (cancelled, capture lost): no tap. */
+  const forgetPointer = (id: number) => {
+    if (!ptrs.current.delete(id) || ptrs.current.size) return;
+    gesture.current = null;
+    if (drag.current?.passive) drag.current = null;
+  };
+  /** Forget every press on the photo: as a pan, a pinch, a drag or a tap. */
+  const forgetPress = (el?: HTMLElement) => {
+    for (const id of ptrs.current.keys()) if (el?.hasPointerCapture(id)) el.releasePointerCapture(id);
+    ptrs.current.clear();
+    gesture.current = null;
+    drag.current = null;
+    sockDrag.current = null;
+    plugDrag.current = null;
+    setPreview(null);
+    setTapPreview(null);
+    setPlugGhost(null);
   };
   const onWheel = (e: React.WheelEvent) => {
     const r = box.current!.getBoundingClientRect();
@@ -594,6 +619,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
   // selects it. Its points move one at a time once selected, or "Redraw on photo".
   const drag = useRef<{ id: string; start: Pt; base: Placement; vertex?: number; moved: boolean; passive?: boolean } | null>(null);
   const startDrag = (e: RPointerEvent, nodeId: string, base: Placement, vertex?: number) => {
+    if (otherButton(e)) return;
     if (base.kind !== 'point' && vertex === undefined) {
       // Let the photo have the gesture; its pointer-up decides whether this was a tap.
       drag.current = { id: nodeId, start: [e.clientX, e.clientY], base, moved: false, passive: true };
@@ -606,6 +632,11 @@ export function PhotoEditor(props: PhotoEditorProps) {
   const moveDrag = (e: RPointerEvent) => {
     const d = drag.current;
     if (!d || d.passive) return;
+    if (released(e)) {
+      drag.current = null;
+      setPreview(null);
+      return;
+    }
     const dx = (e.clientX - d.start[0]) / xfRef.current.k;
     const dy = (e.clientY - d.start[1]) / xfRef.current.k;
     if (!d.moved && Math.hypot(e.clientX - d.start[0], e.clientY - d.start[1]) <= TAP_SLOP) return;
@@ -665,12 +696,18 @@ export function PhotoEditor(props: PhotoEditorProps) {
   // ---- Females on runs: tap to plug something in, drag an inline one along its run.
   const sockDrag = useRef<{ runId: string; port: string; index?: number; childId?: string; start: Pt; moved: boolean } | null>(null);
   const sockDown = (e: RPointerEvent, runId: string, spot: { port: string; index?: number; childId?: string }) => {
+    if (otherButton(e)) return;
     e.stopPropagation();
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     sockDrag.current = { runId, port: spot.port, index: spot.index, childId: spot.childId, start: [e.clientX, e.clientY], moved: false };
   };
   const sockMove = (e: RPointerEvent) => {
     const s = sockDrag.current;
+    if (s && released(e)) {
+      sockDrag.current = null;
+      setTapPreview(null);
+      return;
+    }
     if (!s || intent || s.index === undefined) return;
     if (!s.moved && Math.hypot(e.clientX - s.start[0], e.clientY - s.start[1]) <= TAP_SLOP) return;
     s.moved = true;
@@ -730,7 +767,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
     return best?.t;
   };
   const plugDown = (e: RPointerEvent, runId: string) => {
-    if (intent) return; // while placing, drawing or plugging in, taps go to the photo
+    if (intent || otherButton(e)) return; // while placing, drawing or plugging in, taps go to the photo
     e.stopPropagation();
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     plugDrag.current = { runId, start: [e.clientX, e.clientY], moved: false };
@@ -738,6 +775,11 @@ export function PhotoEditor(props: PhotoEditorProps) {
   const plugMove = (e: RPointerEvent) => {
     const g = plugDrag.current;
     if (!g) return;
+    if (released(e)) {
+      plugDrag.current = null;
+      setPlugGhost(null);
+      return;
+    }
     if (!g.moved && Math.hypot(e.clientX - g.start[0], e.clientY - g.start[1]) <= TAP_SLOP) return;
     g.moved = true;
     e.stopPropagation();
@@ -957,10 +999,12 @@ export function PhotoEditor(props: PhotoEditorProps) {
         }}
         onClickCapture={menuHold.handlers.onClickCapture}
         onContextMenu={onContextMenu}
+        onMouseDown={noAutoscroll}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
-        onPointerCancel={onUp}
+        onPointerCancel={(e) => forgetPointer(e.pointerId)}
+        onLostPointerCapture={(e) => forgetPointer(e.pointerId)}
         onWheel={onWheel}
         role="application"
         aria-label={`Photo: ${view.name}. Drag to pan, pinch or scroll to zoom.`}

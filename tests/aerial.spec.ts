@@ -292,3 +292,43 @@ test('measure from above: a big property can use the view from above as a photo,
   expect(Math.abs(shown - ft) / ft).toBeLessThan(0.03);
 });
 
+
+test('measure from above: with a mouse, only a held main button moves the map (D105)', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'a mouse on a computer');
+  await offline(page);
+  await sampleHouse(page);
+  await page.getByRole('button', { name: /Measure|Scale set/ }).first().click();
+  await page.getByRole('button', { name: /Google Maps/ }).click();
+  await page.getByRole('button', { name: '🛰 Or measure on aerial photos in the app' }).click();
+  const screen = page.getByRole('dialog', { name: 'Measure from above' });
+  await screen.getByLabel('Street address').fill('1 Test Rd, Anytown, IN 46000');
+  await screen.getByRole('button', { name: 'Find', exact: true }).click();
+  await expect(screen.getByLabel('Measured', { exact: true })).toHaveText('No runs yet');
+  // The Google Maps link follows the spot the map shows.
+  const maps = screen.getByRole('link', { name: '🗺 Google Maps ↗' });
+  const spot = () => maps.getAttribute('href');
+  const b = (await page.locator('.aerial-map').boundingBox())!;
+  const [x, y] = [b.x + b.width / 2, b.y + 160];
+  await page.mouse.move(x, y);
+  const before = await spot();
+
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.move(x + 80, y + 20, { steps: 5 });
+  await page.mouse.up({ button: 'right' });
+  await page.mouse.down({ button: 'middle' });
+  await page.mouse.move(x - 80, y, { steps: 5 });
+  await page.mouse.up({ button: 'middle' });
+  expect(await spot()).toBe(before);
+
+  // A press whose release went missing: the next move with no button held ends it.
+  await page.locator('.aerial-map').dispatchEvent('pointerdown', { pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, clientX: x, clientY: y, isPrimary: true });
+  await page.mouse.move(x + 120, y + 40, { steps: 5 });
+  expect(await spot()).toBe(before);
+
+  // The main button still drags it.
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 120, y - 30, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(spot).not.toBe(before);
+});

@@ -1407,3 +1407,13 @@ to strips and tips that could wait.
   first outlet below the toolbar instead of under it (phones open in the top-to-bottom layout
   already). Watts and rated amps in More details only show where the load check is on (the
   CRM); the standalone app has no watts.
+
+* **D105. The photo and the map stop when the mouse button is up.** On a computer the photo
+  (and the aerial map) could keep following the mouse with no button held, as if stuck
+  scrolling. This happened after a press whose release never reached the page: a right-click
+  that opened the menu (for example to add a female), the wheel button starting Windows'
+  autoscroll, or a drag that ended in another window. Now only the main mouse button presses,
+  pans and drags. A right-click opens the menu and nothing else; the wheel button over the
+  photo or map does nothing. A mouse move with no button held ends any press still under way,
+  without counting it as a tap, and so does a lost pointer capture. On phones the only change:
+  a touch the browser cancels no longer counts as a tap.

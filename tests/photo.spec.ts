@@ -707,3 +707,44 @@ test('a strand going round the corner is drawn in parts on two photos, and its l
   await page.keyboard.press('Escape');
   await expect(page.locator('.photo-stage')).not.toContainText('of ~26 ft');
 });
+
+test('with a mouse, only a held main button pans the photo; a press whose release went missing stops at once (D105)', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'a mouse on a computer');
+  await sampleHouse(page);
+  const img = page.locator('.photo-stage img');
+  const box = async () => JSON.stringify(await img.boundingBox());
+  const [x, y] = await at(page, 400, 800);
+  await page.mouse.move(x, y);
+
+  // Right-drag: the menu, not a pan.
+  let before = await box();
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.move(x + 80, y + 10, { steps: 5 });
+  await page.mouse.up({ button: 'right' });
+  expect(await box()).toBe(before);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+
+  // The wheel button pressed and dragged: nothing (on Windows it would start autoscroll).
+  await page.mouse.down({ button: 'middle' });
+  await page.mouse.move(x + 140, y, { steps: 5 });
+  await page.mouse.up({ button: 'middle' });
+  expect(await box()).toBe(before);
+
+  // A press whose release never reached the page (autoscroll, a menu, another window): the
+  // first move with no button held ends it, so the photo doesn't follow the mouse.
+  await page.locator('.photo-box').dispatchEvent('pointerdown', { pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, clientX: x, clientY: y, isPrimary: true });
+  await page.mouse.move(x + 100, y + 30, { steps: 5 });
+  await page.mouse.move(x - 60, y - 20, { steps: 5 });
+  expect(await box()).toBe(before);
+
+  // A drag with the main button still pans.
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 90, y - 20, { steps: 6 });
+  await page.mouse.up();
+  expect(await box()).not.toBe(before);
+  before = await box();
+  await page.mouse.move(x + 50, y + 50, { steps: 5 });
+  expect(await box()).toBe(before);
+});

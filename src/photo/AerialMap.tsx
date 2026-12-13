@@ -9,6 +9,7 @@
 import { type PointerEvent as RPointerEvent, useEffect, useRef, useState } from 'react';
 import type { AerialRun } from '../model/types';
 import { type AerialSource, type LatLng, SOURCES, TILE, feetText, isOutline, project, tileUrl, unproject } from './aerial';
+import { noAutoscroll, otherButton, released } from './pointer';
 
 interface Props {
   source: AerialSource;
@@ -95,6 +96,7 @@ export function AerialMap(props: Props) {
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
   const onDown = (e: RPointerEvent) => {
+    if (otherButton(e)) return; // the main button only (D105)
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     ptrs.current.set(e.pointerId, local(e));
     const pts = [...ptrs.current.values()];
@@ -106,6 +108,10 @@ export function AerialMap(props: Props) {
   };
   const onMove = (e: RPointerEvent) => {
     if (!ptrs.current.has(e.pointerId) || !g.current) return;
+    if (released(e)) {
+      forget(e.pointerId); // the button came up where the page couldn't see it
+      return;
+    }
     ptrs.current.set(e.pointerId, local(e));
     const s = g.current;
     const pts = [...ptrs.current.values()];
@@ -138,6 +144,10 @@ export function AerialMap(props: Props) {
     if (!s || s.moved) return;
     const p = local(e);
     props.onTap(at(p.x, p.y));
+  };
+  /** A press that ended without a lift to act on (cancelled, lost): no tap. */
+  const forget = (id: number) => {
+    if (ptrs.current.delete(id) && !ptrs.current.size) g.current = null;
   };
   const onWheel = (e: React.WheelEvent) => {
     const p = local(e);
@@ -200,10 +210,12 @@ export function AerialMap(props: Props) {
       ref={box}
       role="application"
       aria-label="Aerial photo: drag to move, pinch or scroll to zoom, tap along a roof edge to measure it"
+      onMouseDown={noAutoscroll}
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
-      onPointerCancel={onUp}
+      onPointerCancel={(e) => forget(e.pointerId)}
+      onLostPointerCapture={(e) => forget(e.pointerId)}
       onWheel={onWheel}
     >
       {tiles.map((t) => (
