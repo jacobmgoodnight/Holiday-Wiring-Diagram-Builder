@@ -1421,8 +1421,8 @@ to strips and tips that could wait.
 * **D106. A picky pass over every tab and sheet.** Each screen was looked at on a phone and a
   computer, and what read wrong was fixed. Bugs: a run with Qty 2 shows "42 bulbs each" on its
   photo tag (the shopping list already counted both); the plan card's "15 A breaker" follows the
-  watts setting like the details do; the toast clears every open sheet and the photo's bottom
-  bar; tags near the photo's edge stay inside it; the photo's details panel has photo tips; the
+  watts setting like the details do; a message never covers an open sheet (under text, help,
+  the item menu or details it waits, Undo and all, until they close) or the photo's bottom bar; tags near the photo's edge stay inside it; the photo's details panel has photo tips; the
   help key lists every color the plan uses (it shares one list with the Plan's key). Words: "plan"
   everywhere, never "display"; US spelling (color, favorites); "40 items · 34 plugged in · 3
   signal links" the same in the header and the panel; check boxes in the item menu look like
