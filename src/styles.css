@@ -929,9 +929,10 @@ body:has(.photo-actions) .toast { bottom: 72px; }
 .it-tools button { min-height: 40px; }
 @media (max-width: 720px) {
   /* One row on a phone (short labels; it scrolls if it must). */
-  .it-tools { flex-wrap: nowrap; overflow-x: auto; gap: 6px; scrollbar-width: none; }
+  .it-tools { flex-wrap: nowrap; overflow-x: auto; gap: 4px; scrollbar-width: none; font-size: 0.85rem; }
   .it-tools > * { flex: none; }
-  .it-tools button { padding: 0 10px; }
+  .it-tools button { padding: 0 8px; }
+  .it-tools .check { gap: 4px; }
 }
 .it-steps { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden; }
 .it-steps li { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--line); padding: 2px 6px 2px 0; }
@@ -1207,3 +1208,8 @@ body:has(.photo-actions) .toast { bottom: 72px; }
 /* Copy for next year: what carries over, one line each (D106). */
 .copy-notes { margin: 0 0 12px; padding-left: 20px; }
 .copy-notes li { margin: 2px 0; }
+
+/* Every text field and list is white with a firm border, like the details panel's: a grey fill
+   read as disabled (D106). Fields with a colored border keep it. */
+.sheet-body .field.wide input, .scale-form input, .light-opts select, .find input, .ls-color select, .ls-input, .sl-price-input { background: var(--panel); border-color: color-mix(in srgb, var(--muted) 45%, var(--line)); }
+.it-fix-input, .bin-new input, .bin-rename { background: var(--panel); }
