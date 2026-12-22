@@ -143,7 +143,7 @@ export function bulbTally(display: Display, viewId?: string): { bulbs: number; r
   let approx = false;
   for (const n of Object.values(display.nodes)) {
     if (only && !only.has(n.id)) continue;
-    if (n.kind !== 'load' || !drawnAsLights(n) || onBush(n)) continue;
+    if (n.retired || n.kind !== 'load' || !drawnAsLights(n) || onBush(n)) continue;
     runs++;
     // On one photo, a run drawn in parts counts only the part on it (D89).
     const part = viewId && n.lengthFt === undefined ? partsLengthFt(display, n)?.each.find((e) => e.viewId === viewId) : undefined;
@@ -207,6 +207,7 @@ export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSec
     missing: string[];
     ids: string[];
     /** Stringers: female ends and inline females to fit. */
+    males: number;
     females: number;
     /** Strands entered (D86), and which items have them. */
     strands: number;
@@ -285,23 +286,25 @@ export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSec
       const plain = stringer ? `C9 stringer · ${colorsName(colors)} · sockets ${spacing}″ apart` : `${STYLE_NAME[style]} · ${colorsName(colors)} · ${spacing}″ apart`;
       const named = lightItem(plain, n);
       const item = named.item;
-      const g: RunGroup = runs.get(item) ?? { item, style, stringer, ft: 0, approx: false, bulbs: 0, perColor: new Map(), missing: [], ids: [], females: 0, strands: 0, counted: [], named };
+      const g: RunGroup = runs.get(item) ?? { item, style, stringer, ft: 0, approx: false, bulbs: 0, perColor: new Map(), missing: [], ids: [], males: 0, females: 0, strands: 0, counted: [], named };
       if (n.strands) {
         g.strands += n.strands * (n.qty ?? 1);
         g.counted.push(n.id);
       }
-      if (stringer && n.outputs !== undefined) g.females += n.outputs;
+      if (stringer && n.outputs !== undefined) g.females += n.outputs * (n.qty ?? 1);
       const len = lengthOf(display, n, opts.viewId);
       g.ids.push(n.id);
       if (len) {
         const copies = n.qty ?? 1;
         g.ft += len.ft * copies;
+        g.males += copies;
         g.approx ||= len.approx;
         const bulbs = bulbCount(len.ft, spacing) * copies;
         g.bulbs += bulbs;
         // Colours repeat along the run: red, green, blue, red…
         for (let i = 0; i < colors.length; i++) {
-          const k = Math.floor(bulbs / colors.length) + (i < bulbs % colors.length ? 1 : 0);
+          const each = bulbs / copies;
+          const k = (Math.floor(each / colors.length) + (i < each % colors.length ? 1 : 0)) * copies;
           g.perColor.set(colors[i], (g.perColor.get(colors[i]) ?? 0) + k);
         }
       } else g.missing.push(n.id);
@@ -315,12 +318,12 @@ export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSec
       const g: ZipGroup = zip.get(item) ?? { ft: 0, approx: false, inline: 0, ends: 0, missing: [], ids: [] };
       const len = lengthOf(display, n, opts.viewId);
       if (len) {
-        g.ft += len.ft;
+        g.ft += len.ft * (n.qty ?? 1);
         g.approx ||= len.approx;
       } else g.missing.push(n.id);
       if (n.outputs !== undefined) {
-        g.inline += inlineFemales(n);
-        g.ends += n.endFemale !== false ? 1 : 0;
+        g.inline += inlineFemales(n) * (n.qty ?? 1);
+        g.ends += n.endFemale !== false ? (n.qty ?? 1) : 0;
       }
       g.ids.push(n.id);
       zip.set(item, g);
@@ -377,13 +380,13 @@ export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSec
         const parts: string[] = [];
         if (g.ft > 0) {
           const split = g.perColor.size > 1 ? `: ${[...g.perColor].map(([c, k]) => `${k} ${colorName(c).toLowerCase()}`).join(', ')}` : '';
-          const buy = Math.ceil(g.ft * 1.1);
+          const buy = Math.ceil((g.ft * 11) / 10);
           if (g.stringer) {
             // Wire with sockets: bulbs, a male plug per run and the females are extra.
             const spool = SPOOLS_FT.find((x) => x >= buy);
             parts.push(`${plural(g.bulbs, 'bulb')} to buy${split}`);
             parts.push(`wire ~${buy} ft with 10% for corners${spool ? ` (a ${spool} ft spool)` : ''}`);
-            parts.push(`${plural(g.ids.length - g.missing.length, 'male plug')}${g.females ? ` + ${plural(g.females, 'female')}` : ''}`);
+            parts.push(`${plural(g.males, 'male plug')}${g.females ? ` + ${plural(g.females, 'female')}` : ''}`);
           } else {
             const per = PER_STRING[g.style];
             if (per) parts.push(`≈ ${plural(Math.ceil(g.bulbs / per), `string`)} of ${per} bulbs (${g.bulbs} bulbs)`);
@@ -400,7 +403,7 @@ export function takeoff(display: Display, opts: TakeoffOptions = {}): TakeoffSec
               ? { n: Math.ceil(g.bulbs / per), unit: 'string' }
               : !g.stringer && g.style === 'pathway'
                 ? { n: g.bulbs, unit: 'stake' }
-                : { n: Math.ceil(g.ft * 1.1), unit: 'ft' };
+                : { n: Math.ceil((g.ft * 11) / 10), unit: 'ft' };
         // Strands as counted (D86): on every run here, they are what to buy; on some, noted.
         if (!g.stringer && g.counted.length && g.counted.length === g.ids.length) {
           const measured = g.ft > 0 ? `${fmtFt(g.ft, g.approx)} of lights` : undefined;

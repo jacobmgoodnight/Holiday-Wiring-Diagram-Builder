@@ -2,7 +2,8 @@
  * Prices and budget (pure): unit prices you enter on the shopping list, times how many of
  * each you buy, and what you have ticked as bought.
  */
-import type { TakeoffSection } from './takeoff';
+import type { Display } from '../model/types';
+import type { TakeoffLine, TakeoffSection } from './takeoff';
 
 export interface Budget {
   /** Lines with a price: their cost. */
@@ -15,7 +16,15 @@ export interface Budget {
 
 export const lineCost = (n: number, price: number | undefined) => (price === undefined ? undefined : Math.round(n * price * 100) / 100);
 
-export function budget(sections: TakeoffSection[], prices: Record<string, number> = {}, bought: Record<string, boolean> = {}): Budget {
+/** Never credit an increase in required material as another purchase. */
+export function covered(line: TakeoffLine, bought: Record<string, boolean>, purchased?: Display['purchased']) {
+  if (!line.key || !bought[line.key] || !line.buy) return 0;
+  const saved = purchased?.[line.key];
+  if (!saved) return line.buy.n; // legacy tick, migrated before the next edit
+  return saved.unit === line.buy.unit ? Math.min(saved.n, line.buy.n) : 0;
+}
+
+export function budget(sections: TakeoffSection[], prices: Record<string, number> = {}, bought: Record<string, boolean> = {}, purchased?: Display['purchased']): Budget {
   let total = 0;
   let spent = 0;
   let unpriced = 0;
@@ -28,7 +37,7 @@ export function budget(sections: TakeoffSection[], prices: Record<string, number
         continue;
       }
       total += cost;
-      if (bought[l.key]) spent += cost;
+      spent += lineCost(covered(l, bought, purchased), prices[l.key]) ?? 0;
     }
   return { total: Math.round(total * 100) / 100, spent: Math.round(spent * 100) / 100, unpriced };
 }

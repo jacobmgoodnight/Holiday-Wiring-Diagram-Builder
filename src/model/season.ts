@@ -24,6 +24,7 @@ export function copyForNextYear(source: Display, id: string, title = nextTitle(s
   d.id = id;
   d.copiedFrom = source.id;
   d.title = title;
+  delete d.purchased;
   delete d.bought; // a new season: nothing bought yet (prices are kept)
   for (const n of Object.values(d.nodes)) {
     n.status = 'planned';

@@ -32,6 +32,7 @@ import type { Display, DisplayNode, MeasuredLength, NodeKind, PhotoView, SheetIn
 import { type BuildResult, buildDisplay } from './outline';
 import { isIosBrowserTab, keepStorage, noteBackup, noteEdit, readSafety, shouldNudgeBackup, shouldShowIosTip, snoozeBackup, writeSafety } from './browser/safety';
 import { newVersionAvailable } from './browser/update';
+import { reconcileEdits } from './model/recheck';
 import { syncFromModel } from './outline/sync';
 import { retitle } from './outline/title';
 import { bulbTally, photoNote } from './export/takeoff';
@@ -517,6 +518,14 @@ export function App() {
 
   const commit = (next: Doc, coalesceKey?: string) => {
     if (!hist || busy) return;
+    if (hist.present.id !== next.id) return;
+    const checked = reconcileEdits(hist.present.result.display, next.result.display);
+    if (checked.nodes !== next.result.display.nodes) {
+      next = { id: next.id, ...syncFromModel(checked) };
+      showToast('Wiring changed. Check the moved items again on Install.', true);
+    } else if (checked !== next.result.display) {
+      next = { ...next, result: { ...next.result, display: checked } };
+    }
     // Automatic restore point of the state *before* this edit: on the first edit after
     // opening, then at most every 10 minutes.
     const now = Date.now();
@@ -1248,7 +1257,7 @@ export function App() {
   };
 
   /** Add a photo. `scale`: one already to scale (a view from above, D90): feet per pixel at `width` pixels across. */
-  const addPhoto = async (source: Blob, name: string, scale?: { feetPerPx: number; width: number }) => {
+  const addPhoto = async (source: Blob, name: string, scale?: { feetPerPx: number; width: number }, demo = false) => {
     if (!display) return false;
     setBusyPhoto(true);
     try {
@@ -1259,7 +1268,17 @@ export function App() {
       // Unique even when two photos come in the same millisecond.
       const id = `v-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
       const feetPerPx = scale && (scale.feetPerPx * scale.width) / img.width;
-      act((d) => addView(d, { id, name, photoId, width: img.width, height: img.height, ...(feetPerPx ? { feetPerPx } : {}) }));
+      const view = { id, name, photoId, width: img.width, height: img.height, ...(feetPerPx ? { feetPerPx } : {}) };
+      if (!demo && features().sample && doc && isUntouchedExample({ id: doc.id, text: doc.text, display })) {
+        // A personal photo gets a separate plan. Leave the example available for practice.
+        const blank = docFromText(newId(), newDisplayText(new Date().getFullYear()));
+        const next = { id: blank.id, ...syncFromModel(addView(blank.result.display, view).display) };
+        if (persist.current) await saveDisplay(toStored(next.text, next.result.display, next.result.lineNodeIds));
+        open(next);
+        await refreshList();
+        syncSoon.current();
+        showToast('Started a new plan for your photo. The example is still in your plan list.');
+      } else act((d) => addView(d, view));
       setViewId(id);
       setFitNonce((n) => n + 1);
       return true;
@@ -1274,7 +1293,7 @@ export function App() {
   const addSampleHouse = async () => {
     try {
       const res = await fetch(sampleHouseUrl());
-      await addPhoto(await res.blob(), 'Sample house');
+      await addPhoto(await res.blob(), 'Sample house', undefined, true);
     } catch {
       showToast('Could not load the sample house.');
     }
@@ -2463,12 +2482,15 @@ export function App() {
               return { display: { ...d, prices } };
             })
           }
-          onBought={(key, yes) =>
+          onBought={(key, yes, quantity) =>
             act((d) => {
               const bought = { ...(d.bought ?? {}) };
               if (yes) bought[key] = true;
               else delete bought[key];
-              return { display: { ...d, bought } };
+              const purchased = { ...d.purchased };
+              if (yes && quantity) purchased[key] = quantity;
+              else delete purchased[key];
+              return { display: { ...d, bought, purchased } };
             })
           }
           onClose={() => setShopping(null)}

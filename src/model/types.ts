@@ -246,6 +246,8 @@ export interface Display {
   prices?: Record<string, number>;
   /** Shopping lines ticked as bought this season (model-only; cleared by Copy for next year). */
   bought?: Record<string, boolean>;
+  /** Quantity actually ticked off, independent of later design changes. */
+  purchased?: Record<string, { n: number; unit: string }>;
   /** Roof edges and beds measured on an aerial photo ("Measure from above"; model-only, kept by Copy for next year). */
   aerial?: AerialMeasures;
   /**
