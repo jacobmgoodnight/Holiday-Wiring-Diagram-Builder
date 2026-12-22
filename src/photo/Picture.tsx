@@ -4,8 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { downloadBlob, fileSlug } from '../browser/exportImage';
 import type { Display, DisplayNode, Placement, PhotoView } from '../model/types';
 import { Sheet } from '../ui/Sheet';
-import { bulbColors, cablePath, toPx, wiringLines } from './geometry';
-import { BulbDefs, Lights, Marker } from './PhotoEditor';
+import { shapePx, bulbColors, cablePath, toPx, wiringLines } from './geometry';
+import { FlowArrows, BulbDefs, Lights, Marker } from './PhotoEditor';
 import { paintNightSky } from '../browser/night';
 import { tieHex, tiesFor } from '../export/ties';
 import { TieMark } from './TieMark';
@@ -27,25 +27,29 @@ export interface PictureOptions {
    * Off by default and never shown at night.
    */
   ties?: boolean;
+  /** Explicit field-sheet scope, including an empty tote. */
+  only?: string[];
 }
 
 const none = () => {};
 
 /** The photo's overlay as a standalone SVG, sized for the full photo (no zoom). */
-export function MockupSvg({ display, view, night, items, cables, numbers, ties }: { display: Display; view: PhotoView } & PictureOptions) {
+export function MockupSvg({ display, view, night, items, cables, numbers, ties, only }: { display: Display; view: PhotoView } & PictureOptions) {
   // As if the whole photo were shown about 1400 px wide: bulbs and labels stay readable.
   const u = Math.max(view.width, view.height) / (numbers || ties ? 890 : 1400);
+  const scope = only && !night ? new Set(only) : undefined;
+  const visible = (id: string) => !scope || scope.has(id);
   const placed: { node: DisplayNode; placement: Placement }[] = [];
   for (const n of Object.values(display.nodes)) {
     const p = n.placements?.[view.id];
     // Zip cord drawn along the house is wiring: shown with the cords.
-    if (p && !(ties && n.retired) && (cables || n.kind !== 'cord')) placed.push({ node: n, placement: p });
+    if (p && visible(n.id) && !(ties && n.retired) && (cables || n.kind !== 'cord')) placed.push({ node: n, placement: p });
   }
   const layer = (p: Placement) => (p.kind === 'area' ? 0 : p.kind === 'path' ? 1 : 2);
   placed.sort((a, b) => layer(a.placement) - layer(b.placement));
   const colors = [...new Set(placed.filter((x) => x.placement.kind !== 'point').flatMap((x) => bulbColors(x.node)))];
   const grad = (c: string) => `bc${Math.max(0, colors.indexOf(c))}`;
-  const lines = cables ? wiringLines(display, view).filter(l => !ties || !display.nodes[l.childId]?.retired) : [];
+  const lines = cables ? wiringLines(display, view).filter(l => (!ties || !display.nodes[l.childId]?.retired) && (visible(l.childId) || l.via.some(visible))) : [];
   const lights = (node: DisplayNode, placement: Placement) => (
     <Lights key={node.id} node={node} placement={placement} view={view} u={u} ub={u} night={night} grad={grad} guideColor={ties && !night ? tieHex(tiesFor(display, node.id)?.color) : undefined} hideLabel={!items} />
   );
@@ -55,7 +59,7 @@ export function MockupSvg({ display, view, night, items, cables, numbers, ties }
       {placed.filter((x) => x.placement.kind === 'area').map((x) => lights(x.node, x.placement))}
       {lines.map((l) => {
         const d = cablePath(l.from, l.to);
-        const via = l.via.filter(id => !display.nodes[id]?.retired);
+        const via = l.via.filter(id => visible(id) && !display.nodes[id]?.retired);
         const color = ties && !night && via.length === 1 ? tieHex(tiesFor(display, via[0])?.color) : undefined;
         const sag = Math.min(Math.hypot(l.to[0] - l.from[0], l.to[1] - l.from[1]) * .18, 400);
         return (
@@ -76,6 +80,8 @@ export function MockupSvg({ display, view, night, items, cables, numbers, ties }
         );
       })}
       {placed.filter((x) => x.placement.kind === 'path').map((x) => lights(x.node, x.placement))}
+      {ties && !night && placed.map(({node,placement}) => placement.kind === 'path'
+        ? <FlowArrows key={'flow-'+node.id} pts={shapePx(placement,view,node.smooth) ?? []} u={u}/> : null)}
       {items &&
         placed.map(({ node, placement }) =>
           placement.kind === 'point' ? (
@@ -96,7 +102,7 @@ export function MockupSvg({ display, view, night, items, cables, numbers, ties }
             </g>
           );
         })}
-      {tieMarks(display, view, { night, ties }, u).map((m) => (
+      {tieMarks(display, view, { night, ties }, u).filter(m=>visible(m.id)).map((m) => (
         <TieMark key={`t-${m.id}`} ties={m.ties} at={m.at} u={u} />
       ))}
     </svg>

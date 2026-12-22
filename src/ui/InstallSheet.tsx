@@ -8,9 +8,9 @@ import { features, getPhoto, sheetDefaults, type SheetDefaults } from '../store/
 import { readNightLevel } from '../browser/night';
 import { placeChoices, sameNames } from '../export/placeNames';
 import { PlanDiagrams } from './PlanDiagrams';
-import { tieKeyText, tiesFor, tieSupplies } from '../export/ties';
+import { tieKeyText, tiesFor, tieReview, tieSupplies } from '../export/ties';
 import { TieDots } from './TieDots';
-import { StepTree } from './StepTree';
+import { fieldSize, StepTree } from './StepTree';
 
 interface Props {
   display: Display;
@@ -88,6 +88,7 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
   const [down, setDown] = useState(false);
   const steps = useMemo(() => (down ? takedownSteps : installSteps)(display, { viewId: scope || undefined }), [display, scope, down]);
   const supplies = useMemo(() => tieSupplies(display, steps.map(s => s.id)), [display, steps]);
+  const review = tieReview(display,steps.map(s=>s.id));
   const repairs = steps.filter(s => display.nodes[s.id]?.fix);
   const shown = view ? [view] : views;
   const shopping = useMemo(() => takeoff(display, { viewId: scope || undefined }), [display, scope]);
@@ -140,6 +141,8 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
   const [naming, setNaming] = useState<string[] | null>(null);
   const pictures = (
     <>
+      {opts.picture &&
+        shown.map((v) => <InstallPicture key={v.id} display={display} view={v} photoUrl={photoUrls[v.photoId]} steps={steps} ties />)}
       {opts.lit && lit?.kind === 'night' && nightView && <NightPicture display={display} view={nightView} photoUrl={photoUrls[nightView.photoId]} />}
       {opts.lit && lit && lit.kind !== 'night' && (
         <figure className="install-figure lit">
@@ -147,8 +150,6 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
           {lit.kind === 'house' && <figcaption>{lit.label}</figcaption>}
         </figure>
       )}
-      {opts.picture &&
-        shown.map((v) => <InstallPicture key={v.id} display={display} view={v} photoUrl={photoUrls[v.photoId]} steps={steps} ties />)}
     </>
   );
   const hasNotes = !!sheet.notes?.trim() || houseNotes.length > 0;
@@ -292,6 +293,9 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
             {steps.some(s => s.loose) && <strong>Check loose items</strong>}
             {repairs.length > 0 && <strong>Repair · {repairs.map(s => s.id).join(', ')}</strong>}
           </div>
+          {review.missing.length > 0 && <div className="field-review">Assign colors · {review.missing.join(', ')}</div>}
+          {review.shared.length > 0 && <div className="field-review">Same ties · Label the plugs by ID · {review.shared.map(g=>g.join(' / ')).join(' · ')}</div>}
+          {opts.picture && shown.length > 0 && <div className="field-review">Arrows run from plug to far end. Follow the numbers for {down ? 'removal' : 'installation'}.</div>}
         </header>
 
         {more ? (
@@ -342,7 +346,8 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
                           {s.done ? '☑' : '☐'}
                         </span>
                         <b className="num">{s.n}.</b> <TieDots ties={tiesFor(display, s.id)} trailing />
-                        {s.text}
+                        {s.text} {fieldSize(display,s.id)}
+                        {!down && display.nodes[s.id]?.storage && <b> · From {display.nodes[s.id].storage}</b>}
                         {display.nodes[s.id]?.fix && <strong> · Repair: {display.nodes[s.id].fix}</strong>}
                         {s.done && <span className="sr-only"> (done)</span>}
                       </li>
@@ -383,6 +388,7 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
             )}
           </>
         )}
+        <div className="walk-off">{down ? '☐ Walk the property   ☐ Check totes and loose gear   ☐ Log repairs' : '☐ Check each run   ☐ Test timers   ☐ Save the finished photo'}</div>
       </article>
     </div>
   );
@@ -534,7 +540,7 @@ function InstallPicture({ display, view, photoUrl, steps, ties }: { display: Dis
     // Automatically inserted cords have no placement. The renderer positions them on their cable.
     for (const s of steps) numbers[s.id] = s.n;
     // Regenerate on a direction change so the photo and step order agree.
-    renderPicture(display, view, photoUrl, { night: false, items: true, cables: true, numbers, ties })
+    renderPicture(display, view, photoUrl, { night: false, items: true, cables: true, numbers, ties, only: [...Object.keys(numbers), ...steps.map(s=>s.group)] })
       .then((blob) => {
         if (!live) return;
         made = URL.createObjectURL(blob);

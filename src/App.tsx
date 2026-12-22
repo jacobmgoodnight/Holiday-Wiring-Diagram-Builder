@@ -32,6 +32,7 @@ import type { Display, DisplayNode, MeasuredLength, NodeKind, PhotoView, SheetIn
 import { type BuildResult, buildDisplay } from './outline';
 import { isIosBrowserTab, keepStorage, noteBackup, noteEdit, readSafety, shouldNudgeBackup, shouldShowIosTip, snoozeBackup, writeSafety } from './browser/safety';
 import { newVersionAvailable } from './browser/update';
+import { changedMarks } from './export/ties';
 import { reconcileEdits } from './model/recheck';
 import { syncFromModel } from './outline/sync';
 import { retitle } from './outline/title';
@@ -519,6 +520,8 @@ export function App() {
   const commit = (next: Doc, coalesceKey?: string) => {
     if (!hist || busy) return;
     if (hist.present.id !== next.id) return;
+    const retie = changedMarks(hist.present.result.display, next.result.display);
+    if (retie.length && !window.confirm(['This changes the tie guide for stored or reused gear. Check the physical ties before using the new guide.', ...retie.slice(0,6), ...(retie.length > 6 ? ['And ' + (retie.length - 6) + ' more'] : []), 'Change the guide?'].join('\n'))) return;
     const checked = reconcileEdits(hist.present.result.display, next.result.display);
     if (checked.nodes !== next.result.display.nodes) {
       next = { id: next.id, ...syncFromModel(checked) };

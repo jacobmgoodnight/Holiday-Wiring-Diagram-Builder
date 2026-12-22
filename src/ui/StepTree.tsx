@@ -2,10 +2,19 @@
  * The plug-in order as a tree (D91), shared by the install sheet and the CRM's bin sheet (D94).
  */
 import type { ReactNode } from 'react';
+import { bulbTally, lengthOf } from '../export/takeoff';
 import type { InstallStep } from '../export/installSteps';
 import { storyName, tieName, tiesFor, tiesText } from '../export/ties';
 import type { Display } from '../model/types';
 import { TieDots } from './TieDots';
+
+export function fieldSize(display: Display, id: string) {
+  const n = display.nodes[id];
+  if (!n || n.kind === 'outlet') return '';
+  const len = lengthOf(display,n);
+  const {bulbs,approx} = bulbTally({...display,nodes:{[id]:n}});
+  return [len && n.lengthFt === undefined ? '~'+Math.round(len.ft)+' ft' : '', bulbs ? (approx?'~':'')+bulbs+' bulbs' : ''].filter(Boolean).join(' · ');
+}
 
 /** Where a step's item goes, short: "into the end", "tap 2", "GFCI", "2nd story". */
 export function stepDetail(display: Display, s: InstallStep, takedown: boolean): string[] {
@@ -34,6 +43,9 @@ export function StepWhat({ display, step: s, takedown }: { display: Display; ste
   const outlet = display.nodes[s.id]?.kind === 'outlet';
   const ties = tiesFor(display, s.id);
   const detail = stepDetail(display, s, takedown);
+  const size = fieldSize(display,s.id);
+  if (size) detail.push(size);
+  if (!takedown && display.nodes[s.id]?.storage) detail.push('From '+display.nodes[s.id].storage);
   // Under its outlet heading when taking down, so one level less.
   const level = Math.max(0, s.depth - (takedown ? 1 : 0));
   return (
