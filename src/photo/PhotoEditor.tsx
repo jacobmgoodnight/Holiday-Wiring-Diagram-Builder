@@ -54,7 +54,7 @@ import { bulbTally } from '../export/takeoff';
 import { paintNightSky } from '../browser/night';
 import { DEFAULT_NIGHT_LEVEL, nightVars } from './night';
 import { TieMark } from './TieMark';
-import { type Ties, tiesFor, tiesText } from '../export/ties';
+import { type Ties, tieHex, tiesFor, tiesText } from '../export/ties';
 import { tieMarks } from './tieMarks';
 import { noAutoscroll, otherButton, released } from './pointer';
 
@@ -208,6 +208,7 @@ export interface PhotoEditorProps {
   nightLevel?: number;
   onNightLevel?: (level: number) => void;
   wiring: boolean;
+  tieGuide?: boolean;
   fitKey: string;
 }
 
@@ -984,7 +985,8 @@ export function PhotoEditor(props: PhotoEditorProps) {
     night,
     grad,
     // The selected run's zip ties ride on its tag, clear of the cords' labels round its plug (D106).
-    ties: !intent && !night && node.id === selectedId ? tiesFor(live, node.id) : undefined,
+    guideColor: props.tieGuide && !night && !live.nodes[node.id]?.retired ? tieHex(tiesFor(live, node.id)?.color) : undefined,
+    ties: !intent && !night && (props.tieGuide || node.id === selectedId) ? tiesFor(live, node.id) : undefined,
   });
 
   return (
@@ -1057,6 +1059,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
                   : `${l.via.join(', ')} · ${l.short.have} ft, needs ~${l.short.need}`
                 : [l.via.join(', '), len].filter(Boolean).join(' · ');
               const tag = l.via[0];
+              const markedCord = props.tieGuide && !night && tag && l.via.length === 1 ? tieHex(tiesFor(live, tag)?.color) : undefined;
               return (
                 <g key={`w-${l.childId}`} className={`cable${hot ? ' hot' : ''}${l.short ? ' short' : ''}`} pointerEvents="none">
                   {/* A light edge, a dark edge, then the cord's colour: it shows on grass, brick and shingles (D88). */}
@@ -1067,7 +1070,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
                     data-wire={`${l.parentId}>${l.childId}`}
                     d={d}
                     fill="none"
-                    stroke={l.color}
+                    stroke={markedCord ?? l.color}
                     strokeWidth={3.2 * u}
                     strokeLinecap="round"
                   />
@@ -1216,8 +1219,8 @@ export function PhotoEditor(props: PhotoEditorProps) {
 
             {/* The selected item's zip ties, by its plug end (D81); the photo stays clean otherwise, and at night. */}
             {!intent &&
-              selectedId &&
-              tieMarks(live, view, { night, ties: true, only: selectedId }, u)
+              (props.tieGuide || selectedId) &&
+              tieMarks(live, view, { night, ties: true, only: props.tieGuide ? undefined : selectedId }, u)
                 .filter((m) => live.nodes[m.id]?.placements?.[view.id]?.kind === 'point')
                 .map((m) => <TieMark key={`t-${m.id}`} ties={m.ties} at={m.at} u={u} />)}
             {selectedConn && (
@@ -1972,6 +1975,7 @@ interface LightsProps {
   node: LightNode;
   placement: Placement;
   view: PhotoView;
+  guideColor?: string;
   /** Zip ties to show beside the tag (the selected run's). */
   ties?: Ties;
   /** One screen pixel in photo pixels (exact, for outlines and labels). */
@@ -2198,6 +2202,13 @@ export function Lights(props: LightsProps) {
           </>
         )}
         {style === 'plain' && !area && !cord && <polyline points={line} fill="none" stroke={colors[0]} strokeWidth={5 * u} strokeDasharray={`${2 * u} ${6 * u}`} strokeLinecap="round" />}
+        {props.guideColor && !night && !draft && (
+          <g data-tie-guide={node.id} strokeLinejoin="round" strokeLinecap="round" fill="none">
+            <polyline points={area ? line + ' ' + line.split(' ')[0] : line} stroke="#0f172a" strokeWidth={8 * u} />
+            <polyline points={area ? line + ' ' + line.split(' ')[0] : line} stroke="#fff" strokeWidth={6.5 * u} />
+            <polyline points={area ? line + ' ' + line.split(' ')[0] : line} stroke={props.guideColor} strokeWidth={4.5 * u} />
+          </g>
+        )}
         {body}
         <g transform={`translate(${lx} ${ly - 18 * u - lift})`} display={hideLabel ? 'none' : undefined}>
           <rect x={-labelW / 2} y={-12 * u} width={labelW} height={18 * u} rx={5 * u} fill="rgba(255,255,255,0.92)" stroke="#475569" strokeWidth={u} />

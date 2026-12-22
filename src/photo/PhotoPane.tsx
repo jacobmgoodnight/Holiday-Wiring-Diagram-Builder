@@ -88,6 +88,12 @@ export function PhotoPane(props: Props) {
   const [night, setNight] = useState(false);
   /** How dark the night preview is (remembered on this device). */
   const [nightLevel, setNightLevel] = useState(readNightLevel);
+  const [guide, setGuide] = useState(false);
+  const canGuide = !!(display.marks?.colors || display.marks?.stories);
+  const toggleGuide = () => {
+    if (night) setNight(false);
+    setGuide(night || !guide);
+  };
   const [wiring, setWiring] = useState(true);
   const [sheet, setSheet] = useState<null | 'draw' | 'plan' | 'picture' | 'rename'>(null);
   const [photoName, setPhotoName] = useState('');
@@ -162,6 +168,7 @@ export function PhotoPane(props: Props) {
             <button type="button" aria-pressed={wiring} className={wiring ? 'on' : ''} onClick={() => setWiring((w) => !w)} title="Show what plugs into what">
               🔌 Wiring
             </button>
+            {canGuide && <button type="button" aria-pressed={guide && !night} className={guide && !night ? 'on' : ''} onClick={toggleGuide} title="Trace strands by zip-tie color in daylight">Zip ties</button>}
             <button type="button" aria-pressed={props.intent?.type === 'scale'} className={props.intent?.type === 'scale' ? 'on' : hasScale(view) ? 'done' : ''} onClick={() => props.setIntent({ type: 'scale' })} title="Measure: set the photo's scale">
               📏 {hasScale(view) ? 'Scale set' : 'Measure'}
             </button>
@@ -183,6 +190,9 @@ export function PhotoPane(props: Props) {
         <details className="menu">
           <summary aria-label="Photo options">⋯</summary>
           <div className="menu-list" role="menu">
+            {canGuide && <button type="button" role="menuitemcheckbox" aria-checked={guide && !night} onClick={e => { closeMenu(e); toggleGuide(); }}>
+              {guide && !night ? 'Hide zip-tie colors' : 'Show zip-tie colors'}
+            </button>}
             {/* On a phone the toolbar scrolls sideways and these were off the screen (D106): here too. */}
             <button type="button" role="menuitemcheckbox" aria-checked={wiring} className="phone-tool" onClick={(e) => { closeMenu(e); setWiring((w) => !w); }}>
               🔌 {wiring ? 'Hide the wiring' : 'Show the wiring'}
@@ -309,6 +319,7 @@ export function PhotoPane(props: Props) {
           saveNightLevel(v);
         }}
         wiring={wiring}
+        tieGuide={canGuide && guide && !night}
         fitKey={props.fitKey}
       />
 

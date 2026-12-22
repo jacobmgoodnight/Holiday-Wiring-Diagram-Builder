@@ -5,7 +5,14 @@ import { buildDisplay } from '../outline/build';
 import { addView, setPlacement } from '../photo/actions';
 import { takedownSteps } from './installSteps';
 import { assignTieColors, labelPrep, labelsFor, setMarks, wrapText } from './labels';
-import { autoTieColor, placeOf, tiesFor, tiesText } from './ties';
+import { autoTieColor, placeOf, tiesFor, tiesText, tieSupplies } from './ties';
+
+it('counts both cord ends and each story on each copy once', () => {
+  const display = buildDisplay('O01 Porch\n  C01 Green cord 20ft x2\n    L01 C9 stringer x3\n  L02 Wreath [retired]\n', {id:'supply'}).display;
+  display.nodes.L01.story = 2;
+  const d = setMarks(display, {colors:true,stories:true});
+  expect(tieSupplies(d,['O01','C01','L01','L01','L02']).colors).toMatchObject([{color:'red',count:10}]);
+});
 
 const text = `# Yard
 O01 Garage outlet

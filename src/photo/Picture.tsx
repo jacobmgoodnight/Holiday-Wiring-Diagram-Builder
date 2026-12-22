@@ -7,6 +7,7 @@ import { Sheet } from '../ui/Sheet';
 import { bulbColors, cablePath, toPx, wiringLines } from './geometry';
 import { BulbDefs, Lights, Marker } from './PhotoEditor';
 import { paintNightSky } from '../browser/night';
+import { tieHex, tiesFor } from '../export/ties';
 import { TieMark } from './TieMark';
 import { badgeAt, tieMarks } from './tieMarks';
 import { DEFAULT_NIGHT_LEVEL } from './night';
@@ -33,20 +34,20 @@ const none = () => {};
 /** The photo's overlay as a standalone SVG, sized for the full photo (no zoom). */
 export function MockupSvg({ display, view, night, items, cables, numbers, ties }: { display: Display; view: PhotoView } & PictureOptions) {
   // As if the whole photo were shown about 1400 px wide: bulbs and labels stay readable.
-  const u = Math.max(view.width, view.height) / 1400;
+  const u = Math.max(view.width, view.height) / (numbers || ties ? 890 : 1400);
   const placed: { node: DisplayNode; placement: Placement }[] = [];
   for (const n of Object.values(display.nodes)) {
     const p = n.placements?.[view.id];
     // Zip cord drawn along the house is wiring: shown with the cords.
-    if (p && (cables || n.kind !== 'cord')) placed.push({ node: n, placement: p });
+    if (p && !(ties && n.retired) && (cables || n.kind !== 'cord')) placed.push({ node: n, placement: p });
   }
   const layer = (p: Placement) => (p.kind === 'area' ? 0 : p.kind === 'path' ? 1 : 2);
   placed.sort((a, b) => layer(a.placement) - layer(b.placement));
   const colors = [...new Set(placed.filter((x) => x.placement.kind !== 'point').flatMap((x) => bulbColors(x.node)))];
   const grad = (c: string) => `bc${Math.max(0, colors.indexOf(c))}`;
-  const lines = cables ? wiringLines(display, view) : [];
+  const lines = cables ? wiringLines(display, view).filter(l => !ties || !display.nodes[l.childId]?.retired) : [];
   const lights = (node: DisplayNode, placement: Placement) => (
-    <Lights key={node.id} node={node} placement={placement} view={view} u={u} ub={u} night={night} grad={grad} hideLabel={!items} />
+    <Lights key={node.id} node={node} placement={placement} view={view} u={u} ub={u} night={night} grad={grad} guideColor={ties && !night ? tieHex(tiesFor(display, node.id)?.color) : undefined} hideLabel={!items} />
   );
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width={view.width} height={view.height} viewBox={`0 0 ${view.width} ${view.height}`}>
@@ -54,10 +55,23 @@ export function MockupSvg({ display, view, night, items, cables, numbers, ties }
       {placed.filter((x) => x.placement.kind === 'area').map((x) => lights(x.node, x.placement))}
       {lines.map((l) => {
         const d = cablePath(l.from, l.to);
+        const via = l.via.filter(id => !display.nodes[id]?.retired);
+        const color = ties && !night && via.length === 1 ? tieHex(tiesFor(display, via[0])?.color) : undefined;
+        const sag = Math.min(Math.hypot(l.to[0] - l.from[0], l.to[1] - l.from[1]) * .18, 400);
         return (
           <g key={l.childId} opacity={night ? 0.6 : 1}>
             <path d={d} fill="none" stroke="rgba(0,0,0,0.55)" strokeWidth={4.2 * u} strokeLinecap="round" />
-            <path d={d} fill="none" stroke={l.color} strokeWidth={2.4 * u} strokeLinecap="round" />
+            <path d={d} fill="none" stroke={color ?? l.color} strokeWidth={2.4 * u} strokeLinecap="round" />
+            {numbers && via.map((id, i) => {
+              if (!numbers[id] || display.nodes[id]?.placements?.[view.id]) return null;
+              const t = (i + 1) / (via.length + 1);
+              const x = l.from[0] + t * (l.to[0] - l.from[0]);
+              const y = l.from[1] + t * (l.to[1] - l.from[1]) + 2 * t * (1 - t) * sag;
+              return <g key={id} transform={`translate(${x} ${y})`}>
+                <circle r={12*u} fill="#1d4ed8" stroke="#fff" strokeWidth={2*u}/>
+                <text y={4.5*u} fontSize={13*u} textAnchor="middle" fontWeight={800} fill="#fff" fontFamily="system-ui,sans-serif">{numbers[id]}</text>
+              </g>;
+            })}
           </g>
         );
       })}
@@ -205,7 +219,7 @@ export function PictureSheet({ display, view, photoUrl, night: startNight, night
           <button type="button" className={!opts.night ? 'on' : ''} aria-pressed={!opts.night} onClick={() => setOpts((o) => ({ ...o, night: false }))}>
             ☀️ Day
           </button>
-          <button type="button" className={opts.night ? 'on' : ''} aria-pressed={opts.night} onClick={() => setOpts((o) => ({ ...o, night: true }))}>
+          <button type="button" className={opts.night ? 'on' : ''} aria-pressed={opts.night} onClick={() => setOpts((o) => ({ ...o, night: true, ties: false }))}>
             🌙 Night
           </button>
         </div>
@@ -217,6 +231,12 @@ export function PictureSheet({ display, view, photoUrl, night: startNight, night
           <input type="checkbox" checked={opts.cables} onChange={(e) => setOpts((o) => ({ ...o, cables: e.target.checked }))} />
           Show cords
         </label>
+        {!opts.night && (display.marks?.colors || display.marks?.stories) && (
+          <label className="check">
+            <input type="checkbox" checked={!!opts.ties} onChange={e => setOpts({...opts, ties:e.target.checked})} />
+            Installer zip-tie guide
+          </label>
+        )}
       </div>
       <p className="muted small">
         <b>Lights only:</b> a picture for family. <b>Add items, labels and cords</b> for whoever helps install.

@@ -240,8 +240,10 @@ data model, phases and the decisions that need your review.
     **notes** (gate code, which outlet is GFCI, where the timer is; a ruled box to write on
     when there are none), and what is in which bin. Who and where, notes and the photo are
     typed in on the sheet and kept with the plan (and copied for next year); the outline does
-    not change. One order for both ways: the sheet reads in plug-in order, and taking down is
-    the same list backwards (the Install tab has its own Put up and Take down).
+    not change. The sheet opens in plug-in order. Check **Takedown order** for the reverse
+    checklist, packed status, tote destinations and matching photo numbers. Outlets stay in place.
+    The supply strip counts ties by color, including both ends of each cord and every copy.
+    Review flagged repairs and missing colors before heading out.
   * **One page or more pages**: a long plan shrinks to fit one page, or, with **More pages**,
     the photos and notes go on the first page (the one for the tote) and the steps follow in
     bigger print. The sheet suggests it when a plan has more steps than one page holds.
@@ -256,6 +258,10 @@ data model, phases and the decisions that need your review.
     photo with the most lights on it, drawn at night), captioned so. In the CRM, the job's
     newest photo of the finished lights, and the house's notes and address, fill in until you
     type your own.
+* **Installer photo guide**. Turn on colors in **Labels and zip ties**, then choose **Photo →
+  Zip ties** or **Photo options → Show zip-tie colors**. Strands follow their assigned colors.
+  The dots give the tie count. Night mode always shows the actual bulbs. To export the marked
+  daytime photo, choose **Save picture → Installer zip-tie guide**. Regular exports stay clean.
 * **Labels and zip ties**: from the Install tab (🏷 Labels), the ⋯ menu, a photo's ⋯ (that
   photo's items) or an item's details (🏷 Print a label for C05). Small labels, names first:
   the big line is what you need in your hand, a cord's length on both ends (`25 ft`), where

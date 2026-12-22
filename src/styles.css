@@ -744,6 +744,10 @@ body:has(.photo-actions) .toast { bottom: 72px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .install-doc { max-width: 900px; margin: 0 auto; background: #fff; color: #111; padding: 18px 20px; border-radius: 10px; border: 1px solid var(--line); font-family: system-ui, -apple-system, sans-serif; }
 .install-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; border-bottom: 2px solid #111; margin-bottom: 12px; }
+.install-title .field-strip { display: flex; align-items: center; flex-wrap: wrap; gap: .3em 1em; flex-basis: 100%; border-top: 1px solid #94a3b8; padding: .4em 0; font-size: .82rem; color: #172b45; }
+.install-title .field-strip span { display: inline-flex; align-items: center; gap: .34em; color: inherit; font-size: inherit; }
+.field-strip i { width: .8em; height: .8em; border: 1px solid #172b45; border-radius: 50%; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.step-repair { color: #9a3412; overflow-wrap: anywhere; }
 .install-title h1 { margin: 0 0 4px; font-size: 1.35rem; }
 .install-title span { color: #555; font-size: 0.85rem; }
 .install-figure { margin: 0 0 14px; }
@@ -808,7 +812,8 @@ body:has(.photo-actions) .toast { bottom: 72px; }
   .install-doc.tote .tote-body { display: grid; grid-template-columns: 44% 1fr; gap: 0.22in; align-items: start; }
   .install-doc.tote .install-figure { margin-bottom: 0.1in; }
   .install-doc.tote .install-figure img { max-height: 3.1in; width: auto; max-width: 100%; }
-  .install-doc.tote .install-figure.lit + .install-figure img { max-height: 2.4in; }
+  .install-doc.tote .install-figure.lit:has(+ .install-figure) img { max-height: 2.05in; }
+  .install-doc.tote .install-figure.lit + .install-figure img { max-height: 2.9in; }
   .install-doc.tote .install-steps h2 { margin-top: 0; }
   .install-doc.tote .install-steps.many ol { column-count: 2; column-gap: 0.2in; font-size: 9pt; line-height: 1.2; }
   .install-doc.tote .install-steps.many .step-n { min-width: 1.3em; height: 1.3em; line-height: 1.3em; font-size: 7pt; }
