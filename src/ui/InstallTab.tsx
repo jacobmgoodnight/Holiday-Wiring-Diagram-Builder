@@ -113,7 +113,7 @@ export function InstallTab(p: Props) {
             </div>
           </section>
         ) : (
-          steps.length > 0 && <p className="it-done">{up ? 'Everything is up. 🎉' : 'Everything is packed away. 📦'}</p>
+          steps.length > 0 && <p className="it-done">{up ? (steps.some(s => s.loose) ? 'All boxes checked. Review items without a connection.' : 'Everything is up. 🎉') : 'Everything is packed away. 📦'}</p>
         )}
 
         <div className="it-tools">

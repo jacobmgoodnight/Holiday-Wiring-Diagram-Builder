@@ -35,6 +35,7 @@ export function tieMarks(display: Display, view: PhotoView, opts: { night: boole
   if (!opts.ties || opts.night) return [];
   const out: TieMarkSpot[] = [];
   for (const n of Object.values(display.nodes)) {
+    if (n.retired) continue;
     if (opts.only && n.id !== opts.only) continue;
     const p = n.placements?.[view.id];
     const ties = p ? tiesFor(display, n.id) : undefined;

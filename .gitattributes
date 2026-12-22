@@ -1,0 +1,3 @@
+# Keep the shared CRM editor and round-trip test data identical on every OS.
+src/** text=auto eol=lf
+fixtures/** text=auto eol=lf

@@ -35,6 +35,39 @@ async function sampleHouse(page: Page, opts: { follow?: boolean } = {}) {
   await page.waitForTimeout(300);
 }
 
+test('tie colors trace a run in the installer view only and the sheet reverses', async ({ page }) => {
+  await sampleHouse(page);
+  await photoAdd(page, /Place from plan/);
+  await page.getByRole('dialog').getByRole('button', { name: /O01/ }).click();
+  await tap(page, 600, 700);
+  await photoAdd(page, '✏️ Draw lights');
+  await page.getByRole('button', { name: 'Draw C9 stringer' }).click();
+  for (const [x,y] of [[260,430],[650,190],[1040,430]] as const) await tap(page,x,y);
+  await page.getByRole('button', {name:'Done'}).click();
+  await page.getByRole('button', {name:'O01 Outlet on photo'}).click();
+  await menuItem(page,'Labels and zip ties…');
+  const labels=page.getByRole('dialog',{name:'Labels'});
+  await labels.getByRole('checkbox',{name:'A color for each outlet'}).check();
+  await labels.getByRole('button',{name:'Close labels'}).click();
+  await page.getByLabel('Photo options').click();
+  await page.getByRole('menuitemcheckbox',{name:'Show zip-tie colors'}).click();
+  const trace=page.locator('[data-tie-guide="L01"]');
+  await expect(trace).toBeVisible();
+  await expect(trace.locator('polyline').last()).toHaveAttribute('stroke','#dc2626');
+  await tap(page,120,100);
+  await page.getByRole('button',{name:/Night/}).click();
+  await expect(trace).toHaveCount(0);
+  await page.getByRole('button',{name:'Install',exact:true}).click();
+  await page.getByRole('button',{name:'Install sheet'}).click();
+  const sheet=page.getByRole('dialog',{name:'Install sheet'});
+  // One tie on the run and one at each end of the automatically added cord.
+  await expect(sheet.locator('.field-strip')).toContainText('3 red');
+  await sheet.getByRole('checkbox',{name:'Takedown order'}).check();
+  await expect(sheet.getByRole('region',{name:'Steps'})).toContainText('Take down, in this order');
+  await expect(sheet.locator('.tree li[data-id="O01"]')).toHaveCount(0);
+  await expect(sheet.getByAltText('Sample house with numbered items')).toBeVisible();
+});
+
 test('draw lights, place items, measure, and plug in from the photo', async ({ page, isMobile }) => {
   await sampleHouse(page);
 

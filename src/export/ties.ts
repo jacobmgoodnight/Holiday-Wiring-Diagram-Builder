@@ -96,6 +96,26 @@ export function tiesFor(display: Display, id: string): Ties | undefined {
   return { color, count: m.stories ? Math.max(1, Math.round(n.story ?? 1)) : 1 };
 }
 
+/** Count physical ties once per item, at both ends of cords. A split run
+ * shown on two photos is still one run. Do not assign colors to unmarked items. */
+export function tieSupplies(display: Display, ids: string[]) {
+  const counts = new Map<string, number>();
+  let missing = 0;
+  for (const id of new Set(ids)) {
+    const node = display.nodes[id];
+    if (!node || node.retired || node.kind === 'outlet') continue;
+    const mark = tiesFor(display, id);
+    if (display.marks?.colors && !mark?.color) missing++;
+    if (!mark) continue;
+    const key = mark.color ?? '';
+    const count = mark.count * (node.qty ?? 1) * (node.kind === 'cord' ? 2 : 1);
+    counts.set(key, (counts.get(key) ?? 0) + count);
+  }
+  return { missing, colors: Array.from(counts, ([color, count]) => ({
+    color, count, hex: tieHex(color), name: color ? tieName(color) : 'Any color',
+  })) };
+}
+
 /** "2 red ties", "1 tie". */
 export function tiesText(t: Ties | undefined): string {
   if (!t) return '';

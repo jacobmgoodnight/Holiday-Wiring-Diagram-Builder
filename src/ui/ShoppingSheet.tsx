@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { toCsv } from '../export/csv';
-import { budget, fmtMoney, lineCost, unitName } from '../export/prices';
+import { budget, covered, fmtMoney, lineCost, unitName } from '../export/prices';
 import { type TakeoffLine, takeoff, takeoffRows, takeoffText } from '../export/takeoff';
 import type { Display } from '../model/types';
 import { Sheet } from './Sheet';
@@ -15,7 +15,7 @@ interface Props {
   /** Set (or clear) a unit price for a line. */
   onPrice: (key: string, price: number | undefined) => void;
   /** Tick a line as bought (or not). */
-  onBought: (key: string, bought: boolean) => void;
+  onBought: (key: string, bought: boolean, quantity: TakeoffLine['buy']) => void;
   onClose: () => void;
 }
 
@@ -59,9 +59,12 @@ export function ShoppingSheet({ display, onDownloadCsv, onPick, initialViewId, o
   const sections = useMemo(() => takeoff(display, { onlyNew, viewId }), [display, onlyNew, viewId]);
   const view = views.find((v) => v.id === viewId);
   const prices = display.prices ?? {};
-  const bought = display.bought ?? {};
+  const ticks = display.bought ?? {};
+  const bought = Object.fromEntries(sections.flatMap(s => s.lines.map(l => [
+    l.key, l.buy ? covered(l, ticks, display.purchased) >= l.buy.n : !!(l.key && ticks[l.key]),
+  ])));
   const text = takeoffText(view ? `${display.title} · ${view.name}` : display.title, sections, prices);
-  const b = budget(sections, prices, bought);
+  const b = budget(sections, prices, ticks, display.purchased);
   // Ticks alone made a row of $0.00 totals (D106): a total shows once something has a price.
   const anyPriced = b.total > 0;
 
@@ -126,7 +129,7 @@ export function ShoppingSheet({ display, onDownloadCsv, onPick, initialViewId, o
                   <div className="sl-row">
                     {l.buy && l.key ? (
                       <label className="sl-item sl-check">
-                        <input type="checkbox" checked={!!bought[l.key]} onChange={(e) => onBought(l.key!, e.target.checked)} aria-label={`Bought: ${l.item}`} />
+                        <input type="checkbox" checked={!!bought[l.key]} onChange={(e) => onBought(l.key!, e.target.checked, l.buy)} aria-label={`Bought: ${l.item}`} />
                         <span>{l.item}</span>
                       </label>
                     ) : (
@@ -135,6 +138,9 @@ export function ShoppingSheet({ display, onDownloadCsv, onPick, initialViewId, o
                     <b className="sl-qty">{l.qty}</b>
                   </div>
                   {l.detail && <div className="sl-detail">{l.detail}</div>}
+                  {l.buy && l.key && ticks[l.key] && !bought[l.key] && (
+                    <small>Previously bought {covered(l, ticks, display.purchased)} of {l.buy.n} {l.buy.unit}. Check again after buying the rest.</small>
+                  )}
                   {priceRow(l)}
                   <div className="sl-ids">
                     {l.ids.map((id) =>

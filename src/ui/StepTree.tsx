@@ -92,6 +92,7 @@ export function StepTree({ display, steps, takedown }: { display: Display; steps
           <span className="box">{s.done ? '☑' : '☐'}</span>
           <b className="step-n">{s.n}</b>
           <StepWhat display={display} step={s} takedown={takedown} />
+          {display.nodes[s.id].fix && <strong className="step-repair"> · Repair: {display.nodes[s.id].fix}</strong>}
         </span>
       </li>,
     );
