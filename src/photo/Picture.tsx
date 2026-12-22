@@ -23,8 +23,8 @@ export interface PictureOptions {
   /** Numbered badges (install sheet): item ID → step number. */
   numbers?: Record<string, number>;
   /**
-   * Zip-tie marks beside each item (the take-down install sheet only). Off unless asked for,
-   * and never at night: Save picture and pictures for mockups stay clean.
+   * Installer guides show marks beside the items and trace their strand colors.
+   * Off by default and never shown at night.
    */
   ties?: boolean;
 }

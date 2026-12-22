@@ -986,7 +986,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
     grad,
     // The selected run's zip ties ride on its tag, clear of the cords' labels round its plug (D106).
     guideColor: props.tieGuide && !night && !live.nodes[node.id]?.retired ? tieHex(tiesFor(live, node.id)?.color) : undefined,
-    ties: !intent && !night && (props.tieGuide || node.id === selectedId) ? tiesFor(live, node.id) : undefined,
+    ties: !intent && !night && !live.nodes[node.id]?.retired && (props.tieGuide || node.id === selectedId) ? tiesFor(live, node.id) : undefined,
   });
 
   return (

@@ -531,7 +531,8 @@ function InstallPicture({ display, view, photoUrl, steps, ties }: { display: Dis
     let live = true;
     let made: string | undefined;
     const numbers: Record<string, number> = {};
-    for (const s of steps) if (display.nodes[s.id]?.placements?.[view.id]) numbers[s.id] = s.n;
+    // Automatically inserted cords have no placement. The renderer positions them on their cable.
+    for (const s of steps) numbers[s.id] = s.n;
     // Regenerate on a direction change so the photo and step order agree.
     renderPicture(display, view, photoUrl, { night: false, items: true, cables: true, numbers, ties })
       .then((blob) => {
