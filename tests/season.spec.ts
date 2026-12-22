@@ -157,7 +157,15 @@ test('pack: give everything a bin, rename one, find where something is, tick it 
   await sheet.getByRole('checkbox', { name: 'A color for each outlet' }).check();
   await sheet.getByText(/^Set up/).click();
   await sheet.getByRole('checkbox', { name: /One tie per story/ }).check();
-  await sheet.getByRole('group', { name: 'Story for L01' }).getByRole('button', { name: '2' }).click();
+  const upper = sheet.getByRole('group', { name: 'Story for L01' }).getByRole('button', { name: '2' });
+  page.once('dialog', async dialog => { await dialog.dismiss(); });
+  await upper.click();
+  await expect(upper).toHaveAttribute('aria-pressed','false');
+  let message = '';
+  page.once('dialog', async dialog => { message = dialog.message(); await dialog.accept(); });
+  await upper.click();
+  expect(message).toContain('L01 · 1 red tie → 2 red ties');
+  await expect(upper).toHaveAttribute('aria-pressed','true');
   await sheet.getByRole('button', { name: 'Close labels' }).click();
   await page.getByRole('button', { name: 'Install', exact: true }).click();
   await page.getByRole('button', { name: 'Pack', exact: true }).click();

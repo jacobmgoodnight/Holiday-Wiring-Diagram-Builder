@@ -521,7 +521,7 @@ export function App() {
     if (!hist || busy) return;
     if (hist.present.id !== next.id) return;
     const retie = changedMarks(hist.present.result.display, next.result.display);
-    if (retie.length && !window.confirm(['This changes the tie guide for stored or reused gear. Check the physical ties before using the new guide.', ...retie.slice(0,6), ...(retie.length > 6 ? ['And ' + (retie.length - 6) + ' more'] : []), 'Change the guide?'].join('\n'))) return;
+    if (retie.length && !window.confirm(['This changes the tie guide for stored or reused gear. Check the physical ties before using the new guide.', ...retie.slice(0,6), ...(retie.length > 6 ? ['And ' + (retie.length - 6) + ' more'] : []), 'Change the guide?'].join('\n'))) return false;
     const checked = reconcileEdits(hist.present.result.display, next.result.display);
     if (checked.nodes !== next.result.display.nodes) {
       next = { id: next.id, ...syncFromModel(checked) };
@@ -604,7 +604,7 @@ export function App() {
       const r = fn(withGearHighs(doc.result.display, highs));
       const synced = syncFromModel(r.display);
       const next = { id: doc.id, text: synced.text, result: synced.result };
-      commit(next);
+      if (commit(next) === false) return false;
       if (r.warning) showToast(r.warning, true);
       after?.(r, next);
       return true;
