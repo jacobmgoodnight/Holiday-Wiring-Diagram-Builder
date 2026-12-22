@@ -3,7 +3,7 @@ import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 import { clusterList, clusterMembers, clusterTitle } from '../diagram/layout';
 import { toCsv } from '../export/csv';
 import { type Label, type LabelOptions, labelCandidates, labelPrep, labelsFor, wrapText } from '../export/labels';
-import { TIE_COLORS, TIE_PLACES, autoTieColor, storyName, tieHex, tieName, tiesText } from '../export/ties';
+import { tieReview, TIE_COLORS, TIE_PLACES, autoTieColor, storyName, tieHex, tieName, tiesText } from '../export/ties';
 import { photoItems } from '../export/takeoff';
 import type { NodePatch } from '../model/actions';
 import type { Display, Marks } from '../model/types';
@@ -167,6 +167,7 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
   const [only, setOnly] = useState<'all' | 'new' | 'unprinted'>('all');
   const [startAt, setStartAt] = useState(1);
   const [copied, setCopied] = useState(false);
+  const review = tieReview(display);
   const marks = display.marks ?? {};
   // Colours kept for a place ("brown" → "Ground stakes"), and outlets sharing a colour (a big house).
   const placeOwner = new Map(TIE_PLACES.filter((p) => marks.colors && marks[p.id]).map((p) => [marks[p.id] as string, p.name]));
@@ -364,6 +365,8 @@ export function LabelSheet({ display, initialScope = '', onPatch, onPatchMany, o
 
         <fieldset className="sheet-parts ties-opts">
           <legend>Zip ties (optional)</legend>
+          {review.missing.length > 0 && <p className="field-review">No color assigned · {review.missing.join(', ')}</p>}
+          {review.shared.length > 0 && <p className="field-review">Same markings · Label each plug with its ID to tell these apart. {review.shared.map(g=>g.join(' / ')).join(' · ')}</p>}
           <label className="check">
             <input type="checkbox" checked={!!marks.colors} onChange={(e) => onMarks({ ...marks, colors: e.target.checked })} />
             A color for each outlet

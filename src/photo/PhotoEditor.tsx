@@ -209,6 +209,7 @@ export interface PhotoEditorProps {
   onNightLevel?: (level: number) => void;
   wiring: boolean;
   tieGuide?: boolean;
+  tieFilter?: string;
   fitKey: string;
 }
 
@@ -819,6 +820,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
     const layer = (p: Placement) => (p.kind === 'area' ? 0 : p.kind === 'path' ? 1 : 2);
     return out.sort((a, b) => layer(a.placement) - layer(b.placement) || Number(a.node.id === selectedId) - Number(b.node.id === selectedId));
   }, [live, view.id, selectedId]);
+  const mutedTie = (id: string) => !!props.tieGuide && !!props.tieFilter && !night && (live.nodes[id]?.kind === 'outlet' ? live.nodes[id].tieColor : tiesFor(live,id)?.color) !== props.tieFilter;
   const lines = useMemo(() => (wiring ? wiringLines(live, view) : []), [live, view, wiring]);
   // Where things go on to other photos (D89): with Wiring on, or for the selected item.
   const photoLinks = useMemo(() => {
@@ -1037,7 +1039,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
                   compact={compact}
                   selected={node.id === selectedId}
                   editable={node.id === selectedId && !intent}
-                  dim={!!movingId && (node.id === movingId || !!props.blocked?.has(node.id))}
+                  dim={mutedTie(node.id) || (!!movingId && (node.id === movingId || !!props.blocked?.has(node.id)))}
                   target={(!!movingId && node.id !== movingId && !props.blocked?.has(node.id)) || node.id === plugTarget}
                   onDown={(e, vertex) => startDrag(e, node.id, placement, vertex)}
                   onMove={moveDrag}
@@ -1061,7 +1063,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
               const tag = l.via[0];
               const markedCord = props.tieGuide && !night && tag && l.via.length === 1 ? tieHex(tiesFor(live, tag)?.color) : undefined;
               return (
-                <g key={`w-${l.childId}`} className={`cable${hot ? ' hot' : ''}${l.short ? ' short' : ''}`} pointerEvents="none">
+                <g key={`w-${l.childId}`} opacity={(l.via.length ? l.via : [l.childId]).every(mutedTie) ? 0.16 : 1} className={`cable${hot ? ' hot' : ''}${l.short ? ' short' : ''}`} pointerEvents="none">
                   {/* A light edge, a dark edge, then the cord's colour: it shows on grass, brick and shingles (D88). */}
                   <path d={d} fill="none" stroke={hot ? '#f59e0b' : 'rgba(255,255,255,0.85)'} strokeWidth={(hot ? 8.4 : 7.4) * u} strokeLinecap="round" />
                   <path d={d} fill="none" stroke="rgba(15,23,42,0.8)" strokeWidth={5 * u} strokeLinecap="round" />
@@ -1119,7 +1121,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
                   compact={compact}
                   selected={node.id === selectedId}
                   editable={node.id === selectedId && !intent}
-                  dim={!!movingId && (node.id === movingId || !!props.blocked?.has(node.id))}
+                  dim={mutedTie(node.id) || (!!movingId && (node.id === movingId || !!props.blocked?.has(node.id)))}
                   target={(!!movingId && node.id !== movingId && !props.blocked?.has(node.id)) || node.id === plugTarget}
                   onDown={(e, vertex) => startDrag(e, node.id, placement, vertex)}
                   onMove={moveDrag}
@@ -1135,7 +1137,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
                   night={night}
                   selected={node.id === selectedId}
                   target={(!!movingId && node.id !== movingId && !props.blocked?.has(node.id)) || node.id === plugTarget}
-                  dim={!!movingId && (node.id === movingId || !!props.blocked?.has(node.id))}
+                  dim={mutedTie(node.id) || (!!movingId && (node.id === movingId || !!props.blocked?.has(node.id)))}
                   onDown={(e) => startDrag(e, node.id, placement)}
                   onMove={moveDrag}
                   onUp={endDrag}
@@ -1221,7 +1223,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
             {!intent &&
               (props.tieGuide || selectedId) &&
               tieMarks(live, view, { night, ties: true, only: props.tieGuide ? undefined : selectedId }, u)
-                .filter((m) => live.nodes[m.id]?.placements?.[view.id]?.kind === 'point')
+                .filter((m) => !mutedTie(m.id) && live.nodes[m.id]?.placements?.[view.id]?.kind === 'point')
                 .map((m) => <TieMark key={`t-${m.id}`} ties={m.ties} at={m.at} u={u} />)}
             {selectedConn && (
               <g pointerEvents="none">
@@ -2390,7 +2392,7 @@ const NightSky = forwardRef<HTMLCanvasElement, { view: PhotoView; level: number 
 });
 
 /** Small arrows along the selected run, from its plug toward its end: the way power flows. */
-function FlowArrows({ pts, u }: { pts: Pt[]; u: number }) {
+export function FlowArrows({ pts, u }: { pts: Pt[]; u: number }) {
   const step = 64 * u;
   const out: { at: Pt; ang: number }[] = [];
   let next = step * 0.6;

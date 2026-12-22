@@ -5,13 +5,26 @@ import { buildDisplay } from '../outline/build';
 import { addView, setPlacement } from '../photo/actions';
 import { takedownSteps } from './installSteps';
 import { assignTieColors, labelPrep, labelsFor, setMarks, wrapText } from './labels';
-import { autoTieColor, placeOf, tiesFor, tiesText, tieSupplies } from './ties';
+import { changedMarks, tieReview, autoTieColor, placeOf, tiesFor, tiesText, tieSupplies } from './ties';
 
 it('counts both cord ends and each story on each copy once', () => {
   const display = buildDisplay('O01 Porch\n  C01 Green cord 20ft x2\n    L01 C9 stringer x3\n  L02 Wreath [retired]\n', {id:'supply'}).display;
   display.nodes.L01.story = 2;
   const d = setMarks(display, {colors:true,stories:true});
   expect(tieSupplies(d,['O01','C01','L01','L01','L02']).colors).toMatchObject([{color:'red',count:10}]);
+});
+
+it('separates matching marks, missing colors and stored changes', () => {
+  const d = plan({colors:true,stories:true});
+  d.nodes.L01.storage = 'T-001';
+  d.nodes.L04.story = 2;
+  d.nodes.L05.retired = true;
+  const changed = structuredClone(d);
+  changed.nodes.O01.tieColor = 'blue';
+  expect(changedMarks(d,changed)).toEqual(['L01 · 1 red tie → 1 blue tie']);
+  expect(tieReview(d,['C01','L01','L04','L05']).shared).toEqual([['C01','L01']]);
+  delete changed.nodes.O01.tieColor;
+  expect(tieReview(changed,['L01','L01','L05']).missing).toEqual(['L01']);
 });
 
 const text = `# Yard

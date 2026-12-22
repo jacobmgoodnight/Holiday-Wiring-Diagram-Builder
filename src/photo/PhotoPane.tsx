@@ -82,6 +82,8 @@ interface Props {
   hideActions?: boolean;
 }
 
+import { tieSupplies } from '../export/ties';
+
 export function PhotoPane(props: Props) {
   const { display, views, view } = props;
   const file = useRef<HTMLInputElement>(null);
@@ -89,9 +91,13 @@ export function PhotoPane(props: Props) {
   /** How dark the night preview is (remembered on this device). */
   const [nightLevel, setNightLevel] = useState(readNightLevel);
   const [guide, setGuide] = useState(false);
+  const [tieFilter, setTieFilter] = useState('');
+  const palette = guide && !night ? tieSupplies(display, Object.keys(display.nodes)).colors.filter(c => c.color) : [];
+  const filter = palette.some(c => c.color === tieFilter) ? tieFilter : '';
   const canGuide = !!(display.marks?.colors || display.marks?.stories);
   const toggleGuide = () => {
     if (night) setNight(false);
+    setTieFilter('');
     setGuide(night || !guide);
   };
   const [wiring, setWiring] = useState(true);
@@ -277,7 +283,12 @@ export function PhotoPane(props: Props) {
         </details>
       </div>
 
+      {palette.length > 1 && <div className="crew-colors" role="group" aria-label="Focus on a tie color">
+        <button type="button" aria-pressed={!filter} onClick={() => setTieFilter('')}>All ties</button>
+        {palette.map(c => <button type="button" key={c.color} aria-pressed={filter === c.color} onClick={() => setTieFilter(filter === c.color ? '' : c.color)}><i style={{background:c.hex}} />{c.name}</button>)}
+      </div>}
       <PhotoEditor
+        tieFilter={palette.length > 1 ? filter : ''}
         display={display}
         view={view}
         photoUrl={props.photoUrl}

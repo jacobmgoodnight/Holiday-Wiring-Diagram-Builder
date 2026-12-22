@@ -96,6 +96,36 @@ export function tiesFor(display: Display, id: string): Ties | undefined {
   return { color, count: m.stories ? Math.max(1, Math.round(n.story ?? 1)) : 1 };
 }
 
+/** Matching colors and counts cannot identify a strand without its printed item ID. */
+export function tieReview(display: Display, ids = Object.keys(display.nodes)) {
+  const missing: string[] = [];
+  const groups = new Map<string, string[]>();
+  for (const id of new Set(ids)) {
+    const n = display.nodes[id];
+    if (!n || n.retired || n.kind === 'outlet') continue;
+    const t = tiesFor(display, id);
+    if (display.marks?.colors && !t?.color) missing.push(id);
+    if (!t) continue;
+    const key = tiesText(t);
+    const group = groups.get(key) ?? [];
+    group.push(id);
+    groups.set(key, group);
+  }
+  return { missing, shared: [...groups.values()].filter(g => g.length > 1) };
+}
+
+/** Reused and stored equipment may already have physical ties on it. */
+export function changedMarks(before: Display, after: Display) {
+  if (!before.marks?.colors && !before.marks?.stories) return [];
+  return Object.values(before.nodes).flatMap(n => {
+    const next = after.nodes[n.id];
+    if (!next || next.retired || n.retired || !(n.storage || n.packed || (before.copiedFrom && !n.isNew))) return [];
+    const was = tiesText(tiesFor(before,n.id));
+    const now = tiesText(tiesFor(after,n.id));
+    return was && was !== now ? [n.id + ' · ' + was + ' → ' + (now || 'unmarked')] : [];
+  });
+}
+
 /** Count physical ties once per item, at both ends of cords. A split run
  * shown on two photos is still one run. Do not assign colors to unmarked items. */
 export function tieSupplies(display: Display, ids: string[]) {
