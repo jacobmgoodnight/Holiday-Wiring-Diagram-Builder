@@ -208,7 +208,10 @@ test('tote page (D92): a long plan can go on more pages: the photos and notes fi
   await expect(hint).toHaveCount(0);
   await expect(sheet.locator('.tote-cover').getByRole('region', { name: 'Notes' })).toBeVisible();
   await expect(sheet.locator('.tote-next')).toHaveText('Plug in: 72 steps from 8 outlets, starting on the next page.');
-  await expect(sheet.locator('.tote-steps-pages').getByRole('region', { name: 'Steps' })).toContainText('1. Start at Outlet 1 (O01).');
+  await expect(sheet.locator('.tote-running')).toHaveCount(4);
+  await expect(sheet.locator('.tote-running').last()).toContainText('Sheet 4 of 4');
+  await expect(sheet.locator('.tote-steps-pages li[data-id]')).toHaveCount(72);
+  await expect(sheet.locator('.tote-steps-pages').getByRole('region', { name: 'Steps' }).first()).toContainText('1. Start at Outlet 1 (O01).');
   // Printed, the steps start on a page of their own.
   await page.emulateMedia({ media: 'print' });
   expect(await sheet.locator('.tote-steps-pages').evaluate((el) => getComputedStyle(el).breakBefore)).toBe('page');

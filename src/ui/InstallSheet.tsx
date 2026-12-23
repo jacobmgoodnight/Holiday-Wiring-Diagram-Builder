@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { binsOf } from '../export/bins';
-import { installSteps, takedownSteps } from '../export/installSteps';
+import { installSteps, quantitySuffix, takedownSteps } from '../export/installSteps';
 import { takeoff } from '../export/takeoff';
 import type { Display, PhotoView, SheetInfo } from '../model/types';
 import { renderPicture } from '../photo/Picture';
@@ -29,6 +29,7 @@ interface Props {
 
 const OPTS_KEY = 'wiring-sketchpad.installSheet';
 /** Rows of steps that fit on one tote page, beside the pictures or across the page (measured from printed PDFs). */
+const STEPS_PER_SHEET = 18;
 const TOTE_ROWS = { pictures: 14, plain: 34 };
 interface SheetOpts {
   /** One sideways page for the side of the tote, or the full pages (with what to buy). */
@@ -136,6 +137,7 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
   const dense = opts.steps && (rows > (hasPictures ? TOTE_ROWS.pictures : TOTE_ROWS.plain) || (hasPictures && shown.length > 1));
   const more = tote && (opts.pages === 'more' || (dense && !compact));
   const crowded = tote && !more && dense;
+  const pageCount = Math.ceil(steps.length / STEPS_PER_SHEET);
   const outletCount = new Set(steps.filter((s) => display.nodes[s.group]?.kind === 'outlet').map((s) => s.group)).size;
   // Names shared by two or more things make names-first steps hard to tell apart (D93).
   const dupes = useMemo(() => sameNames(display, steps.map((s) => s.id)), [display, steps]);
@@ -315,12 +317,16 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
             )}
             {opts.steps && (
               <div className="tote-steps-pages">
-                <p className="tote-running">
-                  {display.title} · {down ? 'Takedown' : 'Install'} · {steps.length} steps
-                  {view ? ` · ${view.name}` : ''}
-                  {who ? ` · ${who}` : ''}
-                </p>
-                <StepTree display={display} steps={steps} takedown={down} />
+                {Array.from({length:pageCount}, (_,i) => (
+                  <div className="tote-sequence" key={i}>
+                    <p className="tote-running">
+                      {display.title} · {down ? 'Takedown' : 'Install'} · {steps.length} steps · Sheet {i+1} of {pageCount}
+                      {view ? ` · ${view.name}` : ''}
+                      {who ? ` · ${who}` : ''}
+                    </p>
+                    <StepTree display={display} steps={steps.slice(i*STEPS_PER_SHEET,(i+1)*STEPS_PER_SHEET)} takedown={down} />
+                  </div>
+                ))}
               </div>
             )}
           </>
@@ -520,7 +526,7 @@ function BinList({ display, bins }: { display: Display; bins: { name: string; it
       <ul>
         {bins.map((b) => (
           <li key={b.name}>
-            <b>{b.name}:</b> {b.items.map((id) => display.nodes[id]?.label.trim() || id).join(', ')}
+            <b>{b.name}:</b> {b.items.map((id) => display.nodes[id] ? (display.nodes[id].label.trim() || id) + quantitySuffix(display.nodes[id]) : id).join(', ')}
           </li>
         ))}
       </ul>
