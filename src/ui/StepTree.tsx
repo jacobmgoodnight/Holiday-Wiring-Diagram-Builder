@@ -28,7 +28,7 @@ export function stepDetail(display: Display, s: InstallStep, takedown: boolean):
   if (n.story && n.story >= 2) out.push(`${storyName(n.story)} story`);
   if (takedown) {
     const ties = tiesFor(display, s.id);
-    if (ties) out.push(`add ${tiesText(ties)}${n.kind === 'cord' ? ' at each end' : ''}`);
+    if (ties) out.push(`add ${tiesText(ties)}${n.kind === 'cord' ? ' at each end' : ''}${(n.qty ?? 1) > 1 ? ' per copy' : ''}`);
     if (n.storage?.trim()) out.push(`→ ${n.storage.trim()}`);
   }
   return out;

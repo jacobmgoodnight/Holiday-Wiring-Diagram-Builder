@@ -988,7 +988,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
     grad,
     // The selected run's zip ties ride on its tag, clear of the cords' labels round its plug (D106).
     guideColor: props.tieGuide && !night && !live.nodes[node.id]?.retired ? tieHex(tiesFor(live, node.id)?.color) : undefined,
-    ties: !intent && !night && !live.nodes[node.id]?.retired && (props.tieGuide || node.id === selectedId) ? tiesFor(live, node.id) : undefined,
+    ties: !intent && !night && !live.nodes[node.id]?.retired && !mutedTie(node.id) && (node.id === selectedId || (props.tieGuide && view.width * k >= 750)) ? tiesFor(live, node.id) : undefined,
   });
 
   return (
@@ -1223,7 +1223,7 @@ export function PhotoEditor(props: PhotoEditorProps) {
             {!intent &&
               (props.tieGuide || selectedId) &&
               tieMarks(live, view, { night, ties: true, only: props.tieGuide ? undefined : selectedId }, u)
-                .filter((m) => !mutedTie(m.id) && live.nodes[m.id]?.placements?.[view.id]?.kind === 'point')
+                .filter((m) => !mutedTie(m.id) && (m.id === selectedId || view.width * k >= 750) && live.nodes[m.id]?.placements?.[view.id]?.kind === 'point')
                 .map((m) => <TieMark key={`t-${m.id}`} ties={m.ties} at={m.at} u={u} />)}
             {selectedConn && (
               <g pointerEvents="none">

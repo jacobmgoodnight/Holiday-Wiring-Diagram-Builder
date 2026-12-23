@@ -858,6 +858,7 @@ body:has(.photo-actions) .toast { bottom: 72px; }
   .install-doc.tote.more .tote-cover { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.2in; align-items: start; }
   .install-doc.tote.more .install-figure img { max-height: 4.3in; }
   .install-doc.tote.more .install-figure.lit + .install-figure img { max-height: 4.3in; }
+  .tote-sequence + .tote-sequence { break-before: page; }
   .install-doc.tote.more .tote-steps-pages { break-before: page; margin-top: 0; }
   .install-doc.tote.more .tote-running { display: block; margin: 0 0 0.08in; padding-bottom: 0.04in; border-bottom: 1px solid #111; font-weight: 700; font-size: 11pt; }
   .install-doc.tote.more .install-steps ol,

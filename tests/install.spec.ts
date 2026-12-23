@@ -2,6 +2,21 @@ import { readFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
 import { expectText, newDisplay, setText, photoAdd } from './helpers';
 
+test('physical copies are visible on steps and tote labels', async ({page}) => {
+  await page.goto('./');
+  await newDisplay(page);
+  await setText(page, '# Spruce 2026\nO01 Yard\n  L01 Bush lights x3\n');
+  await page.getByRole('button',{name:'Install',exact:true}).click();
+  await expect(page.locator('.tree [data-id="L01"]')).toContainText('×3');
+  await page.getByRole('button',{name:'Pack',exact:true}).click();
+  const loose = page.getByRole('region',{name:'No bin yet'});
+  await expect(loose).toContainText('Bush lights ×3');
+  await loose.getByLabel('Bin for L01').selectOption({label:'New bin…'});
+  await loose.getByRole('button',{name:'OK'}).click();
+  await page.getByRole('button',{name:/Bin labels/}).click();
+  await expect(page.getByRole('dialog',{name:'Bin labels'})).toContainText('Bush lights ×3');
+});
+
 const halloween = readFileSync(new URL('../fixtures/halloween-2026.outline.txt', import.meta.url), 'utf8');
 const SAFE = { name: 'wiring-sketchpad.safety', value: '{"editsSinceBackup":0,"iosTipDone":true,"snoozeUntil":32503680000000}' };
 
@@ -185,13 +200,18 @@ test('tote page (D92): a long plan can go on more pages: the photos and notes fi
   const sheet = page.getByRole('dialog', { name: 'Install sheet' });
   // 72 steps: more than one page holds, so it says so and offers more pages.
   const hint = sheet.getByRole('note').filter({ hasText: 'A long plan (72 steps)' });
+  await expect(sheet.getByRole('button', { name: 'More pages', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await sheet.getByRole('button', {name:'One page',exact:true}).click();
   await expect(hint).toBeVisible();
   await hint.getByRole('button', { name: 'Use more pages' }).click();
   await expect(sheet.getByRole('button', { name: 'More pages', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(hint).toHaveCount(0);
   await expect(sheet.locator('.tote-cover').getByRole('region', { name: 'Notes' })).toBeVisible();
   await expect(sheet.locator('.tote-next')).toHaveText('Plug in: 72 steps from 8 outlets, starting on the next page.');
-  await expect(sheet.locator('.tote-steps-pages').getByRole('region', { name: 'Steps' })).toContainText('1. Start at Outlet 1 (O01).');
+  await expect(sheet.locator('.tote-running')).toHaveCount(4);
+  await expect(sheet.locator('.tote-running').last()).toContainText('Sheet 4 of 4');
+  await expect(sheet.locator('.tote-steps-pages li[data-id]')).toHaveCount(72);
+  await expect(sheet.locator('.tote-steps-pages').getByRole('region', { name: 'Steps' }).first()).toContainText('1. Start at Outlet 1 (O01).');
   // Printed, the steps start on a page of their own.
   await page.emulateMedia({ media: 'print' });
   expect(await sheet.locator('.tote-steps-pages').evaluate((el) => getComputedStyle(el).breakBefore)).toBe('page');

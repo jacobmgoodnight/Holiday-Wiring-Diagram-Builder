@@ -42,16 +42,21 @@ export interface InstallStep {
 const lengthOf = (n: DisplayNode) =>
   n.lengthFt !== undefined && !/\d\s*(ft|feet|')/i.test(n.label) ? `${n.lengthApprox ? '~' : ''}${Math.round(n.lengthFt)} ft` : '';
 
+/** Quantity is independent of length and ties per plug. */
+export function quantitySuffix(n: DisplayNode): string {
+  return (n.qty ?? 1) > 1 ? ' ×' + n.qty : '';
+}
+
 /** "C01 Green extension cord 40 ft": ID, name, and length when the name does not say it. */
 export function itemName(n: DisplayNode): string {
   const len = lengthOf(n);
-  return `${n.id} ${n.label || '(no name)'}${len ? ` ${len}` : ''}`;
+  return `${n.id} ${n.label || '(no name)'}${len ? ` ${len}` : ''}${quantitySuffix(n)}`;
 }
 
 /** "Green extension cord 40 ft": the name and length, without the code. */
 export function plainName(n: DisplayNode): string {
   const len = lengthOf(n);
-  return [n.label.trim(), len].filter(Boolean).join(' ');
+  return [n.label.trim(), len].filter(Boolean).join(' ') + quantitySuffix(n);
 }
 
 /**
@@ -142,7 +147,7 @@ export function installSteps(display: Display, opts: { viewId?: string } = {}): 
  */
 function tieNote(display: Display, n: DisplayNode): string {
   const ties = tiesFor(display, n.id);
-  return ties ? ` Add ${tiesText(ties)}${n.kind === 'cord' ? ' at each end' : ' at the plug'}.` : '';
+  return ties ? ` Add ${tiesText(ties)}${n.kind === 'cord' ? ' at each end' : ' at the plug'}${quantitySuffix(n) ? ' per copy' : ''}.` : '';
 }
 
 /**

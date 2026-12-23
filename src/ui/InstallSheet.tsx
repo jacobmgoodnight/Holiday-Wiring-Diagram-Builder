@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { binsOf } from '../export/bins';
-import { installSteps, takedownSteps } from '../export/installSteps';
+import { installSteps, quantitySuffix, takedownSteps } from '../export/installSteps';
 import { takeoff } from '../export/takeoff';
 import type { Display, PhotoView, SheetInfo } from '../model/types';
 import { renderPicture } from '../photo/Picture';
@@ -29,7 +29,8 @@ interface Props {
 
 const OPTS_KEY = 'wiring-sketchpad.installSheet';
 /** Rows of steps that fit on one tote page, beside the pictures or across the page (measured from printed PDFs). */
-const TOTE_ROWS = { pictures: 46, plain: 68 };
+const STEPS_PER_SHEET = 18;
+const TOTE_ROWS = { pictures: 14, plain: 34 };
 interface SheetOpts {
   /** One sideways page for the side of the tote, or the full pages (with what to buy). */
   layout: 'tote' | 'full';
@@ -130,10 +131,13 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
   ];
 
   const hasPictures = (opts.lit && !!lit) || (opts.picture && shown.length > 0);
-  const more = tote && opts.pages === 'more';
+  const [compact, setCompact] = useState(false);
   // About how many rows of steps one sideways page holds (outlet headings count as rows).
   const rows = steps.length + new Set(steps.map((s) => s.group)).size;
-  const crowded = tote && !more && opts.steps && rows > (hasPictures ? TOTE_ROWS.pictures : TOTE_ROWS.plain);
+  const dense = opts.steps && (rows > (hasPictures ? TOTE_ROWS.pictures : TOTE_ROWS.plain) || (hasPictures && shown.length > 1));
+  const more = tote && (opts.pages === 'more' || (dense && !compact));
+  const crowded = tote && !more && dense;
+  const pageCount = Math.ceil(steps.length / STEPS_PER_SHEET);
   const outletCount = new Set(steps.filter((s) => display.nodes[s.group]?.kind === 'outlet').map((s) => s.group)).size;
   // Names shared by two or more things make names-first steps hard to tell apart (D93).
   const dupes = useMemo(() => sameNames(display, steps.map((s) => s.id)), [display, steps]);
@@ -208,10 +212,10 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
           )}
           {tote && (
             <div className="seg" role="group" aria-label="Tote pages">
-              <button type="button" aria-pressed={!more} className={!more ? 'on' : ''} onClick={() => set({ pages: 'one' })}>
+              <button type="button" aria-pressed={!more} className={!more ? 'on' : ''} onClick={() => { setCompact(true); set({ pages: 'one' }); }}>
                 One page
               </button>
-              <button type="button" aria-pressed={more} className={more ? 'on' : ''} onClick={() => set({ pages: 'more' })}>
+              <button type="button" aria-pressed={more} className={more ? 'on' : ''} onClick={() => { setCompact(false); set({ pages: 'more' }); }}>
                 More pages
               </button>
             </div>
@@ -235,7 +239,7 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
             {tote
               ? more
                 ? 'Prints sideways: the photos and notes on the first page, for the side of the tote; the steps after it, in bigger print. '
-                : 'Prints sideways on one page: tape it to the long side of the tote. '
+                : 'Check the landscape preview before taping the sheet to the tote. '
               : ''}
             Numbers on the photo match the steps. Tick the boxes as you go.
           </span>
@@ -243,7 +247,7 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
         {crowded && (
           <p className="sheet-hint" role="note">
             A long plan ({steps.length} steps): it may not fit on one page, and the print gets small. <b>More pages</b> puts the photos and notes on the first page and the steps after it, bigger.{' '}
-            <button type="button" onClick={() => set({ pages: 'more' })}>
+            <button type="button" onClick={() => { setCompact(false); set({ pages: 'more' }); }}>
               Use more pages
             </button>
           </p>
@@ -313,12 +317,16 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
             )}
             {opts.steps && (
               <div className="tote-steps-pages">
-                <p className="tote-running">
-                  {display.title}
-                  {view ? ` · ${view.name}` : ''}
-                  {who ? ` · ${who}` : ''}
-                </p>
-                <StepTree display={display} steps={steps} takedown={down} />
+                {Array.from({length:pageCount}, (_,i) => (
+                  <div className="tote-sequence" key={i}>
+                    <p className="tote-running">
+                      {display.title} · {down ? 'Takedown' : 'Install'} · {steps.length} steps · Sheet {i+1} of {pageCount}
+                      {view ? ` · ${view.name}` : ''}
+                      {who ? ` · ${who}` : ''}
+                    </p>
+                    <StepTree display={display} steps={steps.slice(i*STEPS_PER_SHEET,(i+1)*STEPS_PER_SHEET)} takedown={down} />
+                  </div>
+                ))}
               </div>
             )}
           </>
@@ -388,7 +396,7 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
             )}
           </>
         )}
-        <div className="walk-off">{down ? '☐ Walk the property   ☐ Check totes and loose gear   ☐ Log repairs' : '☐ Check each run   ☐ Test timers   ☐ Save the finished photo'}</div>
+        <div className="walk-off"><strong>{display.title} · {down ? 'Takedown' : 'Install'} · </strong>{down ? '☐ Walk the property   ☐ Check totes and loose gear   ☐ Log repairs' : '☐ Check each run   ☐ Test timers   ☐ Save the finished photo'}</div>
       </article>
     </div>
   );
@@ -518,7 +526,7 @@ function BinList({ display, bins }: { display: Display; bins: { name: string; it
       <ul>
         {bins.map((b) => (
           <li key={b.name}>
-            <b>{b.name}:</b> {b.items.map((id) => display.nodes[id]?.label.trim() || id).join(', ')}
+            <b>{b.name}:</b> {b.items.map((id) => display.nodes[id] ? (display.nodes[id].label.trim() || id) + quantitySuffix(display.nodes[id]) : id).join(', ')}
           </li>
         ))}
       </ul>
