@@ -1,3 +1,4 @@
+import { quantitySuffix } from '../export/installSteps';
 import { useState } from 'react';
 import { binsOf, itemsInBin, nextBinName, whereIs } from '../export/bins';
 import type { NodePatch } from '../model/actions';
@@ -106,9 +107,9 @@ export function PackView({ display, onPatch, onPatchMany, onPrintBins, onShow }:
       <li key={id} className={`${n.packed ? 'done' : ''}${n.fix ? ' fix' : ''}`}>
         <div className="it-main">
           <label className="it-step">
-            <input type="checkbox" checked={!!n.packed} onChange={(e) => onPatch(id, { packed: e.target.checked || undefined })} aria-label={`${id} ${n.label}: packed`} />
+            <input type="checkbox" checked={!!n.packed} onChange={(e) => onPatch(id, { packed: e.target.checked || undefined })} aria-label={`${id} ${n.label}${quantitySuffix(n)}: packed`} />
             <span>
-              <b className="dn-id">{id}</b> {n.label}
+              <b className="dn-id">{id}</b> {n.label}{quantitySuffix(n)}
               {n.location ? <span className="muted"> · {n.location}</span> : null}
               {n.fix ? <span className="it-fix-tag"> 🔧 {n.fix}</span> : null}
             </span>

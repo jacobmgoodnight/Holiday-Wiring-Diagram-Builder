@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { binsOf } from '../export/bins';
 import { labelSub } from '../export/labels';
+import { quantitySuffix } from '../export/installSteps';
 import { tieKeyText, tiesFor, tiesText } from '../export/ties';
 import type { Display } from '../model/types';
 import { TieDots } from './TieDots';
@@ -73,14 +74,14 @@ export function BinLabels({ display, onClose }: { display: Display; onClose: () 
                   return (
                     <li key={id}>
                       {/* Names first (D91): the name, then the code small. */}
-                      <b>{n.label.trim() || id}</b>
+                      <b>{n.label.trim() || id}{quantitySuffix(n)}</b>
                       {n.label.trim() ? <span className="bin-code"> {id}</span> : null}
                       {sub !== n.label ? <span className="bin-sub"> · {sub}</span> : null}
                       {ties ? (
                         <span className="bin-ties">
                           {' · '}
                           <TieDots ties={ties} trailing decorative />
-                          {tiesText(ties)}
+                          {tiesText(ties)}{n.kind === 'cord' ? ' at each end' : ''}{quantitySuffix(n) ? ' per copy' : ''}
                         </span>
                       ) : null}
                       {n.fix ? ' 🔧' : ''}
