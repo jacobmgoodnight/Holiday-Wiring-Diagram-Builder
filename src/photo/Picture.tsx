@@ -4,12 +4,13 @@ import { createRoot } from 'react-dom/client';
 import { downloadBlob, fileSlug } from '../browser/exportImage';
 import type { Display, DisplayNode, Placement, PhotoView } from '../model/types';
 import { Sheet } from '../ui/Sheet';
-import { shapePx, bulbColors, cablePath, toPx, wiringLines } from './geometry';
+import { plugPoint, shapePx, bulbColors, cablePath, toPx, wiringLines } from './geometry';
 import { FlowArrows, BulbDefs, Lights, Marker } from './PhotoEditor';
 import { paintNightSky } from '../browser/night';
 import { tieHex, tiesFor } from '../export/ties';
 import { TieMark } from './TieMark';
-import { badgeAt, tieMarks } from './tieMarks';
+import { tieMarks } from './tieMarks';
+import { cablePin, fieldBadges, type FieldPin } from './fieldBadges';
 import { DEFAULT_NIGHT_LEVEL } from './night';
 
 export interface PictureOptions {
@@ -22,6 +23,8 @@ export interface PictureOptions {
   cables: boolean;
   /** Numbered badges (install sheet): item ID → step number. */
   numbers?: Record<string, number>;
+  /** Tote map uses the IDs printed beside the contents, even without tie colors. */
+  itemIds?: boolean;
   /**
    * Installer guides show marks beside the items and trace their strand colors.
    * Off by default and never shown at night.
@@ -34,9 +37,10 @@ export interface PictureOptions {
 const none = () => {};
 
 /** The photo's overlay as a standalone SVG, sized for the full photo (no zoom). */
-export function MockupSvg({ display, view, night, items, cables, numbers, ties, only }: { display: Display; view: PhotoView } & PictureOptions) {
-  // As if the whole photo were shown about 1400 px wide: bulbs and labels stay readable.
-  const u = Math.max(view.width, view.height) / (numbers || ties ? 890 : 1400);
+export function MockupSvg({ display, view, night, items, cables, numbers, itemIds, ties, only }: { display: Display; view: PhotoView } & PictureOptions) {
+  const field = !night && !!(numbers || itemIds);
+  // Printed maps use larger marks than the editor's shareable pictures.
+  const u = Math.max(view.width, view.height) / (field || ties ? 890 : 1400);
   const scope = only && !night ? new Set(only) : undefined;
   const visible = (id: string) => !scope || scope.has(id);
   const placed: { node: DisplayNode; placement: Placement }[] = [];
@@ -50,8 +54,27 @@ export function MockupSvg({ display, view, night, items, cables, numbers, ties, 
   const colors = [...new Set(placed.filter((x) => x.placement.kind !== 'point').flatMap((x) => bulbColors(x.node)))];
   const grad = (c: string) => `bc${Math.max(0, colors.indexOf(c))}`;
   const lines = cables ? wiringLines(display, view).filter(l => (!ties || !display.nodes[l.childId]?.retired) && (visible(l.childId) || l.via.some(visible))) : [];
+  const pins = new Map<string, FieldPin>();
+  if (field) {
+    const mark = (id: string, at: FieldPin['at'], path?: FieldPin['path']) => {
+      const label = numbers ? numbers[id]?.toString() : id;
+      if (label && !pins.has(id)) pins.set(id, { id, label, at, path });
+    };
+    for (const { node, placement } of placed) {
+      const path = placement.kind === 'path' ? shapePx(placement, view, node.smooth) : undefined;
+      mark(node.id, plugPoint(placement, view), path);
+    }
+    for (const line of lines) {
+      line.via.forEach((id, i) => {
+        if (visible(id) && !display.nodes[id]?.retired && !display.nodes[id]?.placements?.[view.id]) {
+          mark(id, cablePin(line, (i + 1) / (line.via.length + 1)));
+        }
+      });
+    }
+  }
+  const badges = fieldBadges([...pins.values()], view.width, view.height, u);
   const lights = (node: DisplayNode, placement: Placement) => (
-    <Lights key={node.id} node={node} placement={placement} view={view} u={u} ub={u} night={night} grad={grad} guideColor={ties && !night ? tieHex(tiesFor(display, node.id)?.color) : undefined} hideLabel={!items} />
+    <Lights key={node.id} node={node} placement={placement} view={view} u={u} ub={u} night={night} grad={grad} guideColor={ties && !night ? tieHex(tiesFor(display, node.id)?.color) : undefined} hideLabel={field || !items} />
   );
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width={view.width} height={view.height} viewBox={`0 0 ${view.width} ${view.height}`}>
@@ -61,48 +84,41 @@ export function MockupSvg({ display, view, night, items, cables, numbers, ties, 
         const d = cablePath(l.from, l.to);
         const via = l.via.filter(id => visible(id) && !display.nodes[id]?.retired);
         const color = ties && !night && via.length === 1 ? tieHex(tiesFor(display, via[0])?.color) : undefined;
-        const sag = Math.min(Math.hypot(l.to[0] - l.from[0], l.to[1] - l.from[1]) * .18, 400);
         return (
           <g key={l.childId} opacity={night ? 0.6 : 1}>
             <path d={d} fill="none" stroke="rgba(0,0,0,0.55)" strokeWidth={4.2 * u} strokeLinecap="round" />
             <path d={d} fill="none" stroke={color ?? l.color} strokeWidth={2.4 * u} strokeLinecap="round" />
-            {numbers && via.map((id, i) => {
-              if (!numbers[id] || display.nodes[id]?.placements?.[view.id]) return null;
-              const t = (i + 1) / (via.length + 1);
-              const x = l.from[0] + t * (l.to[0] - l.from[0]);
-              const y = l.from[1] + t * (l.to[1] - l.from[1]) + 2 * t * (1 - t) * sag;
-              return <g key={id} transform={`translate(${x} ${y})`}>
-                <circle r={12*u} fill="#1d4ed8" stroke="#fff" strokeWidth={2*u}/>
-                <text y={4.5*u} fontSize={13*u} textAnchor="middle" fontWeight={800} fill="#fff" fontFamily="system-ui,sans-serif">{numbers[id]}</text>
-              </g>;
-            })}
           </g>
         );
       })}
       {placed.filter((x) => x.placement.kind === 'path').map((x) => lights(x.node, x.placement))}
       {ties && !night && placed.map(({node,placement}) => placement.kind === 'path'
         ? <FlowArrows key={'flow-'+node.id} pts={shapePx(placement,view,node.smooth) ?? []} u={u}/> : null)}
-      {items &&
+      {items && !field &&
         placed.map(({ node, placement }) =>
           placement.kind === 'point' ? (
             <Marker key={node.id} node={node} at={toPx([placement.x, placement.y], view)} r={17 * u} u={u} night={night} selected={false} target={false} dim={false} onDown={none} onMove={none} onUp={none} />
           ) : null,
         )}
-      {numbers &&
-        placed.map(({ node, placement }) => {
-          const n = numbers[node.id];
-          if (n === undefined) return null;
-          const [x, y] = badgeAt(placement, view, u);
-          return (
-            <g key={`n-${node.id}`} transform={`translate(${x} ${y})`}>
-              <circle r={12 * u} fill="#1d4ed8" stroke="#ffffff" strokeWidth={2.5 * u} />
-              <text y={4.5 * u} fontSize={13 * u} textAnchor="middle" fontWeight={800} fill="#ffffff" fontFamily="system-ui, sans-serif">
-                {n}
-              </text>
+      {field && (
+        <g transform={`scale(${u})`} fontFamily="system-ui, sans-serif" fontWeight={800} fontSize={13} textAnchor="middle">
+          {badges.map(({ id, at, x, y }) => (
+            <g key={id}>
+              <path d={`M${at[0]} ${at[1]} L${x} ${y}`} stroke="white" strokeWidth={4} />
+              <path d={`M${at[0]} ${at[1]} L${x} ${y}`} stroke="#162d50" strokeWidth={1.8} />
+              <circle cx={at[0]} cy={at[1]} r={3} fill="#162d50" stroke="white" strokeWidth={1.2} />
             </g>
-          );
-        })}
-      {tieMarks(display, view, { night, ties }, u).filter(m=>visible(m.id)).map((m) => (
+          ))}
+          {badges.map(({ id, label, x, y, half }) => (
+            <g key={id} data-field-badge={id} transform={`translate(${x} ${y})`}>
+              <rect x={-half} y={-12} width={half * 2} height={24} rx={numbers ? 12 : 6}
+                fill={numbers ? '#1d4ed8' : '#122d43'} stroke="white" strokeWidth={2} />
+              <text y={4.5} fill="white">{label}</text>
+            </g>
+          ))}
+        </g>
+      )}
+      {!field && tieMarks(display, view, { night, ties }, u).filter(m=>visible(m.id)).map((m) => (
         <TieMark key={`t-${m.id}`} ties={m.ties} at={m.at} u={u} />
       ))}
     </svg>

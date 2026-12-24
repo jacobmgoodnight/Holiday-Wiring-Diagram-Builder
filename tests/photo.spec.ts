@@ -63,6 +63,7 @@ test('tie colors trace a run in the installer view only and the sheet reverses',
   // One tie on the run and one at each end of the automatically added cord.
   await expect(sheet.locator('.field-strip')).toContainText('3 red');
   await expect(sheet.locator('.install-doc')).toContainText('Label the plugs by ID');
+  await expect(sheet.locator('.field-review').filter({hasText:'Label the plugs'})).not.toContainText('C01');
   await expect(sheet.locator('.walk-off')).toContainText('Test timers');
   await sheet.getByRole('checkbox',{name:'Takedown order'}).check();
   await expect(sheet.getByRole('region',{name:'Steps'})).toContainText('Take down, in this order');
