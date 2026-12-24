@@ -298,13 +298,13 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
             {repairs.length > 0 && <strong>Repair · {repairs.map(s => s.id).join(', ')}</strong>}
           </div>
           {review.missing.length > 0 && <div className="field-review">Assign colors · {review.missing.join(', ')}</div>}
-          {review.shared.length > 0 && <div className="field-review">Same ties · Label the plugs by ID · {review.shared.map(g=>g.join(' / ')).join(' · ')}</div>}
-          {opts.picture && shown.length > 0 && <div className="field-review">Arrows run from plug to far end. Follow the numbers for {down ? 'removal' : 'installation'}.</div>}
+          {review.shared.length > 0 && <div className="field-review">Label the plugs by ID when ties match.</div>}
+          {opts.picture && shown.length > 0 && <div className="field-review">Numbers show {down ? 'removal' : 'install'} order. Arrows point away from the plug.</div>}
         </header>
 
         {more ? (
           <>
-            <div className="tote-cover">
+            <div className={`tote-cover${opts.picture && shown.length === 1 ? ' single-map' : ''}`}>
               {pictures}
               {notes}
               {opts.bins && bins.length > 0 && <BinList display={display} bins={bins} />}

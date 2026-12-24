@@ -866,6 +866,12 @@ body:has(.photo-actions) .toast { bottom: 72px; }
   .install-doc.tote.more .install-steps.many .step-n { min-width: 1.6em; height: 1.6em; line-height: 1.6em; font-size: 8.5pt; }
   .install-doc.tote.more .install-steps.many li { padding: 3px 0; }
 }
+/* Give the working photo the larger column. Keep secondary references together beside it. */
+@media print, (min-width: 760px) {
+  .install-doc.tote.more .tote-cover.single-map { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .tote-cover.single-map > .install-figure:first-child { grid-row: 1 / span 3; }
+  .install-doc .tote-cover.single-map > .install-figure.lit { max-width: 100%; }
+}
 
 /* Phone precision: magnifier while placing points, and the photo gets the screen */
 .photo-box { -webkit-touch-callout: none; }
