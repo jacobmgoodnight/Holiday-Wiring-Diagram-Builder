@@ -304,7 +304,7 @@ export function InstallSheet({ display, photoUrls, initialViewId, onClose, onShe
 
         {more ? (
           <>
-            <div className="tote-cover">
+            <div className={`tote-cover${opts.picture && shown.length === 1 ? ' single-map' : ''}`}>
               {pictures}
               {notes}
               {opts.bins && bins.length > 0 && <BinList display={display} bins={bins} />}
